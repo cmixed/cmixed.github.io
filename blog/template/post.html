@@ -303,69 +303,54 @@
             position: relative;
         }
 
-        /* 右上角「每行字数」切换：默认 64 字（中文长文的舒适上限），按下切到 80 字。
-           材质与上次那批按钮同一套 —— 无描边、淡体 + 顶部 1px 受光，hover 加深一档。
-           <1024 不显示：那里的列宽本来就装不下 64 字，开关按了也没有差别。
-           用 aria-pressed 表达状态，不用「宽/窄」这种要读文字才知道当前值的写法。 */
+        /* 每行字数：放在导航右组，和缩进 / 目录同一簇 —— 它管的是版式，不是文章内容，
+           留在正文首部反而像一枚和标题抢位置的标签。
+           导航里只有 26px，所以不再是「64 字/行」的胶囊，改成图标 + aria-pressed：
+           状态在按下前后都能从正文列宽立刻看出来，文字说明交给 title / aria-label。
+           <1024 不显示：那一档的列宽本来就装不下 64 字，按了没有差别。 */
         .measure-toggle {
-            position: absolute;
-            top: 0.15rem;
-            right: 0;
             display: none;
-            align-items: center;
-            gap: 0.35rem;
-            height: 30px;
-            padding: 0 0.65rem;
+        }
+
+        /* 尺寸与形状跟右组那两颗（浮坞开关 / 主题）对齐：32px 圆形。
+           `.fab-btn` 的基础样式是 26px 的描边方块 —— 那两颗在桌面是隐藏的，
+           它一露出来就是整条导航里唯一的「方框」，与刚统一的「体 + 受光」冲突，
+           所以这里显式换成无描边 + 受光，pressed 才加一圈 accent。 */
+        .blog-nav .measure-toggle {
+            width: 32px;
+            height: 32px;
             border: 0;
             border-radius: 999px;
-            background: var(--chip-plate);
-            box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+            background: var(--mica-raised);
+            box-shadow: inset 0 1px 0 var(--btn-sheen);
             color: var(--text-muted);
-            font: inherit;
-            font-size: 0.72rem;
-            font-family: var(--font-mono);
-            font-variant-numeric: tabular-nums;
-            letter-spacing: 0.02em;
-            cursor: pointer;
-            transition: background 0.2s, color 0.2s;
         }
 
-        .measure-toggle:hover {
-            background: var(--chip-fill-hover);
-            color: var(--primary-text);
+        .blog-nav .measure-toggle svg {
+            width: 16px;
+            height: 16px;
+            stroke-width: 1.9;
         }
 
-        .measure-toggle[aria-pressed="true"] {
+        .blog-nav .measure-toggle:hover {
             background: var(--primary-dim);
             color: var(--primary-text);
         }
 
-        .measure-toggle svg {
-            width: 14px;
-            height: 14px;
-            display: block;
-            stroke-width: 1.9;
-        }
-
-        .measure-toggle:focus-visible {
-            outline: 2px solid var(--primary);
-            outline-offset: 2px;
+        .blog-nav .measure-toggle[aria-pressed="true"] {
+            background: var(--primary-dim);
+            color: var(--primary-text);
+            box-shadow:
+                inset 0 1px 0 var(--btn-sheen),
+                inset 0 0 0 1px var(--primary);
         }
 
         @media (min-width: 1024px) {
-            .measure-toggle {
+            .blog-nav .measure-toggle {
                 display: inline-flex;
-            }
-
-            /* 给按钮让出一条道：长标题不写这段内边距会顶到按钮下面 */
-            .blog-article h1 {
-                padding-right: 6.5rem;
             }
         }
 
-        /* 导语：原来是小字 + 斜体 + 整块淡青底。中文没有真斜体，浏览器合成的是
-           「机器倾斜」，长句读起来发飘；淡青底又把一段正文抬成了「引用块」的重量。
-           现在只留一条 3px 竖线做引用标记，文字回到正文字号与正文色。 */
         .blog-article-desc {
             color: var(--text);
             font-size: 0.95rem;
@@ -375,16 +360,40 @@
             border-left: 3px solid var(--primary);
         }
 
+        /* 标签与元信息合成一行：左标签、右元信息。
+           原来它们各占一行（标签 31px + 元信息 19px + 间距），合计 75px；
+           而两者都是「关于这篇文章的元数据」，分行的唯一原因是标签是链接、元信息是文本。
+           合并后省 27px，右缘与正文右缘对齐，成为头部的一个收口。
+           两个对齐轴是刻意的：标题 / 导语 / 正文仍是左缘一条直线，只有元信息右对齐 ——
+           它是一行 byline，不是正文的一部分。
+           flex-wrap 保留：1024 视口下 6 个标签 391px + 元信息 272px 只差 9px 就顶满，
+           再多一个标签就会换行；换行后顺序仍是「标签在上、元信息在下」。 */
         .blog-article-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.35rem 1rem;
             font-size: 0.85rem;
             color: var(--text-muted);
             margin-bottom: 2rem;
             padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border);
+            /* 分隔线用 --read-rule（中性 14%）：头部这条线属于阅读区，
+               不再借用 mint 的 --border，与正文里的分隔线同族。 */
+            border-bottom: 1px solid var(--read-rule);
         }
 
         .blog-article-tags {
-            margin-bottom: 0.5rem;
+            min-width: 0;
+        }
+
+        /* 窄屏放不下一行：退回堆叠，顺序仍是标签在前 */
+        @media (max-width: 640px) {
+            .blog-article-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.45rem;
+            }
         }
 
         /* 文章标签：材质在 style.css 里统一，这里只给标签之间留出间距 */
@@ -395,6 +404,10 @@
 
         .blog-article-info {
             font-size: 0.8rem;
+            /* 一行读完，不让日期 / 时长在中间断开；tabular-nums 让数字等宽，
+               换行与否都不会让这段文字左右跳动 */
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         /* 正文排版（标题 / 段落 / 代码 / 引用 / 表格 / 图片）在 style.css 的 .md-body 里，
@@ -675,6 +688,14 @@
             <a href="feed.xml" title="RSS 订阅" class="blog-nav-rss">{{icon:rss}}</a>
             <button class="fab-btn" id="indentToggle" title="首行缩进">{{icon:indent}}</button>
             <button class="fab-btn" id="tocToggle" title="目录">{{icon:menu}}</button>
+            <button class="fab-btn measure-toggle" id="measureToggle" type="button" aria-pressed="false"
+                aria-label="每行 64 字，点按切到 80 字" title="每行 64 字，点按切到 80 字">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M4 12h16" />
+                    <path d="M8 8l-4 4 4 4" />
+                    <path d="M16 8l4 4-4 4" />
+                </svg>
+            </button>
             <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
                     <span class="theme-icon moon-icon">{{icon:moon}}</span>
                     <span class="theme-icon sun-icon">{{icon:sun}}</span>
@@ -689,15 +710,6 @@
             <div class="blog-toc-links" id="tocLinks">{{toc}}</div>
         </aside>
         <article class="blog-article">
-            <button class="measure-toggle" id="measureToggle" type="button" aria-pressed="false"
-                title="切换到每行 80 字">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                    <path d="M4 12h16" />
-                    <path d="M8 7l-4 5 4 5" />
-                    <path d="M16 7l4 5-4 5" />
-                </svg>
-                <span class="measure-toggle-text">64 字/行</span>
-            </button>
             <h1>{{title}}</h1>
             {{descriptionHtml}}
             <div class="blog-article-meta">
@@ -1015,14 +1027,14 @@
         (function () {
             var btn = document.getElementById('measureToggle');
             if (!btn) return;
-            var LABEL = btn.querySelector('.measure-toggle-text');
             var KEY = 'read-measure-wide';
 
             function apply(wide) {
                 document.body.classList.toggle('measure-wide', wide);
                 btn.setAttribute('aria-pressed', wide ? 'true' : 'false');
-                btn.title = wide ? '切回每行 64 字' : '切换到每行 80 字';
-                if (LABEL) LABEL.textContent = wide ? '80 字/行' : '64 字/行';
+                var text = wide ? '每行 80 字，点按切回 64 字' : '每行 64 字，点按切到 80 字';
+                btn.title = text;
+                btn.setAttribute('aria-label', text);
             }
 
             var stored = false;
