@@ -869,6 +869,11 @@ tags: [标签1, 标签2]
 - **动作按钮搬进坞**：`fab.ts` 直接把 `.nook-detail-actions a[href]` 这颗原链接改 class 后 `appendChild` 进坞，`href` / `target` / `download` 原样保留，图标按 `download` 属性选 `package` 或 `website`；标签气泡给全名。原容器在搬之前先存引用再删 —— 先 `appendChild` 再取 `parentElement` 会拿到坞本身，空壳反而留在正文（踩过一次）。正文里不再有第二个「访问网站」入口。
 - **吸收博客头部设计**：顺序改成「标题 → 导语 → byline → 正文」；导语用博客同款 3px accent 竖线 + 正文色（不再是一条底边线）；byline 左标签、右元信息、`--read-rule` 收口，数字 tabular-nums。正文去掉自己的 `border-top`，避免出现两道线。详情页的下载按钮颜色同步 `--accent-fill` / `--accent-ink` / `--accent-sheen`。
 
+### 2026-11-29 23:05 导航簇按可用空间显示
+
+- **不再一刀切 ≥1280**：强制显示后实测博客文章页到 760px 仍有 15.4px 双侧间距、资源详情页到 640px 仍有 13.7px，原来的阈值白白浪费了导航中段。改成页面各自一个门槛：`.blog-nav .nav-meta` 在 ≤759px 撤掉，`.nook-detail-nav .nav-meta` 在 ≤639px 撤掉（博客右组还带缩进 / 目录 / 行宽三颗工具，所以门槛更高）。
+- **去重阈值跟随**：资源详情正文的 `.nook-detail-meta` 改在 ≥640px 隐藏，与导航簇刚好互补 —— 任一时只看得见一处，639px 以下由正文承载。逐点实测 1280 / 1024 / 800 / 760 / 759 / 700 / 640 / 639 / 390：导航高恒 58px、无横向溢出、显示时两侧间距始终为正。
+
 ## 部署
 
 推送 `main` 分支后，GitHub Actions 使用 [`setup-vp`](https://github.com/voidzero-dev/setup-vp) 自动执行：
