@@ -577,10 +577,11 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 
 项目卡、博客列表、资源小窝列表、首页的两种预览卡，现在共用同一套规格。结构上只保留一处刻意的差别：**项目卡在标题下面多一条「名称翻译条」**（`.project-subtitle`）和右上角的状态胶囊，其余尺寸、行数、被省略后的补全方式全部一致。
 
+- **边换成 rim，受光加长（2026-11-29，方案 A + B）**：五类卡片原先压着 1px `--border`（实测深 1.35:1 / 浅 1.33:1），是内容区最后一批等亮的硬边。现在 `border: 0`，边界由两件事给出：顶边 1px 的 `--mica-panel-rim`（受光，本来就在）+ 一圈 `inset 0 0 0 1px` 的 `--card-rim-rest`（深 0.18 / 浅 0.22 —— 比导航的 `--chrome-edge` 略强，因为卡片面与页面底只差 1.15:1；但仍弱于旧描边的 0.26）。同一处把顶部受光带的衰减从 10/16px 拉到 **56px**：原来只在顶边一小段，读起来是「一条亮边」，拉长之后才是「光从上方落下来」。`rim` 色与抬升档做成 `--card-rim` / `--card-elev` 两个变量，hover 只改这两个变量 —— README 旧版那种 `box-shadow: var(--mica-elev-2)` 会把整圈 rim 冲掉，这次一并去掉。置顶卡的 `--mica-panel-top` 在卡片块之后覆盖，所以 4px 色带不会被这条受光冲淡。
 - **标签只占一行，多的收成「+N」**：卡片里的标签行是 `flex-wrap: nowrap`，`list.js` 逐项累加宽度，放不下的隐藏、行尾补「+N」（当前桌面显示 5 个 + 「+1」，390px 下 3 个 + 「+3」）。这条对五类卡片是同一份代码：`card-popover.ts` 的 `TAGS` 名单里躺着 `.blog-page-card-tags` / `.nook-card-tags` / `.blog-preview-card-tags` / `.nook-preview-card-tags` / `.project-tech`，谁的标签放不下就收起谁，收起几个记在标签行的 `data-more` 上。卡片高度因此与标签数量无关。注意卡片必须写 `min-width: 0` —— grid 项的默认 `min-width: auto` 会被 nowrap 标签的总宽顶开，窄屏整张卡会撑破视口。
 - **顶部高亮是内嵌光，不是一条硬线**：五类卡片（项目卡 / 两个预览卡 / 博客列表 / 小窝列表）原来都用 `::before` 在 `top:0` 画 2px 的 `--primary` 线，hover 时涨到 4px；它绝对定位在卡片之上，列表卡又为了浮窗开了 `overflow: visible`，于是线会探出圆角、像浮在卡片上的另一层。现在 `::before` 改成 `inset: 0` 覆盖整卡，用 `inset 0 4px 0 var(--card-top-band)` 画 4px 内带、再叠一层向下 96px 淡出的薄雾，整层靠 `opacity` 过渡：**静止 0.34**（`--card-band-rest`）、hover / focus 1、置顶卡 0.55。
   静止档是 2026-11-29 补的：静止 0 时一排卡片只剩几个同样的深色方块，六张项目卡读起来是一个模子；给到 0.34 后每张卡的上沿都有一条 4px 的受光，扫视时边界先于文字被看到，而 hover 到 1 的落差仍然够。厚度更足、颜色更柔、永远在边框内侧。两个主题各给一组 `--card-top-band` / `--card-top-glow`。
-- **`::before` 的圆角要比卡片小 1px**：绝对定位的伪元素以 **padding box** 定位，`inset: 0` 已经比边框盒内缩了 1px 的边框宽度，所以 `border-radius` 不能 `inherit`（外弧 12px），得写 `calc(var(--card-radius) - 1px)` ⸺ 内外两条弧同心，色带才贴着边框内缘转过去。写成 `inherit` 时内弧比外弧「更平」，两个弧在 45° 处夹出一个透镜形的缝，透出来的是卡片自己的白色顶边 —— 浅色下就是「置顶卡上边线漏一块白」。半径因此提成了 `--card-radius` token。
+- **`::before` 的圆角跟着边框走**：2026-11-29 之前伪元素要写 `calc(var(--card-radius) - 1px)`，因为绝对定位以 **padding box** 定位，`inset: 0` 已经内缩了 1px 的边框宽度，内外两条弧才同心 —— 写成 `inherit` 会在 45° 处夹出透镜形的缝，透出卡片自己的白色顶边（浅色置顶卡上边线漏白）。**边框归零之后这个补偿必须撤掉**：`inset: 0` 现在就是边框盒，`border-radius: inherit` 才是同心的，再减 1px 反而会让色带四角内缩 1px。
 
 - **标题只占一行**：`white-space: nowrap` + `text-overflow: ellipsis`，`flex: 1 1 auto; min-width: 0` 让它在头部行里可以被压缩（少了 `min-width: 0`，flex 项按内容宽度撑开，省略号永远不会出现）。两行 clamp 会让「标题占几行」随字数变化，同排卡片高度一致但视觉重心不齐；单行 + 省略号更平，长标题交给浮窗。项目卡多包了一层 `div`（标题 + 翻译条），所以那条 `min-width: 0` 落在 `.project-header > div` 上；翻译条同样单行省略，它和标题一起被压缩，不会把状态胶囊挤走。
 
