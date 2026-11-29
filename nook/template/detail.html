@@ -99,10 +99,12 @@
             .nook-detail-content { font-size: 0.95rem; }
         }
         @media (min-width: 1024px) { .nook-detail { max-width: 900px; } }
-        /* ≥1280 导航中段已经带分类 + 标签 + 大小日期，正文头部不再重复；
-           窄屏导航那簇撤掉，这一行仍是唯一的信息来源。 */
         @media (min-width: 1280px) {
             .nook-detail { max-width: 1000px; }
+        }
+        /* 导航簇 ≥640 就会显示分类 + 标签 + 大小日期，正文这一行同步撤掉；
+           更窄时导航簇隐藏，正文这行是唯一来源。阈值与 style.css 一致。 */
+        @media (min-width: 640px) {
             .nook-detail-meta { display: none; }
         }
         @media (min-width: 1920px) {

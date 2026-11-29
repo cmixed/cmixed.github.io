@@ -3702,15 +3702,18 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 .blog-nav-rss svg, .nook-nav-rss svg { width: 16px; height: 16px; display: block; stroke-width: 1.9; }
 .blog-nav-rss:hover, .nook-nav-rss:hover { color: var(--primary-text); }
 
-/* ===== 宽屏导航里的「本页信息」=====
-   文章 / 资源详情页的标签 + 元信息在头部有一份完整的，宽屏导航栏再放一份速览：
+/* ===== 导航里的「本页信息」=====
+   文章 / 资源详情页的标签 + 元信息在头部有一份完整的，导航栏再放一份速览：
    读者滚到文章底部时不用回顶也能知道「这是哪一篇 / 多长」。
    这里刻意不做第二套语义 —— 标签是 span（不可点）、元信息是纯文本，
    点按仍然到头部那份标签去筛选。视觉沿用只读标签的「体 + 顶受光」，
-   字号 11px、删到 3 颗 + 余数，整簇宽度约 430px，1280 下右组仍有余量。
-   <1280 直接撤掉：右组工具已经占满，硬塞会把导航挤成两行。 */
+   字号 11px、删到 3 颗 + 余数。
+   2026-11-29：原来一刀切 ≥1280 才显示，实测太保守 —— 强制显示后
+   博客文章页到 760px 仍有 15px 间距、资源详情页到 640px 仍有 13px。
+   改成按页面内容设阈值（博客右组多三颗阅读工具，所以门槛更高），
+   能放下就放，充分利用导航中段原本空着的宽度。 */
 .nav-meta {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 0.55rem;
     min-width: 0;
@@ -3745,9 +3748,17 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
-@media (min-width: 1280px) {
-    .nav-meta {
-        display: flex;
+/* 阈值来自实测量：博客正文页右组还带缩进 / 目录 / 行宽三颗工具，
+   760px 以下两组会贴住；资源详情右组只有双格胶囊，640px 仍有余缝。 */
+@media (max-width: 759px) {
+    .blog-nav .nav-meta {
+        display: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .nook-detail-nav .nav-meta {
+        display: none;
     }
 }
 /* 文章阅读页导航里复用了 .fab-btn，必须收小一档：
