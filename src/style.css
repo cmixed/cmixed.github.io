@@ -4171,7 +4171,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 /* 选中态是实心 accent 底，计数要跟白字走。
    原来写的是 --primary-text（深青），只在淡填底的假设下成立，压在实心上会消失。 */
 .list-chip.active .list-chip-count {
-    color: rgba(255, 255, 255, 0.9); /* 4.76:1 @ #0f766e */
+    color: rgba(255, 255, 255, 0.9); /* 压在 --accent-fill 实心上 */
 }
 
 /* 长标签列表：隐藏原生滚动条，用上下渐隐提示还有内容（和文章目录同一套）。
@@ -4349,7 +4349,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 
     /* 横排没有托盘，胶囊必须自带边界：桌面那套「透明 + 无描边」是靠托盘的面
        把边界画出来的，这里没有面可以靠；触屏更没有 hover 去提示「这里可点」。
-       所以 <1280 原样保留淡填充 + 描边（27px 那颗的观感），只继承字号与计数样式。
+       下面这三行是早期的「淡填 + 描边」版本，实际材质由文件后段同断点的
+       `:not(.active)` 规则覆盖成「--chip-plate 体 + 顶受光」（后写优先），
+       本段只负责横排区的尺寸与 44px 热区档。
        高度要单独写回来：桌面那条 `.list-filters-panel .list-chip { height: 30px }`
        没有断点保护，直接把手机上 44px 的热区压成了 30px —— 30px 是鼠标的高度，
        手指点不准，也会让「横向一片」读成一排细条。这里恢复 44px 的触屏档。 */
@@ -5291,8 +5293,8 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 /* ===== <1280 的筛选片：从整圈描边改成「体 + 顶部受光」 =====
    横排区没有桌面那块托盘的面，但用户看到的是同一张页面里的一整片筛选区 ——
    18px 的等亮线会把页面拆成网格，和刚统一的技能胶囊 / 卡片标签不同族。
-   这里把体给足（--chip-plate），边界只留顶部 1px 受光；选中态仍是实心
-   #0f766e，那才是唯一该有的硬边界。写在这条之后是为了压住
+   这里把体给足（--chip-plate），边界只留顶部 1px 受光；选中态由
+   --accent-fill 实心渐变承担，是整片里唯一该有的硬边界。写在这条之后是为了压住
    `.list-filters-panel .list-chip`（0,2,0）和基础 `:hover`。 */
 @media (max-width: 1279px) {
     .list-filters-panel .list-chip:not(.active) {
