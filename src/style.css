@@ -118,10 +118,12 @@
     --mica-chip-text: #8fe6d5;
     /* --- 卡片内只读标签的「体 + 受光」---
        和筛选胶囊同一套做法（见 --chip-veil）：形状由明度差和间隙给出，不再画框。
-       卡片底色比托盘亮半档，所以体取 0.075（胶囊是 0.05）才落下同样的落差；
+       卡片底色比托盘亮半档，所以体取 0.10（胶囊是 0.05）才落下同样的落差；
        受光那条 1px 是这一档真正带来「物性」的部分 —— 顶边接光，读成一片浮起的薄片。
+       0.10 恰好等于「去掉描边之前」的填色：那时显重是因为同时压着一条 1px 描边，
+       只剩纯体之后，原来过量的浓度正好合适（实测 1.24:1，仍在 3:1 的控件边界之下）。
        不再配底部阴影：暗色下那就是一道污渍（卡片自带 mica 注释里同一条结论）。 */
-    --chip-plate: rgba(95, 209, 181, 0.075);
+    --chip-plate: rgba(95, 209, 181, 0.10);
     --chip-plate-sheen: rgba(210, 255, 245, 0.085);
     /* --- 卡片圆角：写成一个 token，是因为卡片的 ::before（顶部色带）要比它小 1px
            才能和 1px 边框的内弧同心（见 .project-card::before 的说明）。 --- */
@@ -3846,7 +3848,10 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 2px;
+    /* 2px 是「去描边」那一轮的间距：那时胶囊只剩一层 5% 的体，靠贴紧才连成一片。
+       体与受光都上来之后，2px 反而把 12 颗压成一整块 —— 行距 5px 让每行独立，
+       列距 4px 让相邻两颗不至于黏在一起。窄屏横排有自己的 0.4rem，不受这条影响。 */
+    gap: 5px 4px;
     margin: 0;
 }
 
@@ -4050,6 +4055,17 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         box-shadow: var(--mica-elev-1);
     }
 
+    /* 栏内标签不再是胶囊：12 颗 999px 各自一圈弧线挤在 240px 里，无论怎么加间距
+       都还是一叠按钮；改成 8px 的方角「键」之后，相邻两颗的左右边能对齐成列
+       （C++ / 工具、代码规范 / 底层、读书笔记 / 工程化），参差的右缘退到背景里 ——
+       同一栏读起来是一张表，而不是一堆并列的按钮。
+       「999px = 可点」的约定没有破：主按钮、导航胶囊、窄屏那条横排仍是胶囊
+       （触屏没有 hover，需要胶囊的可点暗示）；这里换的不是语义，是**密度**：
+       托盘已经用一层「面」把整栏收成一个容器，里面的每一项就不再需要自带按钮形状。 */
+    html.filters-open .list-filters-panel .list-chip {
+        border-radius: 8px;
+    }
+
     html.filters-open .list-filters-head {
         flex: 0 0 auto;
         margin-bottom: 0.7rem;
@@ -4105,11 +4121,17 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 
     /* 横排没有托盘，胶囊必须自带边界：桌面那套「透明 + 无描边」是靠托盘的面
        把边界画出来的，这里没有面可以靠；触屏更没有 hover 去提示「这里可点」。
-       所以 <1280 原样保留淡填充 + 描边（27px 那颗的观感），只继承字号与计数样式。 */
+       所以 <1280 原样保留淡填充 + 描边（27px 那颗的观感），只继承字号与计数样式。
+       高度要单独写回来：桌面那条 `.list-filters-panel .list-chip { height: 30px }`
+       没有断点保护，直接把手机上 44px 的热区压成了 30px —— 30px 是鼠标的高度，
+       手指点不准，也会让「横向一片」读成一排细条。这里恢复 44px 的触屏档。 */
     .list-filters-panel .list-chip {
         background: var(--chip-fill);
         border: 1px solid var(--chip-border);
         color: var(--text);
+        height: auto;
+        min-height: 44px;
+        border-radius: 999px;
     }
 
     /* 横排时整块跟着页面走：不要栏内滚动，也不要上下渐隐 */
@@ -4899,7 +4921,8 @@ html[data-pin-hidden] .pin-mark {
         height: 30px;
         justify-content: center;
         gap: 0.45rem;
-        border-radius: 999px;
+        /* 与栏内标签同一个 8px 键位（见上面 .list-chip 那条说明） */
+        border-radius: 8px;
         background: var(--mica-raised);
         color: var(--text-dim);
         /* 与托盘里的胶囊同一条受光边：它是同一材质上的一个键，只是更靠下 */
