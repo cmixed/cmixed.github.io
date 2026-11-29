@@ -274,20 +274,23 @@
 
         /* Article content */
         .blog-article {
-            max-width: 100%;
+            /* 行宽上限 680px：16px 的中文一行 ≈ 42 字，是长文读起来不「跑行」的区间。
+               原来跟着栅格吃满 804px（≈50 字），扫到行尾要回头找下一行开头。
+               标题、标签、元信息、正文都收在这一个宽度里，左缘因此仍然是一条直线。 */
+            max-width: min(680px, 100%);
             min-width: 0;
         }
 
+        /* 导语：原来是小字 + 斜体 + 整块淡青底。中文没有真斜体，浏览器合成的是
+           「机器倾斜」，长句读起来发飘；淡青底又把一段正文抬成了「引用块」的重量。
+           现在只留一条 3px 竖线做引用标记，文字回到正文字号与正文色。 */
         .blog-article-desc {
-            color: var(--text-dim);
-            font-size: 0.9rem;
-            line-height: 1.8;
+            color: var(--text);
+            font-size: 0.95rem;
+            line-height: 1.85;
             margin: 1rem 0 1.75rem;
-            padding: 0.6rem 1rem;
+            padding: 0 0 0 1rem;
             border-left: 3px solid var(--primary);
-            background: var(--primary-dim);
-            border-radius: 0 6px 6px 0;
-            font-style: italic;
         }
 
         .blog-article-meta {
