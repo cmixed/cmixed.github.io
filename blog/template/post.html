@@ -274,17 +274,14 @@
 
         /* Article content */
         .blog-article {
-            /* 行宽上限 760px：16px 的中文一行 ≈ 47 字。
-               680px（≈42 字）是上一轮为了压掉「跑行」收的，但收过头了 —— 1440 下
-               正文右缘离容器右缘还空 124px，一屏里最该被读的那一列反而显得缩着。
-               760 是这个栅格的平衡点：220px 目录 + 32px 间距 + 760 = 1012，
-               正好塞进 1056 的内宽，右侧不再留一条无人认领的空白；
-               行高 1.9 仍在，47 字配这个行距不会串行。
-               margin-inline: auto 让文章在自己的栅格列里居中 —— 目录展开时这一列
-               比 760 宽，不居中的话右侧会多出一条缝，左缘又和目录贴得太死。 */
+            /* 行宽由下面的断点逐档给（1280 → 1536 → 1920 → 2560）。
+               这里只放窄屏的兜底上限 760px（≈47 字），1200 以下没有目录、单列成文。
+               **不写 margin-inline: auto**：那是上一版为了让 760 在宽列里居中加的，
+               但它同时把栅格项从 stretch 变成 shrink-to-fit —— 实测 2560 档因此
+               只拿到 1500px（被最长的代码行撑出来的 max-content），而不是轨道给的 1584。
+               居中已经由栅格自己的 justify-content 负责，栅格项不需要自己居中。 */
             max-width: min(760px, 100%);
             min-width: 0;
-            margin-inline: auto;
         }
 
         /* 导语：原来是小字 + 斜体 + 整块淡青底。中文没有真斜体，浏览器合成的是
@@ -540,46 +537,55 @@
                 max-width: 1120px;
             }
 
+            /* 目标字/行：1280 档开始按「56 字 × 16px = 896px」给上限，
+               但这一档的列只有 804px，所以实际上被 100% 卡住（≈50 字）——
+               写 896 而不是 760，是为了让 1279→1280 之间不再有一段落差。 */
             body.toc-open .blog-article-layout {
-                grid-template-columns: 220px minmax(0, 760px);
+                grid-template-columns: 220px minmax(0, 896px);
                 justify-content: center;
+            }
+
+            .blog-article {
+                max-width: min(896px, 100%);
             }
         }
 
         @media (min-width: 1536px) {
             .blog-article-layout {
-                max-width: 1280px;
+                max-width: 1440px;
             }
 
-            /* 800px ≈ 50 字/行（16px）：容器多了 160px，正文跟着宽一档，
-               而不是把多出来的地方全交给右侧留白 */
+            /* 64 字 × 16px = 1024px。容器从 1280 放到 1440，列宽才有 1124px 容得下。 */
             body.toc-open .blog-article-layout {
-                grid-template-columns: 220px minmax(0, 800px);
+                grid-template-columns: 220px minmax(0, 1024px);
             }
 
             .blog-article {
-                max-width: min(800px, 100%);
+                max-width: min(1024px, 100%);
             }
         }
 
         @media (min-width: 1920px) {
             .blog-article-layout {
-                max-width: 1400px;
+                max-width: 1800px;
                 padding: 4rem 3rem;
             }
 
-            /* 1920 的正文字号同时提到 1.05rem（16.8px），840 / 16.8 ≈ 50 字，
-               与 1536 那一档的字/行一致 —— 只放大字号不加列宽，会变成 45 字 */
+            /* 80 字：这一档正文字号是 1.05rem（16.8px），80 × 16.8 = 1344px。
+               容器必须同步放到 1800（内宽 1704 = 240 目录 + 32 间距 + 1432 列）。 */
             .blog-article {
-                max-width: min(840px, 100%);
+                max-width: min(1344px, 100%);
             }
 
             body.toc-open .blog-article-layout {
-                grid-template-columns: 240px minmax(0, 840px);
+                grid-template-columns: 240px minmax(0, 1344px);
             }
 
             .blog-article-content {
                 font-size: 1.05rem;
+                /* 80 字/行已经超出「一眼扫完」的区间，行距从 1.9 提到 2.0 作为补偿：
+                   行长翻倍时，行与行的分离只能靠空白来建立，否则视线回扫会串行。 */
+                line-height: 2;
             }
 
             .blog-article-content h1 {
@@ -601,17 +607,20 @@
 
         @media (min-width: 2560px) {
             .blog-article-layout {
-                max-width: 1500px;
+                max-width: 2100px;
                 padding: 5rem 4rem;
             }
 
             body.toc-open .blog-article-layout {
-                grid-template-columns: 260px minmax(0, 880px);
+                grid-template-columns: 260px minmax(0, 1584px);
             }
 
-            /* 2560 的正文字号 1.1rem（17.6px），880 / 17.6 = 50 字，与前两档同一条 */
+            /* 90 字 × 17.6px = 1584px。到这一档才有「更宽」的余量：
+               1920 给 80 字，2560 给 90 字，再往上（3440 / 4K）维持 90 —— 100 字/行
+               需要 1760px 正文列 + 292px 目录，等于全屏铺满、不留边，
+               在此之上不再加宽。 */
             .blog-article {
-                max-width: min(880px, 100%);
+                max-width: min(1584px, 100%);
             }
 
             .blog-article-content {
