@@ -3799,23 +3799,52 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 
 /* 桌面栏里也做流式：标签不再一行一个占满 200px，而是按内容宽度换行填充。
-   一行能放 2–3 个短标签，长标签独占一行，栏高因此缩短。 */
+   一行能放 2–3 个短标签，长标签独占一行，栏高因此缩短。
+   行距从 0.4rem 收到 2px：胶囊已经去掉了描边（见下一条），间距再留在 6.4px，
+   它们会读成「散落的几颗」；收到 2px 才是一片连续的、可扫视的填充块。 */
 .list-filters-panel .list-filters {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 2px;
     margin: 0;
 }
 
+/* 栏内标签是「托盘上的一格」：描边和填充都收掉，边界交给托盘。
+   12 颗同规格的 1px 描边叠在 240px 宽里，才是这一栏显吵的真正来源 ——
+   那条描边相对底色是 3.69:1，而卡片本身的描边只有 1.27:1，筛选控件比它要筛的
+   标题还重。去描边之后，靠 hover 的填充块和指针形状认「这里可点」。
+   字号回到 --chip-font（13px）：--chip-cols 的量化宽度本来就是按 13px 算的，
+   这里写 0.875rem 会把每颗胶囊再放大约 7%，右缘因此参差。 */
 .list-filters-panel .list-chip {
     /* 不要写 width: auto —— 那会盖掉 --chip-cols 的量化宽度，宽度退回内容自然值 */
-    /* 栏内标签比卡片标签大一档：左侧是导航性内容，13px 在这个宽度里读起来发灰 */
-    font-size: 0.875rem;
+    height: 30px;
+    padding: 0 0.5rem;
+    font-size: var(--chip-font);
+    font-weight: 500;
+    color: var(--text-dim);
+    background: transparent;
+    border: 0;
     justify-content: center;
     gap: 0.3rem;
-    padding: var(--chip-pad-y) 0.55rem;
     text-align: left;
+}
+
+/* hover 只换底色，不做位移：栏内 12 颗同时上浮会读成一整块在抖。
+   不写 border-color —— 桌面这儿的描边宽度是 0，写了也是空转；
+   窄屏那颗 1px 的描边则正好靠基础规则提成 accent，指下去有回应。
+   选中那颗要按住两次：这条 hover 特异性（0,3,0）高于 `.list-chip.active`（0,2,0），
+   不补回来，鼠标停在选中项上会把实心底盖成淡青。 */
+.list-filters-panel .list-chip:hover {
+    background: var(--chip-fill-hover);
+    color: var(--primary-text);
+    transform: none;
+}
+
+.list-filters-panel .list-chip.active,
+.list-filters-panel .list-chip.active:hover {
+    background: var(--primary);
+    color: #fff;
 }
 
 .list-chip-label {
@@ -3841,16 +3870,26 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 .list-chip-count {
     flex: 0 0 auto;
     min-width: 1em;
+    /* 等宽 + 小一号 + 弱化色：数字是量词，不是标签名的一部分。
+       曾经试过再叠一层 opacity: .65 把「1」压成纹理，浅色下算出来只有 2.8:1 ——
+       计数仍然是信息，降噪可以靠字号和等宽，不能靠让它读不清。 */
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1;
     text-align: right;
     color: var(--text-muted);
-    font-size: 0.7rem;
+    transition: color 0.18s;
     font-variant-numeric: tabular-nums;
 }
 
-/* 选中态的计数跟着 accent 走：原来硬编码 rgba(255,255,255,.82)，
-   只在实心底的假设下成立，换成淡填后白色在浅色主题下会消失。 */
-.list-chip.active .list-chip-count {
+.list-chip:hover .list-chip-count {
     color: var(--primary-text);
+}
+
+/* 选中态是实心 accent 底，计数要跟白字走。
+   原来写的是 --primary-text（深青），只在淡填底的假设下成立，压在实心上会消失。 */
+.list-chip.active .list-chip-count {
+    color: rgba(255, 255, 255, 0.9); /* 4.76:1 @ #0f766e */
 }
 
 /* 长标签列表：隐藏原生滚动条，用上下渐隐提示还有内容（和文章目录同一套）。
@@ -3918,6 +3957,15 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         grid-area: main;
     }
 
+    /* 托盘：这一栏原来是一堆裸排在页面底色上的描边胶囊 —— 导航、卡片、浮窗都有
+       mica 的受光边 / 内侧厚边 / 阴影，只有它零材质，所以和页面「不像一个系统」，
+       这才是「不协调」的根。给一层与卡片同档的面（--mica-surface）+ 顶受光边 +
+       一级抬升，12 颗胶囊的边界改由托盘承担，描边因此可以整片撤掉。
+       不加常驻 backdrop-filter：托盘不压在内容上，只在页面洗色之上，
+       模糊唯一的作用是把一直在动的漂移层每帧重算一遍。卡片当初为同一个理由放弃常驻模糊。
+       下面的受光层与卡片那条共享规则**同一组 token、同一顺序**（少了指针追光那一层：
+       托盘是常驻栏目，没有 hover 追光）。没有直接加进那条共享选择器组，是因为
+       那组没有断点保护 —— 窄屏横排时面板是「一片浮在列表上方的胶囊」，不该长出托盘的面。 */
     html.filters-open .list-filters-panel {
         grid-area: filters;
         display: flex;
@@ -3928,7 +3976,27 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         position: sticky;
         top: calc(var(--nav-h) + 1.5rem);
         max-height: calc(100dvh - var(--nav-h) - 3rem);
-        padding-top: 0.2rem;
+        padding: 0.55rem 0.5rem 0.45rem;
+        /* 用 background-color 而不是简写：简写会把下面这几层受光图重置成 none */
+        background-color: var(--mica-surface);
+        border: 1px solid var(--border);
+        border-top-color: var(--mica-panel-rim);
+        /* 比卡片（12px）大一档：容器大于内容，才不会读成「另一张卡」 */
+        border-radius: 14px;
+        background-image:
+            /* ⓪ 顶部柔光带 */
+            linear-gradient(180deg, var(--mica-panel-top), transparent var(--mica-panel-top-fade)),
+            /* ⓪b 亮边下方的 1px 压线（暗色透明，浅色用来把白边「立」出厚度） */
+            linear-gradient(180deg, transparent 1px, var(--mica-panel-bevel) 1px, transparent 3px),
+            /* ① 顶部 1px 受光亮边 */
+            linear-gradient(180deg, var(--mica-panel-edge) 0, transparent 1px),
+            /* ③ 左上镜面光池：托盘看起来「被照亮」主要靠它 */
+            radial-gradient(120% 80% at 22% -20%, var(--mica-panel-spec), transparent 62%),
+            /* ④ 内侧玻璃厚边 */
+            radial-gradient(closest-side at 50% 50%, transparent 58%, var(--mica-panel-inner) 100%),
+            /* ⑤ 底边 1px 反光：一块板要有上下两条亮边 */
+            linear-gradient(0deg, var(--mica-panel-edge-b) 0, transparent 1px);
+        box-shadow: var(--mica-elev-1);
     }
 
     html.filters-open .list-filters-head {
@@ -3982,6 +4050,15 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         flex-direction: row;
         flex-wrap: wrap;
         gap: 0.4rem;
+    }
+
+    /* 横排没有托盘，胶囊必须自带边界：桌面那套「透明 + 无描边」是靠托盘的面
+       把边界画出来的，这里没有面可以靠；触屏更没有 hover 去提示「这里可点」。
+       所以 <1280 原样保留淡填充 + 描边（27px 那颗的观感），只继承字号与计数样式。 */
+    .list-filters-panel .list-chip {
+        background: var(--chip-fill);
+        border: 1px solid var(--chip-border);
+        color: var(--text);
     }
 
     /* 横排时整块跟着页面走：不要栏内滚动，也不要上下渐隐 */
@@ -4554,11 +4631,10 @@ html[data-pin-hidden] .pin-mark {
     line-height: 1.45;
 }
 
-/* 筛选栏里的标签是「目录项」，不是「操作按钮」：
-   默认态只留一层极淡填充、不画边框 —— 24 条 1px 边框叠在一起才是那一栏噪音的来源；
-   形状仍保留 999px，hover / 选中时边框才显形，可点性靠反馈而不是靠常驻描边。
-   选中态刻意不用实心 --primary：浅色主题下那块深青会比文章标题还重，
-   筛选控件不该压过它要筛的内容。 */
+/* 筛选胶囊的默认皮肤：形状保留 999px（全站「胶囊 = 可点」的约定），
+   底色与描边给「还没进栏」的场合兜底 —— 真正上屏的是下面
+   `.list-filters-panel .list-chip` 那一套：描边整片撤掉，边界交给托盘。
+   选中态是实心 accent：一栏同一时刻只有一颗，它是整栏唯一的锚点。 */
 .list-chip {
     display: inline-flex;
     align-items: center;
@@ -4591,13 +4667,14 @@ html[data-pin-hidden] .pin-mark {
     transform: scale(0.95);
 }
 
-/* 选中时弹一下：24 颗胶囊里点中的那颗要「应一声」，但只弹一次，不振荡。
-   animation 只在 class 切换时重播，静止的面板不会有任何常驻动画。 */
+/* 选中时弹一下：12 颗胶囊里点中的那颗要「应一声」，但只弹一次，不振荡。
+   animation 只在 class 切换时重播，静止的面板不会有任何常驻动画。
+   底色原来是 --primary-dim 淡青：叠在深色底上只有 1.03:1，与未选中几乎同色，
+   状态全靠描边 + 下划线硬认；改成实心后 5.47:1，两种辅助手段都不再需要。 */
 .list-chip.active {
-    background: var(--primary-dim);
+    background: var(--primary);
     border-color: var(--primary);
-    color: var(--primary-text);
-    font-weight: 600;
+    color: #fff;
     animation: chip-pop 320ms var(--spring-press);
 }
 
@@ -4700,13 +4777,12 @@ html[data-pin-hidden] .pin-mark {
     font-weight: 400;
 }
 
-/* 下划线只画在文字上：`.list-chip` 是 inline-flex，text-decoration 不会连续地穿过
-   里面的数字节点，整块加下划线会断成两段。
+/* 选中的「强调」只落在文字上：实心底已经把整颗胶囊点亮，再画下划线就是同义重复 ——
+   而且 999px 胶囊里的下划线读起来像链接，与「胶囊 = 可点控件」的约定撞车。
+   所以这里从下划线改成加粗：字重只加在标签名上，计数保持轻（数字不该跟名字一样重）。
    排除栏顶那行统计：它也是 .list-chip.active，但那是「说明 + 复位」，不是被选中的标签。 */
 .list-chip.active:not(.list-chip-all) .list-chip-text {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+    font-weight: 600;
 }
 
 .list-chip-more {
