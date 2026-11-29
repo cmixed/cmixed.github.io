@@ -2480,11 +2480,14 @@ html.modal-open {
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--text-dim);
-    background: var(--chip-fill);
-    border: 1px solid var(--chip-border);
+    /* 2026-11-29：标题栏胶囊也进「体 + 顶部受光」这一族：
+       未选中是薄芯，选中是实心青 + 白字 + 一条受光，重点靠厚度而不是整圈描边。 */
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    border: 0;
     border-radius: 999px;
     cursor: pointer;
-    transition: color 0.2s, border-color 0.2s, background 0.2s;
+    transition: color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 /* 目录写的是中文标题：等宽栈对 CJK 只是回退，字宽和旁边的「关于本站」不协调，
@@ -2496,13 +2499,14 @@ html.modal-open {
 
 .meta-chip:hover {
     color: var(--primary-text);
-    border-color: var(--primary);
+    background: var(--chip-veil-hover);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
 
 .meta-chip.active {
-    color: var(--primary-text);
-    background: var(--primary-dim);
-    border-color: var(--primary);
+    color: #fff;
+    background: var(--primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 /* 跳转落点要避开 sticky 的导航条。
@@ -2540,9 +2544,10 @@ html.modal-open {
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.04em;
-    color: var(--primary-text);
-    background: var(--primary-dim);
-    border: 1px solid var(--primary);
+    color: #fff;
+    background: var(--primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    border: 0;
     border-radius: 999px;
 }
 
@@ -2717,10 +2722,13 @@ a.changelog-item:hover {
     display: inline-flex;
     align-items: center;
     padding: 0.16rem 0.5rem;
-    border: 1px solid var(--primary);
+    border: 0;
     border-radius: 5px;
-    background: var(--primary-dim);
-    color: var(--primary-text);
+    /* 分类是「这一行是什么」的重点：实心底 + 顶受光，与选中胶囊同族，
+       不再靠一圈 accent 描边去喊话。 */
+    background: var(--primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    color: #fff;
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.4;
@@ -2736,9 +2744,11 @@ a.changelog-item:hover {
     justify-content: center;
     min-width: 4.6rem;
     padding: 0.12rem 0.35rem;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 4px;
-    background: var(--mica-chip);
+    /* hash 是技术元信息：中性薄芯 + 顶受光，和右侧实心的分类标签形成主次。 */
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    background: var(--chip-plate);
     /* 不用 --text-muted：那档灰在暗色底上偏淡，编号读起来像被擦掉一层。
        提到 --text-dim 并把等宽数字加粗，编号才立得住，但仍比正文弱一档。 */
     color: var(--text-dim);
@@ -4433,10 +4443,13 @@ a:focus-visible,
     gap: 0.1rem;
     height: var(--list-row);
     margin-left: auto;
-    /* 「排序」二字已去掉：左侧补一点内边距，否则第一段按钮会贴住描边 */
+    /* 「排序」二字已去掉：左侧补一点内边距，否则第一段按钮会贴住文字 */
     padding: 0.15rem 0.15rem 0.15rem 0.3rem;
-    background: var(--chip-fill);
-    border: 1px solid var(--chip-border);
+    /* 2026-11-29：整圈描边换成「体 + 顶部受光」。排序是容器里的模式，
+       不是一颗可点标签 —— 容器给一层薄芯，选中那一格才用实心底突出重点。 */
+    background: var(--chip-veil);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    border: 0;
     border-radius: 999px;
 }
 
@@ -4450,9 +4463,12 @@ a:focus-visible,
     left: 0;
     width: var(--thumb-w, 0px);
     box-sizing: border-box;
-    border: 1px solid var(--primary);
+    border: 0;
     border-radius: 999px;
-    background: var(--primary-dim);
+    background: var(--primary);
+    /* 选中的一格是这一行唯一的「实心底」：顶部再接一道白光，
+       与筛选胶囊选中态、双格胶囊的选中态同一套重点画法。 */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
     transform: translateX(var(--thumb-x, 0px));
     transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
@@ -4492,7 +4508,7 @@ a:focus-visible,
 .list-sort-btn[aria-pressed='true'] {
     background: transparent;
     border-color: transparent;
-    color: var(--primary-text);
+    color: #fff;
 }
 
 @media (max-width: 640px) {
@@ -4513,6 +4529,42 @@ a:focus-visible,
 
     .list-sort-btn {
         padding: 0 0.85rem;
+    }
+}
+
+/* 手机把标语和排序压回同一行：原来的 `flex-wrap: wrap` 让排序掉到第二行，
+   那一整行只剩右侧一小截胶囊，左边空着。标语可截断、排序缩成三段短词
+   （「创建时间」→「创建」），两者共享同一条基线。写在触屏规则之后，
+   才能压过上面给触屏放宽的 2.75rem 行高与 0.85rem 按钮内边距。 */
+@media (max-width: 640px) {
+    .list-meta {
+        --list-row: 2.25rem;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+    }
+
+    .list-sub {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.85rem;
+    }
+
+    .list-sort {
+        flex: 0 0 auto;
+        margin-left: 0;
+        gap: 0;
+        padding: 0.15rem 0.15rem;
+    }
+
+    .list-sort-btn {
+        padding: 0 0.42rem;
+        font-size: 0.72rem;
+    }
+
+    .sort-time {
+        display: none;
     }
 }
 
@@ -5263,14 +5315,27 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         display: none;
     }
 
-    /* 收尾行同理：整片变成「顶部小牌 + 底部通栏键」，不再有两条压线。 */
+    /* 展开 / 收起做成和筛选片同族的一颗小键，排在最后一颗标签之后：
+       原来它是通栏 44px 大块、还夹在可见标签与长尾中间 —— 展开后整片被
+       劈成两段，手机上像一条横幅压在标签堆里。现在只占一颗标签的宽度。 */
     .list-filters-panel .list-chip-more {
-        justify-content: center;
+        width: auto;
+        min-height: 36px;
+        align-self: flex-start;
         gap: 0.45rem;
-        border-radius: 12px;
-        background: var(--mica-raised);
-        box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+        padding: 0 0.7rem;
+        border-radius: 999px;
+        background: var(--chip-plate);
+        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
         color: var(--text-dim);
+    }
+
+    /* 长尾全展开时限制高度：手机上 24 颗标签能把首屏整页占满，
+       滚半天才看到卡片。滚动只发生在这片标签里，不劫持整页。 */
+    .list-filters-panel .list-filters.expanded {
+        max-height: 52vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .list-filters-panel .list-chip-more::before {
@@ -6084,15 +6149,18 @@ footer.edge-bounce {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.4rem 0.5rem;
+    /* 2026-11-29：从「一串圆珠」改成一条浅托盘。圆角收到 16px、格子收到
+       10px，按钮静止时不再各自带底色 —— 玻璃由这一条统一提供，
+       只有 hover / 当前页才浮出一块 light 键，不再是八颗等大的糖葫芦。 */
+    gap: 0.1rem;
+    padding: 0.35rem 0.45rem;
     /* 玻璃层放在胶囊容器上而不是每颗按钮各糊一次 —— 四颗相邻的按钮各自
        backdrop-filter 会在接缝处看到四块透明度叠加的暗带。 */
     background: var(--mica-chrome);
     -webkit-backdrop-filter: var(--mica-nav-glass);
     backdrop-filter: var(--mica-nav-glass);
     border: 0;
-    border-radius: 999px;
+    border-radius: 16px;
     /* 质感四件事：受光顶边 + 一圈极淡的「边缘」（不是描边，透明度只有 --border 的一半）
        + 内侧厚边 + 贴地双层阴影。居中后坞浮在内容上而不是靠屏幕边缘立住，
        比右下角更需要这几层；但硬描边会被读成「一个框贴在页面上」，所以换成 rim。 */
@@ -6169,23 +6237,21 @@ footer.edge-bounce {
 /* ===== 胶囊内的操作按钮 =====
    独立 class，不复用 .fab-btn：后者还挂在文章 / 列表页导航的
    「缩进 / 目录 / 搜索 / 筛选」上，尺寸是 26/32px。改它会连带改导航。
-   胶囊按钮做成透明的：玻璃底由 .fab-group 统一提供，按钮只在 hover / 聚焦时
-   叠一层淡青，四颗看起来是同一条玻璃上的四个区，而不是四块独立贴片。 */
+   静止时透明：玻璃底由 .fab-group 统一提供；每颗自带底色时八颗等大的圆片
+   会读成一串糖葫芦，现在只有 hover / 当前页才浮出一块浅键。 */
 .fab-dock-btn {
     position: relative;
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex: none;
     border: 0;
-    border-radius: 999px;
-    /* 2026-11-29：从「透明 + 相邻细线」改成每颗自带「体 + 顶部受光」。
-       线上的分隔要读成四段被切开的玻璃；改成一片薄芯之后，
-       八颗按钮各自有厚度，间隙本身就是分区，不再需要画线。 */
-    background: var(--chip-veil);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    border-radius: 10px;
+    /* 静止时没有底色：一整条托盘才是那块「面」，按钮只是面上的刻度。 */
+    background: transparent;
+    box-shadow: none;
     color: var(--text-dim);
     text-decoration: none;
     cursor: pointer;
@@ -6211,6 +6277,7 @@ footer.edge-bounce {
    描边会和后一颗的分隔线挨在一起显脏。aria-current 由 fab.ts 同步标。 */
 .fab-dock-btn.is-current {
     background: var(--primary-dim);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     color: var(--primary-text);
 }
 
@@ -6232,13 +6299,14 @@ footer.edge-bounce {
    .active 由文章页内联脚本自己切（它原本在导航里就靠这个类）。 */
 .fab-dock-btn.active {
     background: var(--primary-dim);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     color: var(--primary-text);
 }
 
 .fab-dock-btn:hover,
 .fab-dock-btn:focus-visible {
-    background: var(--chip-veil-hover);
-    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
+    background: var(--chip-veil);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     color: var(--primary-text);
 }
 

@@ -74,11 +74,14 @@ describe('坞开关与主题钮是一枚双格胶囊', () => {
     expect(read('nook/template/detail.html')).not.toContain('nook-detail-back');
   });
 
-  it('坞内按钮用体 + 顶部受光，不再靠透明底和整圈线', () => {
+  it('坞内按钮静止透明，只有 hover / 当前态浮出光影键', () => {
     const block = css.slice(css.indexOf('.fab-dock-btn {'), css.indexOf('.fab-dock-btn +'));
-    expect(block).toContain('background: var(--chip-veil)');
-    expect(block).toContain('box-shadow: inset 0 1px 0 var(--chip-veil-sheen)');
-    expect(block).not.toContain('background: transparent');
+    expect(block).toContain('background: transparent');
+    expect(block).toContain('box-shadow: none');
+    expect(css).toMatch(
+      /\.fab-dock-btn\.is-current \{[^}]*box-shadow: inset 0 1px 0 var\(--chip-veil-sheen\)/
+    );
+    expect(css).toMatch(/\.fab-dock-btn:hover,[^}]*background: var\(--chip-veil\)/);
   });
 });
 
@@ -105,5 +108,40 @@ describe('移动端筛选片与首帧折叠', () => {
     expect(block).toContain('inset: -4px 0');
     expect(block).toContain('.list-chip.list-chip-all::before');
     expect(block).toContain('display: none');
+  });
+
+  it('手机上展开按钮排在长尾之后，展开区限高', () => {
+    expect(read('src/client/filter-panel.ts')).toContain('filtersBox.appendChild(moreBtn)');
+    expect(css).toContain('.list-filters-panel .list-filters.expanded');
+    expect(css).toMatch(/\.list-filters\.expanded \{[^}]*max-height: 52vh/);
+  });
+
+  it('排序与标语在手机上压回一行，选中格是实心重点', () => {
+    const mobile = css.slice(
+      css.indexOf(
+        '@media (max-width: 640px) {\n    .list-meta {\n        --list-row: 2.25rem;\n        flex-wrap: nowrap'
+      )
+    );
+    expect(mobile).toContain('flex-wrap: nowrap');
+    expect(mobile).toContain('.sort-time');
+    expect(mobile).toContain('display: none');
+    expect(css).toMatch(/\.list-sort \{[^}]*background: var\(--chip-veil\)/);
+    expect(css).toMatch(/\.list-sort-thumb \{[^}]*background: var\(--primary\)/);
+    expect(css).toMatch(/\.list-sort-btn\[aria-pressed='true'\] \{[^}]*color: #fff/);
+    for (const f of ['blog/index.html', 'nook/index.html']) {
+      expect(read(f), f).toContain('<span class="sort-time">时间</span>');
+    }
+  });
+
+  it('关于 / 更新日志的胶囊与标签同一套光影重点', () => {
+    const metaChip = css.slice(css.indexOf('.meta-chip {'), css.indexOf('.meta-chip[data-target]'));
+    expect(metaChip).toContain('background: var(--chip-plate)');
+    expect(metaChip).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
+    expect(css).toMatch(/\.meta-chip\.active \{[^}]*background: var\(--primary\)/);
+    expect(css).toMatch(/\.changelog-quarter-chip \{[^}]*box-shadow: inset 0 1px 0/);
+    const type = css.slice(css.indexOf('.changelog-type {'), css.indexOf('.changelog-hash'));
+    expect(type).toContain('background: var(--primary)');
+    expect(type).toContain('box-shadow: inset 0 1px 0');
+    expect(type).not.toContain('border: 1px solid');
   });
 });

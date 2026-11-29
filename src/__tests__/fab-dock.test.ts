@@ -106,16 +106,18 @@ describe('底部居中导航坞', () => {
     expect(css).toContain('.fab-btn.active');
   });
 
-  it('坞是横向玻璃条，整条只做一次 backdrop-filter，按钮用体 + 顶受光', () => {
+  it('坞是一条浅托盘，整条只做一次 backdrop-filter，按钮不再是一串圆珠', () => {
     const group = css.slice(css.indexOf('.fab-group {'), css.indexOf('.fab-group.visible'));
     expect(group).toContain('flex-direction: row');
-    expect(group).toContain('border-radius: 999px');
+    // 16px 圆角的托盘 + 10px 圆角的格子：静止时是「一条面上的刻度」，
+    // 999px + 每颗自带底色时会读成一串糖葫芦，2026-11-29 改掉。
+    expect(group).toContain('border-radius: 16px');
     expect(group).toContain('backdrop-filter: var(--mica-nav-glass)');
     const dock = css.slice(css.indexOf('.fab-dock-btn {'), css.indexOf('.fab-dock-btn +'));
-    // 2026-11-29：整圈描边语言撤掉后，按钮从透明片改成薄芯 + 顶受光；
-    // 模糊仍只在容器上做一次，每颗按钮没有自己的 backdrop-filter。
-    expect(dock).toContain('background: var(--chip-veil)');
-    expect(dock).toContain('box-shadow: inset 0 1px 0 var(--chip-veil-sheen)');
+    expect(dock).toContain('width: 38px');
+    expect(dock).toContain('border-radius: 10px');
+    expect(dock).toContain('background: transparent');
+    expect(dock).toContain('box-shadow: none');
     expect(css).not.toContain('.fab-group .fab-btn');
   });
 

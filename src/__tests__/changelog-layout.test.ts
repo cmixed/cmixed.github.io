@@ -53,11 +53,15 @@ describe('更新日志条目的布局与标签分工', () => {
   it('hash 是定宽编号块、type 是右对齐的分类标签，材质不同', () => {
     const hash = rule('.changelog-hash');
     expect(hash).toContain('min-width: 4.6rem');
-    expect(hash).toContain('background: var(--mica-chip)');
-    expect(hash).toContain('border: 1px solid var(--border)');
+    // 2026-11-29：编号改中性薄芯 + 顶受光，不再用 mica-chip + 整圈描边
+    expect(hash).toContain('background: var(--chip-plate)');
+    expect(hash).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
+    expect(hash).toContain('border: 0');
     const type = rule('.changelog-type');
     expect(type).toContain('margin-left: auto');
-    expect(type).toContain('background: var(--primary-dim)');
+    // 分类是重点：实心底 + 顶受光，主次靠厚度而不是一圈 accent 线
+    expect(type).toContain('background: var(--primary)');
+    expect(type).toContain('box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32)');
     // 共享的定长标签材质里只剩语言角标
     const shared = css.slice(
       css.indexOf('.code-block-lang {') - 120,

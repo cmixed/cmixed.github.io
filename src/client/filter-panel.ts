@@ -139,8 +139,9 @@
     });
 
     /* 标签的显示条数由断点决定（--filters-visible：桌面 12、平板 8、手机 6）。
-       构建期不知道设备，所以这里按索引截断：超出的打 .is-tail 并移到「其他 N 个」
-       之后 —— 展开时它们因此出现在那条横线的下方，横线本身的位置不动。 */
+       构建期不知道设备，所以这里按索引截断：超出的打 .is-tail 并移到末尾，
+       「其他 N 个 / 收起」按钮始终排在所有标签之后 —— 手机上它原来夹在
+       前 6 颗和长尾之间，展开后就是一条通栏大块插在中间，整片被劈成两截。 */
     const moreBtn = panel.querySelector<HTMLButtonElement>('.list-chip-more');
     const filtersBox = panel.querySelector<HTMLElement>('.list-filters');
     /* 顺序只取一次：反复 applyLimit 会重排 DOM，再 query 就拿到被打乱的顺序了 */
@@ -163,6 +164,9 @@
           filtersBox.insertBefore(chip, moreBtn);
         }
       });
+
+      // 折叠开关永远排在最后：展开后长尾接在可见标签后面，不会把它夹在中间。
+      filtersBox.appendChild(moreBtn);
 
       const hidden = Math.max(0, allChips.length - limit);
       moreBtn.hidden = hidden === 0;
