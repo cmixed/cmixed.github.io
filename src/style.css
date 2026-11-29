@@ -130,6 +130,13 @@
        hover 跟着填充加深再提一点，保证「没有描边」之后仍有第二重反馈。 */
     --btn-sheen: rgba(210, 255, 245, 0.12);
     --btn-sheen-hover: rgba(210, 255, 245, 0.18);
+    /* --- 导航栏 / 底部浮坞（标题栏层）：与按钮、卡片同一套「受光 + 柔边」。
+       原来这两条压着 1px 的 --border（mint 实线），是全站最后的硬边 ——
+       内容区已经全部换成光影，只剩顶部和底部两条线还像「框」。
+       --chrome-sheen 是顶受光，--chrome-edge 是接缝：它不是描边，是那一线光的衰减，
+       透明度只有 --border 的一半左右，靠近时读成「面在这里结束」，而不是「这里有条线」。 */
+    --chrome-sheen: rgba(210, 255, 245, 0.09);
+    --chrome-edge: rgba(150, 220, 205, 0.16);
     /* --- 阅读版式（只作用于 body.reading，即博客文章页）---
        全站正文用的是 --text-dim（带青的灰绿），在长文里读久了偏冷；
        这里换成一组「暖中性」：色相从 180° 挪到 ≈120°，明度比 --text 略降。
@@ -138,6 +145,9 @@
     --read-ink: #eef1ea;
     --read-ink-dim: #c6cfc7;
     --read-rule: rgba(214, 226, 214, 0.14);
+    /* 目录托盘滚到边界时的内阴影：暗色下用一层黑压出「还有内容」，
+       不用 mask 渐隐 —— 那会把托盘自己的上下边缘一起淡掉。 */
+    --toc-fade: rgba(0, 0, 0, 0.45);
     /* --- 卡片圆角：写成一个 token，是因为卡片的 ::before（顶部色带）要比它小 1px
            才能和 1px 边框的内弧同心（见 .project-card::before 的说明）。 --- */
     --card-radius: 12px;
@@ -315,11 +325,15 @@
        面积大，取 0.9 才看得出来。 */
     --btn-sheen: rgba(255, 255, 255, 0.9);
     --btn-sheen-hover: rgba(255, 255, 255, 0.95);
+    /* 浅色下「受光」就是白：面板比底色亮，靠一条白边立起厚度（见暗色一节）。 */
+    --chrome-sheen: rgba(255, 255, 255, 0.85);
+    --chrome-edge: rgba(15, 118, 110, 0.13);
     /* 阅读版式（见暗色一节）：浅色用「墨」而不是「青灰」，
        压到 #1e2a26 / #38443f，对 #d0e2db 分别约 11.2:1 / 6.6:1。 */
     --read-ink: #1e2a26;
     --read-ink-dim: #38443f;
     --read-rule: rgba(30, 42, 38, 0.14);
+    --toc-fade: rgba(15, 40, 33, 0.10);
     /* 可点控件（筛选胶囊 / 浅色按钮）：填充走「比底色更亮」= 抬升，和浅色面板同一套语言；
        描边用深青压到 3:1（--border 在这个底色上只有 1.38:1，等于没有）。 */
     --chip-fill: rgba(242, 248, 249, 0.55);
@@ -3487,7 +3501,15 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     height: var(--nav-h); box-sizing: border-box; padding: 0 2rem;
     background: var(--mica-chrome);
     -webkit-backdrop-filter: var(--mica-nav-glass); backdrop-filter: var(--mica-nav-glass);
-    border-bottom: 1px solid var(--border); z-index: 100;
+    /* 原来的 1px --border 下边线是全站最后一条硬边：内容区已经全部换成
+       「体 + 受光」，导航还挂着一条 mint 实线，远看就是一道框。
+       现在改成两条极淡的影子：内侧 1px 受光把它读成一块有厚度的面板，
+       外侧 1px 的 --chrome-edge 只是面板落下来的那一线明暗差。 */
+    border-bottom: 0;
+    box-shadow:
+        inset 0 1px 0 var(--chrome-sheen),
+        0 1px 0 var(--chrome-edge);
+    z-index: 100;
     /* 只裁 x 轴：关闭状态的移动端抽屉停在画面右侧之外，不裁会撑出横向滚动；
        y 轴保持 visible，抽屉打开时仍是全高面板（见 ≤768px 的 .nav-links）。 */
     overflow-x: clip;
@@ -5205,6 +5227,39 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
       长行里一块有色底会把段落切碎，去掉底色后它靠缩进和竖线仍然成立；
    ④ 分隔线换 --read-rule（中性 14%），不再借用 mint 的 --border。
    范围只用 body.reading：首页的「关于本站」浮窗同样用 .md-body，不能跟着变。 */
+
+/* --- 列宽：由「每行字数 × 正文字号」推导，不再写死像素 ---
+   默认 64 字。中文长文的舒适区是 30–45 字，64 已经在其上沿之外，但它是
+   「屏幕宽度与信息量」之间的折中值：再窄，1440 上右侧会空出一大片。
+   右上角那颗按钮给 body 加 .measure-wide 后切到 80 字（≥2560 再给 96）。
+   用乘法而不是 1024px 这样的定值：1920 起正文字号提到 1.1rem，
+   定值会在字号涨上去之后悄悄变成 58 字/行，字数就守不住了。 */
+body.reading {
+    --read-char: 1rem;
+    --read-cols: 64;
+    --toc-w: 232px;
+}
+
+body.reading.measure-wide {
+    --read-cols: 80;
+}
+
+@media (min-width: 1920px) {
+    body.reading {
+        --toc-w: 248px;
+    }
+}
+
+@media (min-width: 2560px) {
+    body.reading {
+        --toc-w: 264px;
+    }
+
+    body.reading.measure-wide {
+        --read-cols: 96;
+    }
+}
+
 body.reading .md-body {
     color: var(--read-ink-dim);
 }
@@ -5767,12 +5822,14 @@ footer.edge-bounce {
     background: var(--mica-chrome);
     -webkit-backdrop-filter: var(--mica-nav-glass);
     backdrop-filter: var(--mica-nav-glass);
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 999px;
-    /* 质感三件事：受光顶边（inset 白线）+ 内侧厚边（暗线）+ 贴地双层阴影。
-       居中后坞浮在内容上而不是靠屏幕边缘立住，比右下角更需要这三层。 */
+    /* 质感四件事：受光顶边 + 一圈极淡的「边缘」（不是描边，透明度只有 --border 的一半）
+       + 内侧厚边 + 贴地双层阴影。居中后坞浮在内容上而不是靠屏幕边缘立住，
+       比右下角更需要这几层；但硬描边会被读成「一个框贴在页面上」，所以换成 rim。 */
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 1px 0 var(--chrome-sheen),
+        inset 0 0 0 1px var(--chrome-edge),
         inset 0 -1px 0 rgba(0, 0, 0, 0.10),
         var(--mica-elev-2),
         0 18px 48px -20px rgba(0, 0, 0, 0.55);

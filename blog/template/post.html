@@ -85,6 +85,11 @@
             padding: 3rem 2rem;
         }
 
+        /* 目录：与筛选栏同一个托盘材质（--mica-surface + 受光顶边 + 一级抬升）。
+           原来它是一列裸排的链接，没有任何容器 —— 和右侧正文并排时读不出「这是一块
+           侧栏」，只是「左边缘恰好有一列字」。托盘化之后内边距全部内移，
+           滚动条仍然隐藏，但上下两端不再用 mask 渐隐：mask 会把托盘自己的上下边缘
+           一起淡掉，看起来像容器被削平了；改成两条内阴影，滚到边界才出现。 */
         .blog-toc {
             display: none;
             position: sticky;
@@ -92,39 +97,51 @@
             align-self: start;
             max-height: calc(100vh - 100px);
             overflow-y: auto;
-            padding-right: 1rem;
-            /* 焦点环安全区：底部 18px 是渐隐带，最后一条目录贴着底边时它的焦点环
-               既被 overflow 裁掉、又被 mask 淡掉。留 26px 尾部空白 + 同样的
-               scroll-padding，Tab 过去就能滚出渐隐带（>18px）再停下。 */
+            padding: 0.85rem 0.8rem;
             padding-bottom: 26px;
+            background: var(--mica-surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow:
+                inset 0 1px 0 var(--mica-panel-edge),
+                var(--mica-elev-1);
+            /* 焦点环安全区：底部 26px 要大于内阴影带（14px），否则最后一条目录
+               Tab 过去时，焦点环会被内阴影吃掉一半。 */
             scroll-padding-block: 26px;
-            /* 目录一溢出，浏览器就会画一条原生滚动条：它既挤掉 1rem 的内容宽度、
+            /* 目录一溢出，浏览器就会画一条原生滚动条：它既挤掉内容宽度、
                让链接文字跳一下，也和全站「隐藏原生滚动条」的做法不一致。
                这里统一隐藏（Firefox 用 scrollbar-width，Chromium/Safari 用
-               ::-webkit-scrollbar），改用上下两道 18px 渐隐来提示「还有内容」。
-               渐隐只在真的能滚动、且确实滚到那一侧时才出现（syncTocFade() 切换 class），
-               所以短目录和不滚动时完全不会被淡化。 */
+               ::-webkit-scrollbar）。 */
             scrollbar-width: none;
             overscroll-behavior: contain;
+            transition: box-shadow var(--transition-speed);
         }
 
         .blog-toc::-webkit-scrollbar {
             display: none;
         }
 
+        /* 内阴影只在「真的还能往那一侧滚」时出现：syncTocFade() 负责切换 class。 */
         .blog-toc.fade-top {
-            -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px);
-            mask-image: linear-gradient(180deg, transparent 0, #000 18px);
+            box-shadow:
+                inset 0 1px 0 var(--mica-panel-edge),
+                inset 0 14px 14px -14px var(--toc-fade),
+                var(--mica-elev-1);
         }
 
         .blog-toc.fade-bottom {
-            -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent 100%);
-            mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent 100%);
+            box-shadow:
+                inset 0 1px 0 var(--mica-panel-edge),
+                inset 0 -14px 14px -14px var(--toc-fade),
+                var(--mica-elev-1);
         }
 
         .blog-toc.fade-top.fade-bottom {
-            -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-            mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+            box-shadow:
+                inset 0 1px 0 var(--mica-panel-edge),
+                inset 0 14px 14px -14px var(--toc-fade),
+                inset 0 -14px 14px -14px var(--toc-fade),
+                var(--mica-elev-1);
         }
 
         body.toc-open .blog-toc {
@@ -274,14 +291,76 @@
 
         /* Article content */
         .blog-article {
-            /* 行宽由下面的断点逐档给（1280 → 1536 → 1920 → 2560）。
-               这里只放窄屏的兜底上限 760px（≈47 字），1200 以下没有目录、单列成文。
-               **不写 margin-inline: auto**：那是上一版为了让 760 在宽列里居中加的，
-               但它同时把栅格项从 stretch 变成 shrink-to-fit —— 实测 2560 档因此
-               只拿到 1500px（被最长的代码行撑出来的 max-content），而不是轨道给的 1584。
-               居中已经由栅格自己的 justify-content 负责，栅格项不需要自己居中。 */
-            max-width: min(760px, 100%);
+            /* 这里**不写宽度上限**：列宽由栅格轨道 `minmax(0, --read-cols × --read-char)`
+               决定，写在这里会变成第二个上限，两处一旦不同步就会出现「轨道给了 1024、
+               正文只肯用到 760」的隐形缩窄。
+               也不写 margin-inline: auto —— 栅格项一旦有 auto 外边距就从 stretch 变成
+               shrink-to-fit，会被最长的代码行撑宽（上一版 2560 档实测拿到 1500px 就是这么来的）。
+               居中交给栅格自己的 justify-content。
+               position: relative 是给右上角那颗「每行字数」按钮做定位锚点。 */
+            max-width: 100%;
             min-width: 0;
+            position: relative;
+        }
+
+        /* 右上角「每行字数」切换：默认 64 字（中文长文的舒适上限），按下切到 80 字。
+           材质与上次那批按钮同一套 —— 无描边、淡体 + 顶部 1px 受光，hover 加深一档。
+           <1024 不显示：那里的列宽本来就装不下 64 字，开关按了也没有差别。
+           用 aria-pressed 表达状态，不用「宽/窄」这种要读文字才知道当前值的写法。 */
+        .measure-toggle {
+            position: absolute;
+            top: 0.15rem;
+            right: 0;
+            display: none;
+            align-items: center;
+            gap: 0.35rem;
+            height: 30px;
+            padding: 0 0.65rem;
+            border: 0;
+            border-radius: 999px;
+            background: var(--chip-plate);
+            box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+            color: var(--text-muted);
+            font: inherit;
+            font-size: 0.72rem;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .measure-toggle:hover {
+            background: var(--chip-fill-hover);
+            color: var(--primary-text);
+        }
+
+        .measure-toggle[aria-pressed="true"] {
+            background: var(--primary-dim);
+            color: var(--primary-text);
+        }
+
+        .measure-toggle svg {
+            width: 14px;
+            height: 14px;
+            display: block;
+            stroke-width: 1.9;
+        }
+
+        .measure-toggle:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        @media (min-width: 1024px) {
+            .measure-toggle {
+                display: inline-flex;
+            }
+
+            /* 给按钮让出一条道：长标题不写这段内边距会顶到按钮下面 */
+            .blog-article h1 {
+                padding-right: 6.5rem;
+            }
         }
 
         /* 导语：原来是小字 + 斜体 + 整块淡青底。中文没有真斜体，浏览器合成的是
@@ -321,9 +400,29 @@
         /* 正文排版（标题 / 段落 / 代码 / 引用 / 表格 / 图片）在 style.css 的 .md-body 里，
            和首页「关于本站」悬浮框共用同一份；这里只留文章页自己的东西：
            区块虚拟化、首行缩进开关、代码块语言角标、mermaid 图。 */
+        /* 正文区块不是「页面分区」。全局 `section { padding: 4rem 2rem }` 是给首页那些
+           整屏分带用的，套进文章里就变成：每个区块上下各 64px、左右各 32px ——
+           两段之间因此有 64 + 64 + h2 的 40 = 168px 空白，正文还被整体缩进 32px。
+           这就是「读起来中间突然空一大片」的来源，不是设计意图。
+           这里把内边距清零、节奏改由 margin 明确控制，左右缩进也还给标题与正文的公共左缘。
+           contain-intrinsic-size 从 800 提到 1000：本页实测区块高 928–2007px，
+           占位偏小会让滚动条在虚拟化区块渲染前后来回跳（长截图里表现为空白带）。 */
         .blog-section {
             content-visibility: auto;
-            contain-intrinsic-size: auto 800px;
+            contain-intrinsic-size: auto 1000px;
+            padding: 0;
+            max-width: none;
+            margin: 0 0 3.5rem;
+        }
+
+        .blog-section:last-child {
+            margin-bottom: 0;
+        }
+
+        /* 区块以 h2 开头时，间距只由区块自己的 margin 决定；
+           否则 h2 的 2.5rem 上边距会叠在上面再加一层。 */
+        .blog-section>h2:first-child {
+            margin-top: 0;
         }
 
         body.indent .blog-article-content p:not(:has(> img:only-child)):not(:first-child) {
@@ -462,6 +561,12 @@
                 -webkit-backdrop-filter: var(--mica-nav-glass);
                 backdrop-filter: var(--mica-nav-glass);
                 border-right: 1px solid var(--border);
+                /* 抽屉是整屏侧板，不是桌面那块浮起的托盘：桌面托盘的圆角、
+                   max-height 与投影在这里都要撤掉，否则抽屉会缩短 100px、
+                   四角还圆着，露在遮罩上面。 */
+                border-radius: 0;
+                max-height: none;
+                box-shadow: none;
                 transform: translateX(-100%);
                 transition: transform 0.3s ease;
                 overflow-y: auto;
@@ -514,130 +619,34 @@
             }
         }
 
-        /* Desktop: 目录 + 正文按「一条整体」居中。
-           原来只有容器分档（1000 / 1120 / 1280 / 1400），正文却一直是单档 760 ——
-           1536 起多出来的宽度全堆在右缘（1536 空 134px、1920 空 184px），
-           整块偏左、右边空一块，这才是「大屏显窄」的根。
-           现在把栅格轨道写成「目录 + 正文上限」，再用 justify-content 居中：
-           1536 下 220+32+800=1052 在 1216 内宽里居中（左右各 82），
-           1920 下 240+32+840=1112 在 1304 里居中（左右各 96），左右对称。
-           轨道用 minmax(0, …) 而不是固定值：窗口不足时允许收缩，不会溢出。 */
+                /* ===== 栏宽：由「每行字数 × 正文字号」推导 =====
+           默认 64 字（--read-cols 由 body.reading 给出），右上角那颗按钮给 body 加
+           .measure-wide 之后变成 80 字；≥2560 再给一档 96 字。
+           写乘法而不是写死像素，是因为 1920 起字号提到 1.1rem：写死 1024px 会在
+           字号涨上去之后悄悄变成 58 字/行，字数就守不住了。 */
         @media (min-width: 1024px) {
-            .blog-article-layout {
-                max-width: 1000px;
-            }
-
             body.toc-open .blog-article-layout {
-                grid-template-columns: 200px 1fr;
-            }
-        }
-
-        @media (min-width: 1280px) {
-            .blog-article-layout {
-                max-width: 1120px;
-            }
-
-            /* 目标字/行：1280 档开始按「56 字 × 16px = 896px」给上限，
-               但这一档的列只有 804px，所以实际上被 100% 卡住（≈50 字）——
-               写 896 而不是 760，是为了让 1279→1280 之间不再有一段落差。 */
-            body.toc-open .blog-article-layout {
-                grid-template-columns: 220px minmax(0, 896px);
+                grid-template-columns: var(--toc-w) minmax(0, calc(var(--read-cols) * var(--read-char)));
                 justify-content: center;
+                /* +6rem = 左右各 2rem 内边距 + 2rem 栅格间距：漏掉间距这 32px，
+                   列宽就会被容器上限削掉 32px（实测 1024 变成 992，64 字变成 62 字） */
+                max-width: calc(var(--toc-w) + var(--read-cols) * var(--read-char) + 6rem);
             }
 
-            .blog-article {
-                max-width: min(896px, 100%);
-            }
-        }
-
-        @media (min-width: 1536px) {
-            .blog-article-layout {
-                max-width: 1440px;
-            }
-
-            /* 64 字 × 16px = 1024px。容器从 1280 放到 1440，列宽才有 1124px 容得下。 */
-            body.toc-open .blog-article-layout {
-                grid-template-columns: 220px minmax(0, 1024px);
-            }
-
-            .blog-article {
-                max-width: min(1024px, 100%);
+            body:not(.toc-open) .blog-article-layout {
+                max-width: calc(var(--read-cols) * var(--read-char) + 4rem);
             }
         }
 
         @media (min-width: 1920px) {
             .blog-article-layout {
-                max-width: 1800px;
-                padding: 4rem 3rem;
-            }
-
-            /* 80 字：这一档正文字号是 1.05rem（16.8px），80 × 16.8 = 1344px。
-               容器必须同步放到 1800（内宽 1704 = 240 目录 + 32 间距 + 1432 列）。 */
-            .blog-article {
-                max-width: min(1344px, 100%);
-            }
-
-            body.toc-open .blog-article-layout {
-                grid-template-columns: 240px minmax(0, 1344px);
-            }
-
-            .blog-article-content {
-                font-size: 1.05rem;
-                /* 80 字/行已经超出「一眼扫完」的区间，行距从 1.9 提到 2.0 作为补偿：
-                   行长翻倍时，行与行的分离只能靠空白来建立，否则视线回扫会串行。 */
-                line-height: 2;
-            }
-
-            .blog-article-content h1 {
-                font-size: 1.8rem;
-            }
-
-            .blog-article-content h2 {
-                font-size: 1.45rem;
-            }
-
-            .blog-article-content h3 {
-                font-size: 1.2rem;
-            }
-
-            .toc-item a {
-                font-size: 0.85rem;
+                padding: 4rem 2rem;
             }
         }
 
         @media (min-width: 2560px) {
             .blog-article-layout {
-                max-width: 2100px;
-                padding: 5rem 4rem;
-            }
-
-            body.toc-open .blog-article-layout {
-                grid-template-columns: 260px minmax(0, 1584px);
-            }
-
-            /* 90 字 × 17.6px = 1584px。到这一档才有「更宽」的余量：
-               1920 给 80 字，2560 给 90 字，再往上（3440 / 4K）维持 90 —— 100 字/行
-               需要 1760px 正文列 + 292px 目录，等于全屏铺满、不留边，
-               在此之上不再加宽。 */
-            .blog-article {
-                max-width: min(1584px, 100%);
-            }
-
-            .blog-article-content {
-                font-size: 1.1rem;
-                line-height: 2;
-            }
-
-            .blog-article-content h1 {
-                font-size: 2rem;
-            }
-
-            .blog-article-content h2 {
-                font-size: 1.55rem;
-            }
-
-            .blog-article-content h3 {
-                font-size: 1.3rem;
+                padding: 5rem 2rem;
             }
 
             .blog-nav-post {
@@ -649,11 +658,7 @@
             }
 
             .toc-item a {
-                font-size: 0.9rem;
-            }
-
-            .blog-toc {
-                max-height: calc(100vh - 80px);
+                font-size: 0.85rem;
             }
         }
     </style>
@@ -684,6 +689,15 @@
             <div class="blog-toc-links" id="tocLinks">{{toc}}</div>
         </aside>
         <article class="blog-article">
+            <button class="measure-toggle" id="measureToggle" type="button" aria-pressed="false"
+                title="切换到每行 80 字">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M4 12h16" />
+                    <path d="M8 7l-4 5 4 5" />
+                    <path d="M16 7l4 5-4 5" />
+                </svg>
+                <span class="measure-toggle-text">64 字/行</span>
+            </button>
             <h1>{{title}}</h1>
             {{descriptionHtml}}
             <div class="blog-article-meta">
@@ -993,6 +1007,39 @@
             blogToc.addEventListener('scroll', syncTocFade, { passive: true });
             window.addEventListener('resize', syncTocFade, { passive: true });
             syncTocFade();
+        })();
+
+        /* 每行字数切换：只往 body 挂一个 class，列宽由 CSS 的
+           `--read-cols × --read-char` 推导，JS 不碰任何尺寸 —— 断点、
+           目录宽度、字号全在样式里，脚本只负责「记住偏好 + 改按钮文案」。 */
+        (function () {
+            var btn = document.getElementById('measureToggle');
+            if (!btn) return;
+            var LABEL = btn.querySelector('.measure-toggle-text');
+            var KEY = 'read-measure-wide';
+
+            function apply(wide) {
+                document.body.classList.toggle('measure-wide', wide);
+                btn.setAttribute('aria-pressed', wide ? 'true' : 'false');
+                btn.title = wide ? '切回每行 64 字' : '切换到每行 80 字';
+                if (LABEL) LABEL.textContent = wide ? '80 字/行' : '64 字/行';
+            }
+
+            var stored = false;
+            try {
+                stored = localStorage.getItem(KEY) === '1';
+            } catch (e) {
+                /* 隐私模式下 localStorage 会抛异常：当作没存过，按钮仍然可用 */
+            }
+            apply(stored);
+
+            btn.addEventListener('click', function () {
+                var wide = !document.body.classList.contains('measure-wide');
+                apply(wide);
+                try {
+                    localStorage.setItem(KEY, wide ? '1' : '0');
+                } catch (e) {}
+            });
         })();
     </script>
 </body>
