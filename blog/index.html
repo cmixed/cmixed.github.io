@@ -34,7 +34,8 @@
         .blog-page-list { display: grid; gap: 1.25rem; grid-template-columns: 1fr; grid-auto-rows: 1fr; }
         .blog-page-card {
             /* 底色与 6 层受光图由 style.css 统一给；这里不要写 background 简写 */
-            border: 1px solid var(--border); border-radius: var(--card-radius);
+            /* 边交给「受光 + rim」（见 style.css 末尾的卡片块） */
+            border: 0; border-radius: var(--card-radius);
             /* min-width: 0 必须有：标签行是 nowrap，grid 项默认 min-width:auto 会被
                全部标签的总宽顶开，窄屏下整张卡撑破视口。
                overflow 保持 visible：浮窗绝对定位在卡片下方，hidden 会把它裁掉。 */
@@ -48,7 +49,8 @@
         .blog-page-card::before {
             content: ''; position: absolute; inset: 0;
             /* 比卡片圆角小 1px：色带在 padding box 里，弧半径要跟着缩才和边框内弧同心 */
-            border-radius: calc(var(--card-radius) - 1px); pointer-events: none;
+            /* 边框归零后 inset:0 就是边框盒，圆角不再需要 -1px 补偿 */
+            border-radius: inherit; pointer-events: none;
             /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
                4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
             box-shadow: inset 0 4px 0 0 var(--card-top-band);
@@ -61,7 +63,7 @@
         /* z-index：卡片各自 isolation: isolate 成独立层叠上下文，
            不抬自己一层的话，浮窗会被同一行的后一张卡整块盖住 */
         .blog-page-card:hover,
-        .blog-page-card:focus-visible { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--mica-elev-2); z-index: 20; }
+        .blog-page-card:focus-visible { --card-rim: var(--primary); --card-elev: var(--mica-elev-2); transform: translateY(-2px); z-index: 20; }
         /* 卡片内部顺序与小窝列表一致：标题 → 摘要 → 标签 → 元信息。
            标题只有一行：右上角让给置顶徽标，长度交给省略号（悬停时的浮窗会
            把完整标题带出来）。标题吃掉剩余宽度，徽标跟在它后面。 */
@@ -90,7 +92,7 @@
            分隔点前的空格在构建时写成 \u00a0，所以「·」跟着前一段走，不会顶到行首。 */
         .blog-page-card-meta { font-size: 0.8rem; color: var(--text-muted); word-break: keep-all; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         /* 置顶：左右下三边染 mint；上边由 style.css 的置顶 token 统一给（与 4px 色带同色） */
-        .blog-page-card-pin { border-right-color: var(--primary-dim); border-bottom-color: var(--primary-dim); border-left-color: var(--primary-dim); }
+        .blog-page-card-pin { --card-rim: var(--primary-dim); }
 
         @media (max-width: 768px) {
             .blog-page { padding: 2rem 1.25rem; }

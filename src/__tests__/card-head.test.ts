@@ -81,7 +81,10 @@ describe('置顶标记：emoji，排在标题最前面', () => {
 });
 
 describe('顶部色带的圆角与卡片同心', () => {
-  it('::before 的半径比卡片小 1px（内缩 1px 的边框宽度）', () => {
+  /* 2026-11-29：卡片去掉 1px 边框、改成「受光 + rim」之后，伪元素以 padding box 定位
+     这一前提消失了 —— `inset: 0` 现在就是边框盒，半径必须 `inherit`。
+     再写 calc(radius - 1px) 反而会让色带四角内缩 1px，所以断言跟着反转。 */
+  it('::before 直接继承卡片半径（卡片已无边框）', () => {
     const css = read('src/style.css');
     const listPages = [read('blog/index.html'), read('nook/index.html')];
     for (const selector of [
@@ -89,17 +92,13 @@ describe('顶部色带的圆角与卡片同心', () => {
       '.blog-preview-card::before',
       '.nook-preview-card::before',
     ]) {
-      expect(rule(css, selector), selector).toContain(
-        'border-radius: calc(var(--card-radius) - 1px)'
-      );
+      expect(rule(css, selector), selector).toContain('border-radius: inherit');
     }
     for (const [source, selector] of [
       [listPages[0], '.blog-page-card::before'],
       [listPages[1], '.nook-card::before'],
     ] as Array<[string, string]>) {
-      expect(rule(source, selector), selector).toContain(
-        'border-radius: calc(var(--card-radius) - 1px)'
-      );
+      expect(rule(source, selector), selector).toContain('border-radius: inherit');
     }
   });
 });

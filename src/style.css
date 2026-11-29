@@ -137,6 +137,9 @@
        透明度只有 --border 的一半左右，靠近时读成「面在这里结束」，而不是「这里有条线」。 */
     --chrome-sheen: rgba(210, 255, 245, 0.09);
     --chrome-edge: rgba(150, 220, 205, 0.16);
+    /* 卡片的 rim 单独一档：卡片面与页面底只差 1.15:1，用导航那种 0.16 会「散」；
+       但也不回到 --border 的 0.22 —— 那正好是刚去掉的那条线。 */
+    --card-rim-rest: rgba(150, 220, 205, 0.18);
     /* --- 阅读版式（只作用于 body.reading，即博客文章页）---
        全站正文用的是 --text-dim（带青的灰绿），在长文里读久了偏冷；
        这里换成一组「暖中性」：色相从 180° 挪到 ≈120°，明度比 --text 略降。
@@ -328,6 +331,9 @@
     /* 浅色下「受光」就是白：面板比底色亮，靠一条白边立起厚度（见暗色一节）。 */
     --chrome-sheen: rgba(255, 255, 255, 0.85);
     --chrome-edge: rgba(15, 118, 110, 0.13);
+    /* 浅色必须比深色多给一档：卡片面（0.78 白）与页面底的明度差比暗色更小，
+       实测同样 0.13 的 rim 在浅色下几乎看不见。0.22 仍低于旧描边的 0.26。 */
+    --card-rim-rest: rgba(15, 118, 110, 0.22);
     /* 阅读版式（见暗色一节）：浅色用「墨」而不是「青灰」，
        压到 #1e2a26 / #38443f，对 #d0e2db 分别约 11.2:1 / 6.6:1。 */
     --read-ink: #1e2a26;
@@ -1584,7 +1590,8 @@ section {
 
 .project-card {
     background: var(--mica-surface);
-    border: 1px solid var(--border);
+    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不再画 1px */
+    border: 0;
     border-radius: var(--card-radius);
     padding: 1.5rem;
     position: relative;
@@ -1607,7 +1614,9 @@ section {
    就是浅色下置顶卡顶部那两个白角。 */
 .project-card::before {
     content: ''; position: absolute; inset: 0;
-    border-radius: calc(var(--card-radius) - 1px); pointer-events: none;
+    /* 边框已经归零（见文件末尾的卡片块）：伪元素的 inset:0 现在等于边框盒，
+       圆角不再需要 -1px 补偿，写 inherit 的内外弧才真正同心。 */
+    border-radius: inherit; pointer-events: none;
     /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
        4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
@@ -1619,9 +1628,9 @@ section {
 .project-card-pin::before { opacity: 0.55; }
 
 .project-card:hover {
-    border-color: var(--primary);
+    --card-rim: var(--primary);
+    --card-elev: var(--mica-elev-2);
     transform: translateY(-4px) scale(1.01);
-    box-shadow: var(--mica-elev-2);
     /* 抬一层：卡片各自 isolation: isolate，浮窗的 z-index 出不了这张卡的层叠上下文，
        不把卡本身抬起来的话，浮窗会被同一行后面的卡片盖住。 */
     z-index: 20;
@@ -1738,7 +1747,8 @@ section {
     --card-radius: 10px;
     min-width: 0;
     background: var(--mica-surface);
-    border: 1px solid var(--border);
+    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不再画 1px */
+    border: 0;
     border-radius: var(--card-radius);
     padding: 1.25rem 1.5rem;
     transition: background-color var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
@@ -1753,7 +1763,9 @@ section {
 
 .blog-preview-card::before {
     content: ''; position: absolute; inset: 0;
-    border-radius: calc(var(--card-radius) - 1px); pointer-events: none;
+    /* 边框已经归零（见文件末尾的卡片块）：伪元素的 inset:0 现在等于边框盒，
+       圆角不再需要 -1px 补偿，写 inherit 的内外弧才真正同心。 */
+    border-radius: inherit; pointer-events: none;
     /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
        4px accent 带 + 向下淡出的薄雾，沿圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
@@ -1765,9 +1777,9 @@ section {
 .blog-preview-card-pin::before { opacity: 0.55; }
 
 .blog-preview-card:hover {
-    border-color: var(--primary);
+    --card-rim: var(--primary);
+    --card-elev: var(--mica-elev-2);
     transform: translateY(-2px);
-    box-shadow: var(--mica-elev-2);
 }
 
 /* 悬停抬升时把卡片提到同排之上：卡片各自 isolation: isolate 成独立层叠上下文，
@@ -1775,7 +1787,7 @@ section {
 .blog-preview-card:hover,
 .blog-preview-card:focus-visible { z-index: 20; }
 
-.blog-preview-card-pin { border-color: var(--primary-dim); }
+.blog-preview-card-pin { --card-rim: var(--primary-dim); }
 
 /* 标题 + 右上角置顶徽标：一行两块，标题吃掉剩余宽度并在末尾省略 */
 .blog-preview-card-head {
@@ -1834,7 +1846,8 @@ section {
     --card-radius: 10px;
     min-width: 0;
     background: var(--mica-surface);
-    border: 1px solid var(--border);
+    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不再画 1px */
+    border: 0;
     border-radius: var(--card-radius);
     padding: 1.25rem 1.5rem;
     transition: background-color var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
@@ -1848,7 +1861,9 @@ section {
 
 .nook-preview-card::before {
     content: ''; position: absolute; inset: 0;
-    border-radius: calc(var(--card-radius) - 1px); pointer-events: none;
+    /* 边框已经归零（见文件末尾的卡片块）：伪元素的 inset:0 现在等于边框盒，
+       圆角不再需要 -1px 补偿，写 inherit 的内外弧才真正同心。 */
+    border-radius: inherit; pointer-events: none;
     /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
        4px accent 带 + 向下淡出的薄雾，沿圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
@@ -1860,13 +1875,13 @@ section {
 .nook-preview-card-pin::before { opacity: 0.55; }
 
 .nook-preview-card:hover {
-    border-color: var(--primary);
+    --card-rim: var(--primary);
+    --card-elev: var(--mica-elev-2);
     transform: translateY(-2px);
-    box-shadow: var(--mica-elev-2);
     z-index: 20;
 }
 
-.nook-preview-card-pin { border-color: var(--primary-dim); }
+.nook-preview-card-pin { --card-rim: var(--primary-dim); }
 
 /* 标题 → 置顶徽标 → 分类：右上角是一簇，不是一枚孤零零的角标 */
 .nook-preview-card-header {
@@ -5591,6 +5606,32 @@ body.reading .md-body hr {
         /* ⑥ 下缘厚度（暗色已置零） */
         linear-gradient(0deg, var(--mica-panel-shade), transparent 96px);
     box-shadow: var(--mica-elev-1);
+}
+
+/* ===== 卡片：去掉 1px 描边，边界交给「受光 + rim」（方案 A + B）=====
+   A：原来四条边是 --border（实测深 1.35:1 / 浅 1.33:1），和浮坞、导航那圈 rim 不是一套语言 ——
+      内容区都换成了「体 + 受光」，唯独卡片还挂着一条等亮的线。现在 border 归零，
+      边界由两件事给出：顶边 1px 的 --mica-panel-rim（受光，本来就在），
+      加一圈 inset 0 0 0 1px 的 --chrome-edge（与浮坞同源，透明度约为 --border 的一半）。
+      **rim 不是描边**：它和受光同源，读起来是「面在这里结束」，不是「这里画了一条线」。
+   B：受光带的衰减 10/16px → 56px。原来只在顶边一小段，读起来像「一条亮边」；
+      拉长之后是「光从上方落下来」——同一条渐变、同一档强度，只是走得更远。
+      置顶卡的 --mica-panel-top 在下面 pin 规则里覆盖（它写在后面），
+      所以色带不会被这条受光冲淡，fade 只是跟着变长。
+   hover 不再改 border-color / box-shadow：rim 色与抬升档做成变量，hover 只改这两个变量。
+   原先 hover 里那句 `box-shadow: var(--mica-elev-2)` 会把整圈 rim 冲掉，这次一并去掉。 */
+.project-card,
+.blog-page-card,
+.nook-card,
+.blog-preview-card,
+.nook-preview-card {
+    --card-rim: var(--card-rim-rest);
+    --card-elev: var(--mica-elev-1);
+    --mica-panel-top-fade: 56px;
+    box-shadow:
+        inset 0 1px 0 var(--mica-panel-rim),
+        inset 0 0 0 1px var(--card-rim),
+        var(--card-elev);
 }
 
 /* 置顶卡：顶部的三处「受光」全部换成本色。
