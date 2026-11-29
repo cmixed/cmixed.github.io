@@ -382,14 +382,22 @@
            合并后省 27px，右缘与正文右缘对齐，成为头部的一个收口。
            两个对齐轴是刻意的：标题 / 导语 / 正文仍是左缘一条直线，只有元信息右对齐 ——
            它是一行 byline，不是正文的一部分。
-           flex-wrap 保留：1024 视口下 6 个标签 391px + 元信息 272px 只差 9px 就顶满，
-           再多一个标签就会换行；换行后顺序仍是「标签在上、元信息在下」。 */
+
+           列间距 2rem 是**换行阈值**，不是留白：flex 判断这一行放不放得下时会把 gap
+           算进需求宽度，所以「gap = 2rem」等于声明「两者之间剩不到 32px 就别挤一行」。
+           原来是 1rem，判决线离实际内容只差 9px（1024 视口：列宽 696，
+           6 标签 439.8 + 元信息 286.2 + 16 = 742 已经越界，5 标签 351 + 286 + 16 = 653
+           只差 43—— 一行还是两行完全由当天写了几颗标签决定，而且哪怕挤进去了，
+           中间那点空档也不足以把两段信息分开）。gap 提到 2rem 后，能留在一行就保证
+           至少 32px 的空档，留不下就干脆换行，判决线不再贴着内容走。 */
         .blog-article-meta {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.35rem 1rem;
+            /* 行间距 0.55rem 只在真换行时生效：换行后元信息是独立一行 byline，
+               5.6px（0.35rem）那档是「同一行内的微调」，套到两行之间会粘成一坨。 */
+            gap: 0.55rem 2rem;
             font-size: 0.85rem;
             color: var(--text-muted);
             margin-bottom: 2rem;
@@ -420,10 +428,25 @@
 
         .blog-article-info {
             font-size: 0.8rem;
-            /* 一行读完，不让日期 / 时长在中间断开；tabular-nums 让数字等宽，
-               换行与否都不会让这段文字左右跳动 */
-            white-space: nowrap;
+            /* 换行后这一行只剩它一个，space-between 会把它甩到左缘（上一版 1024 视口
+               6 标签那篇就是这样：标签一行、元信息孤零零另起一行贴左，右半边空 424px）。
+               margin-left:auto 把它钉回右缘：换行与否，这条 byline 的右端始终落在
+               正文右缘，头部那根分隔线才有收口。 */
+            margin-left: auto;
+            /* 这里不写 white-space:nowrap：文案里日期 / 时长 / 字数各自用 &nbsp; 粘死，
+               只有「 · 」之后那一个普通空格可以断行 —— 320px 下不会横向溢出，
+               也不会把「阅读约 117 分钟」拦腰截断。
+               tabular-nums 让数字等宽，换行与否都不会让这段文字左右跳动。 */
             font-variant-numeric: tabular-nums;
+        }
+
+        /* 堆叠后「贴右缘」失去意义（左右缘同宽），元信息回到左缘与标签同轴 ——
+           手机上一行短文本贴右边会被读成落单。必须写在这条基础规则之后，
+           否则同特异度下被上面的 margin-left:auto 覆盖。 */
+        @media (max-width: 640px) {
+            .blog-article-info {
+                margin-left: 0;
+            }
         }
 
         /* 正文排版（标题 / 段落 / 代码 / 引用 / 表格 / 图片）在 style.css 的 .md-body 里，

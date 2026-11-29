@@ -519,12 +519,15 @@ async function build(): Promise<void> {
          去掉了「创建于」：它与「更新于」在绝大多数文章里是同一天，两段日期并排等于重复；
          发布日仍由 <meta property="article:published_time"> 和 JSON-LD 的 datePublished 携带。
          也去掉了「N 张图片」：0 张图片的稿子占多数，这一项在列表和正文里都不提供信息。
-         分隔符统一成卡片用的「 · 」—— 原来那排 ASCII 竖线在中文里读起来像表格。 */
+         分隔符统一成卡片用的「 · 」—— 原来那排 ASCII 竖线在中文里读起来像表格。
+         空格分工是刻意的：段内一律 &nbsp;（日期 / 时长 / 字数各自不可拆），
+         「 · 」前的 &nbsp; 让分隔符跟着前一段走、后面留一个普通空格 —— 断行只发生在
+         这里，320px 窄屏能拆成两行而不是横向溢出，正常宽度仍是一行。 */
       articleMeta: [
         `更新于\u00a0${escapeXml(post.updated)}`,
         `阅读约\u00a0${post.readTime}\u00a0分钟`,
         `${post.wordCount}\u00a0字`,
-      ].join('\u00a0·\u00a0'),
+      ].join('\u00a0· '),
       tags: post.tags.map((t) => `<span class="tag">${escapeXml(t)}</span>`).join(' '),
       keywords: escapeXml(post.tags.join(', ')),
       articleTags: post.tags
