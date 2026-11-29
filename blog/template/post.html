@@ -517,7 +517,14 @@
             }
         }
 
-        /* Desktop: responsive TOC sidebar widths */
+        /* Desktop: 目录 + 正文按「一条整体」居中。
+           原来只有容器分档（1000 / 1120 / 1280 / 1400），正文却一直是单档 760 ——
+           1536 起多出来的宽度全堆在右缘（1536 空 134px、1920 空 184px），
+           整块偏左、右边空一块，这才是「大屏显窄」的根。
+           现在把栅格轨道写成「目录 + 正文上限」，再用 justify-content 居中：
+           1536 下 220+32+800=1052 在 1216 内宽里居中（左右各 82），
+           1920 下 240+32+840=1112 在 1304 里居中（左右各 96），左右对称。
+           轨道用 minmax(0, …) 而不是固定值：窗口不足时允许收缩，不会溢出。 */
         @media (min-width: 1024px) {
             .blog-article-layout {
                 max-width: 1000px;
@@ -534,13 +541,24 @@
             }
 
             body.toc-open .blog-article-layout {
-                grid-template-columns: 220px 1fr;
+                grid-template-columns: 220px minmax(0, 760px);
+                justify-content: center;
             }
         }
 
         @media (min-width: 1536px) {
             .blog-article-layout {
                 max-width: 1280px;
+            }
+
+            /* 800px ≈ 50 字/行（16px）：容器多了 160px，正文跟着宽一档，
+               而不是把多出来的地方全交给右侧留白 */
+            body.toc-open .blog-article-layout {
+                grid-template-columns: 220px minmax(0, 800px);
+            }
+
+            .blog-article {
+                max-width: min(800px, 100%);
             }
         }
 
@@ -550,8 +568,14 @@
                 padding: 4rem 3rem;
             }
 
+            /* 1920 的正文字号同时提到 1.05rem（16.8px），840 / 16.8 ≈ 50 字，
+               与 1536 那一档的字/行一致 —— 只放大字号不加列宽，会变成 45 字 */
+            .blog-article {
+                max-width: min(840px, 100%);
+            }
+
             body.toc-open .blog-article-layout {
-                grid-template-columns: 240px 1fr;
+                grid-template-columns: 240px minmax(0, 840px);
             }
 
             .blog-article-content {
@@ -582,7 +606,12 @@
             }
 
             body.toc-open .blog-article-layout {
-                grid-template-columns: 260px 1fr;
+                grid-template-columns: 260px minmax(0, 880px);
+            }
+
+            /* 2560 的正文字号 1.1rem（17.6px），880 / 17.6 = 50 字，与前两档同一条 */
+            .blog-article {
+                max-width: min(880px, 100%);
             }
 
             .blog-article-content {
