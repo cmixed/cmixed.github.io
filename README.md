@@ -863,6 +863,12 @@ tags: [标签1, 标签2]
 - **覆盖面**：筛选胶囊选中态、排序选中滑块、标题栏 `.meta-chip.active`、季度胶囊、`.changelog-type` 全部改用 `--accent-fill`；`.changelog-hash` 与未选中 `.meta-chip` 用薄芯 + 顶受光，形成主次。首页细线 / 光标 / 小圆点仍用 `--primary`，它们不是「块」。
 - **浮坞分区**：删掉每两颗之间的 1px 线，只在最后一颗跨页按钮后面画一条两端淡出的压痕（`fab.ts` 打 `.fab-dock-page-end`，详情页把标记挪到返回按钮上）。现在整条坞只有「跨页 | 本页动作」一道缝，当前页高亮只剩一块，不再八格等亮。
 
+### 2026-11-29 22:45 资源详情页去重与动作入坞
+
+- **宽屏不重复**：导航中段的 `.nav-meta` 现在带「分类 + 前三颗标签 + 大小日期」（`nook/build.ts` 把分类作为首颗 `nav-meta-category`），因此 ≥1280 正文头部的 `.nook-detail-meta` 整行撤掉；<1280 导航簇隐藏，正文那行仍是唯一来源。实测 1440 下导航簇宽 301px、正文无重复行。
+- **动作按钮搬进坞**：`fab.ts` 直接把 `.nook-detail-actions a[href]` 这颗原链接改 class 后 `appendChild` 进坞，`href` / `target` / `download` 原样保留，图标按 `download` 属性选 `package` 或 `website`；标签气泡给全名。原容器在搬之前先存引用再删 —— 先 `appendChild` 再取 `parentElement` 会拿到坞本身，空壳反而留在正文（踩过一次）。正文里不再有第二个「访问网站」入口。
+- **吸收博客头部设计**：顺序改成「标题 → 导语 → byline → 正文」；导语用博客同款 3px accent 竖线 + 正文色（不再是一条底边线）；byline 左标签、右元信息、`--read-rule` 收口，数字 tabular-nums。正文去掉自己的 `border-top`，避免出现两道线。详情页的下载按钮颜色同步 `--accent-fill` / `--accent-ink` / `--accent-sheen`。
+
 ## 部署
 
 推送 `main` 分支后，GitHub Actions 使用 [`setup-vp`](https://github.com/voidzero-dev/setup-vp) 自动执行：
