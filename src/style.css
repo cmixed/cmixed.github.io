@@ -125,6 +125,11 @@
        不再配底部阴影：暗色下那就是一道污渍（卡片自带 mica 注释里同一条结论）。 */
     --chip-plate: rgba(95, 209, 181, 0.10);
     --chip-plate-sheen: rgba(210, 255, 245, 0.085);
+    /* 按钮的受光边：面积比标签大一个量级，同样的 0.085 在按钮上几乎看不见 ——
+       大面的 1px 边缘会被周围更亮的填充「吃掉」，所以单独取一档。
+       hover 跟着填充加深再提一点，保证「没有描边」之后仍有第二重反馈。 */
+    --btn-sheen: rgba(210, 255, 245, 0.12);
+    --btn-sheen-hover: rgba(210, 255, 245, 0.18);
     /* --- 卡片圆角：写成一个 token，是因为卡片的 ::before（顶部色带）要比它小 1px
            才能和 1px 边框的内弧同心（见 .project-card::before 的说明）。 --- */
     --card-radius: 12px;
@@ -298,6 +303,10 @@
        但「这是一格」能一眼看出来 —— 浅色的底色本来就吃对比，得比暗色多给一档。 */
     --chip-plate: rgba(15, 118, 110, 0.08);
     --chip-plate-sheen: rgba(255, 255, 255, 0.78);
+    /* 按钮的受光边（见暗色一节）：浅色靠一条近白的顶边立厚度，
+       面积大，取 0.9 才看得出来。 */
+    --btn-sheen: rgba(255, 255, 255, 0.9);
+    --btn-sheen-hover: rgba(255, 255, 255, 0.95);
     /* 可点控件（筛选胶囊 / 浅色按钮）：填充走「比底色更亮」= 抬升，和浅色面板同一套语言；
        描边用深青压到 3:1（--border 在这个底色上只有 1.38:1，等于没有）。 */
     --chip-fill: rgba(242, 248, 249, 0.55);
@@ -979,16 +988,24 @@ html[data-has-cards] .pin-toggle {
 }
 
 /* 圆角 999px：全站约定「6px 方片 = 信息，999px 胶囊 = 可点」，按钮跟着走。
-   inline-flex 是为了让箭头和文字落在同一条中线上。 */
+   inline-flex 是为了让箭头和文字落在同一条中线上。
+   **2026-11-29：去掉描边，换成「体 + 顶部 1px 受光」**（新增 `--btn-sheen`）。
+   理由与卡片标签、筛选胶囊同一条：那条 1px `--border` 相对页面底色只有 1.69:1
+   （浅色 1.38:1），既立不住形状，又和旁边一堆描边元素叠成网格线；
+   换成一层真实的「面」之后，四颗按钮是靠明度差浮起来的，边缘不再有硬线。
+   触屏没有 hover，所以「可点」不能靠 hover 补：体本身要够（--mica-raised 是
+   全站「可交互元素」那一档，比只读标签高一档），尺寸与文案继续承担主次。 */
 .btn {
     padding: 0.75rem 1.75rem;
-    border: 1px solid var(--border);
+    border: 0;
     background: var(--mica-raised);
+    /* 受光边比只读标签亮一档：按钮是大面积，1px 太弱会在浅色下消失 */
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     color: var(--text);
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
-    transition: border-color 0.3s, color 0.3s, background-color 0.3s, transform 0.3s;
+    transition: background-color 0.3s, color 0.3s, transform 0.3s, box-shadow 0.3s;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -997,12 +1014,14 @@ html[data-has-cards] .pin-toggle {
     border-radius: 999px;
 }
 
-/* hover 只提描边与文字：不再画一圈 20px 的光，也不做中等面积的色块跳变。
-   填充怎么变交给两档各自定义（见下）。 */
+/* hover 只把填充加深一档、文字转 accent：不再画一圈 20px 的光，也不做色块跳变。
+   没有描边之后，「加深」就是唯一的反馈通道，所以这一档必须看得出来：
+   --mica-raised（.16/.10）→ --primary-dim（.18/.12）。 */
 .btn:hover {
-    border-color: var(--primary);
+    background: var(--primary-dim);
     color: var(--primary-text);
     transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
 }
 
 .btn:active {
@@ -1017,27 +1036,31 @@ html[data-has-cards] .pin-toggle {
 }
 
 /* --- 首页 CTA 的两档权重 ---
-   四颗按钮分两档：关于本站 / 更新日志是「轻」档（面板底 + 弱描边，安静但明确可点），
-   个人博客 / 资源小窝是「重」档（accent 淡填 + accent 描边 + accent 字）。
+   四颗按钮分两档：关于本站 / 更新日志是「轻」档（一层薄面，安静但明确可点），
+   个人博客 / 资源小窝是「重」档（accent 淡填 + accent 字）。
    两档不只是颜色差，还差「尺寸」：重档更高、字更大，扫视时主路径先被看到。
    两档都靠 token 换色，深浅主题自动同构，不需要各写一套。
    重档刻意不做实心 accent：两块实心并排会互相抢注意力，也会和导航里那颗唯一的
-   主题色开关撞在一起。「克制的显著」= 静止在淡填，hover 只把填充加深一档。 */
+   主题色开关撞在一起。「克制的显著」= 静止在淡填，hover 只把填充加深一档。
+   **去描边之后，两档的分界只剩「体有多实 + 字有多亮」**：轻档用 --chip-plate
+   （与只读标签同档，暗 10% / 浅 8%），重档用 --primary-dim（暗 18% / 浅 12%）。
+   轻档刻意再淡一档，是为了让四颗并排时能一眼分出去主路径 —— 但它在触屏上仍然
+   看得出是个面：受光边是它唯一的轮廓。 */
 .btn-quiet {
-    background: var(--chip-fill);
-    border-color: var(--chip-border);
+    background: var(--chip-plate);
     color: var(--text-dim);
     padding: 0.55rem 1.15rem;
     font-size: 0.82rem;
     font-weight: 400;
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
 }
 
 .btn-quiet:hover {
-    background: var(--chip-fill-hover);
-    border-color: var(--primary);
+    background: var(--mica-raised);
     color: var(--primary-text);
-    /* 轻档不抬升、不发光：那两件事留给重档，否则两档在 hover 时又回到同一层 */
+    /* 轻档不抬升：那件事留给重档，否则两档在 hover 时又回到同一层 */
     transform: none;
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
 }
 
 .btn-quiet:active {
@@ -1046,7 +1069,6 @@ html[data-has-cards] .pin-toggle {
 
 .btn-strong {
     background: var(--primary-dim);
-    border-color: var(--primary);
     color: var(--primary-text);
     font-weight: 600;
     padding: 0.8rem 1.9rem;
@@ -1055,8 +1077,8 @@ html[data-has-cards] .pin-toggle {
 
 .btn-strong:hover {
     background: var(--primary-dim-hover);
-    border-color: var(--primary);
     color: var(--primary-text);
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
 }
 
 /* 两颗主按钮的箭头分居外侧、各自指向自己的文字（`→ 个人博客` / `资源小窝 ←`），
@@ -3878,11 +3900,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 
 /* 栏顶那行「共 N 篇 · X 个标签」也是 .list-chip，但它是「说明 + 复位」，
-   不是托盘里的一格：不带体、不带受光，仍是一条压线。 */
-.list-filters-panel .list-chip.list-chip-all {
-    background: none;
-    box-shadow: none;
-}
+   不是托盘里的一格：不带体、不带受光，仍是一条压线。
+   完整重置在文件后段（胶囊全部规则之后）—— 这里只清填充与受光，
+   圆角与 active 态的实心底由那条高的特异性规则一并压掉。 */
 
 /* hover 只换底色，不做位移：栏内 12 颗同时上浮会读成一整块在抖。
    不写 border-color —— 桌面这儿的描边宽度是 0，写了也是空转；
@@ -4858,6 +4878,26 @@ html[data-pin-hidden] .pin-mark {
     border: 0;
     color: var(--text-dim);
     font-weight: 400;
+}
+
+/* 统计行 = 「说明 + 复位」，不是托盘里的一格：把它从胶囊的所有状态里摘干净。
+   这一条必须写在**所有**胶囊规则之后、且特异性压得住，否则会漏两层：
+   ① `.list-filters-panel .list-chip.active`（0,3,0，写在上面那条重置之后）会塞给它
+      实心底 + 一条白受光 —— 它自己就带 .active（复位态默认就是「全部」）；
+   ② `html.filters-open .list-filters-panel .list-chip`（含 html，0,3,1）会给它 8px 圆角。
+   漏掉的结果是一整行全透明的元素上只剩一条带圆角的白受光边 ——
+   这就是「托盘顶部那条缝」，桌面端一直都在，只是被顶部柔光带衬得更明显。
+   显式写回 radius / border，是因为这两个属性没有别的重置兜底。 */
+html.filters-open .list-filters-panel .list-chip.list-chip-all,
+html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
+html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
+.list-filters-panel .list-chip.list-chip-all,
+.list-filters-panel .list-chip.list-chip-all:hover,
+.list-filters-panel .list-chip.list-chip-all.active {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
 }
 
 /* 选中的「强调」只落在文字上：实心底已经把整颗胶囊点亮，再画下划线就是同义重复 ——
