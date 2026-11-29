@@ -130,6 +130,14 @@
        hover 跟着填充加深再提一点，保证「没有描边」之后仍有第二重反馈。 */
     --btn-sheen: rgba(210, 255, 245, 0.12);
     --btn-sheen-hover: rgba(210, 255, 245, 0.18);
+    /* --- 阅读版式（只作用于 body.reading，即博客文章页）---
+       全站正文用的是 --text-dim（带青的灰绿），在长文里读久了偏冷；
+       这里换成一组「暖中性」：色相从 180° 挪到 ≈120°，明度比 --text 略降。
+       暗色 ink 取 #eef1ea（对 #0c1714 约 13.6:1），dim 取 #c6cfc7（约 8.4:1）——
+       比正文原来的 7.2:1 高一档，因为 80 字/行的长行需要更稳的字色。 */
+    --read-ink: #eef1ea;
+    --read-ink-dim: #c6cfc7;
+    --read-rule: rgba(214, 226, 214, 0.14);
     /* --- 卡片圆角：写成一个 token，是因为卡片的 ::before（顶部色带）要比它小 1px
            才能和 1px 边框的内弧同心（见 .project-card::before 的说明）。 --- */
     --card-radius: 12px;
@@ -307,6 +315,11 @@
        面积大，取 0.9 才看得出来。 */
     --btn-sheen: rgba(255, 255, 255, 0.9);
     --btn-sheen-hover: rgba(255, 255, 255, 0.95);
+    /* 阅读版式（见暗色一节）：浅色用「墨」而不是「青灰」，
+       压到 #1e2a26 / #38443f，对 #d0e2db 分别约 11.2:1 / 6.6:1。 */
+    --read-ink: #1e2a26;
+    --read-ink-dim: #38443f;
+    --read-rule: rgba(30, 42, 38, 0.14);
     /* 可点控件（筛选胶囊 / 浅色按钮）：填充走「比底色更亮」= 抬升，和浅色面板同一套语言；
        描边用深青压到 3:1（--border 在这个底色上只有 1.38:1，等于没有）。 */
     --chip-fill: rgba(242, 248, 249, 0.55);
@@ -5181,6 +5194,42 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 .md-body {
     line-height: 1.9;
     color: var(--text-dim);
+}
+
+/* ===== 阅读版式：只作用于博客文章页（body.reading）=====
+   方案 A（柔化）+ B（色调）落地在这里，全部走变量，不动字号、不动布局：
+   ① 正文从「带青的灰绿」换成暖中性墨色（--read-ink / --read-ink-dim）——
+      长文里冷色相的灰字读久了会发飘，暖中性更容易长时间停留；
+   ② 正文与标题的层级靠明度，不靠色相（标题 ink、正文 ink-dim、注释仍是 muted）；
+   ③ 引用块从「3px 实心 accent + 整块淡青底」收成「2px accent 竖线 + 无底」：
+      长行里一块有色底会把段落切碎，去掉底色后它靠缩进和竖线仍然成立；
+   ④ 分隔线换 --read-rule（中性 14%），不再借用 mint 的 --border。
+   范围只用 body.reading：首页的「关于本站」浮窗同样用 .md-body，不能跟着变。 */
+body.reading .md-body {
+    color: var(--read-ink-dim);
+}
+
+body.reading .md-body h1,
+body.reading .md-body h2,
+body.reading .md-body h3,
+body.reading .md-body h4,
+body.reading .md-body h5,
+body.reading .md-body h6,
+body.reading .md-body strong,
+body.reading .md-body th,
+body.reading .md-body dt {
+    color: var(--read-ink);
+}
+
+body.reading .md-body blockquote {
+    border-left-width: 2px;
+    border-left-color: var(--primary);
+    background: none;
+    color: var(--read-ink-dim);
+}
+
+body.reading .md-body hr {
+    border-color: var(--read-rule);
 }
 
 .md-body h1 {

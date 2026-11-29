@@ -532,7 +532,9 @@ async function build(): Promise<void> {
         .join('\n    '),
       toc,
       content,
-      tocCollapsed: tocCollapsed ? ' class="toc-collapsed"' : '',
+      /* body 上常驻 `reading`（文章页的阅读版式作用域），`toc-collapsed` 按需附加。
+         两者都放在同一个属性里，模板只需要一个 {{tocCollapsed}} 占位。 */
+      tocCollapsed: tocCollapsed ? ' class="reading toc-collapsed"' : ' class="reading"',
       prevNext: prevNextHtml,
     });
     writeFileSync(join(outDir, `${post.slug}.html`), replaceIcons(postHtml));
