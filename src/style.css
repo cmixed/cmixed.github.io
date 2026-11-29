@@ -199,10 +199,14 @@
     --chip-veil: rgba(95, 209, 181, 0.05);
     --chip-veil-sheen: rgba(210, 255, 245, 0.07);
     --chip-veil-hover: rgba(95, 209, 181, 0.18);
-    /* 技能胶囊单独一档「芯色」：比筛选胶囊更有颜色，但仍保留强描边；
-       形状是 999px 胶囊，和 6px 的只读标签不会混。 */
+    /* 技能胶囊单独一档「芯色」：比只读标签更有颜色，但不再用整圈描边 ——
+       边界交给「体 + 顶部 1px 受光」，和筛选胶囊 / 按钮同一套画法。
+       受光比 --btn-sheen（0.12）略高一档：这是 12.8px 的小胶囊，
+       1px 边缘太暗就会被周围的面吃掉；hover 再提一档给出回执。 */
     --skill-fill: rgba(95, 209, 181, 0.12);
     --skill-fill-hover: rgba(95, 209, 181, 0.20);
+    --skill-sheen: rgba(210, 255, 245, 0.14);
+    --skill-sheen-hover: rgba(210, 255, 245, 0.22);
     /* --- 面板的「面」：材质感来自受光，不来自透明度 ---
        底板背后是一张平滑洗色，透出来的几乎是同一个颜色，所以单靠调 alpha 看不出通透
        （这也是卡片不做常驻 backdrop-filter 的原因：漂移层一直在动，会让每张卡每帧重模糊。
@@ -357,10 +361,13 @@
     --chip-veil: rgba(15, 118, 110, 0.05);
     --chip-veil-sheen: rgba(255, 255, 255, 0.60);
     --chip-veil-hover: rgba(15, 118, 110, 0.13);
-    /* 技能胶囊：白卡上不能再用近白芯，否则中间是空的；
-       给一层可见的薄荷填色，深青描边仍是它和只读标签的区分线。 */
+    /* 技能胶囊：白卡上不能再用近白芯，否则中间是空的，所以体仍是青；
+       受光反过来用白（浅色面板靠白边立起厚度，与卡片 / 按钮同一条逻辑），
+       0.85 比暗色的 0.14 高一档 —— 浅色底吃对比。 */
     --skill-fill: rgba(15, 118, 110, 0.10);
     --skill-fill-hover: rgba(15, 118, 110, 0.16);
+    --skill-sheen: rgba(255, 255, 255, 0.85);
+    --skill-sheen-hover: rgba(255, 255, 255, 0.95);
     /* --- 面板的「面」（与暗色同一套逻辑，只换过曝光档）---
        浅色面板已经接近白（L*96），纯白最多只能再给 +7 L*，所以「受光」不能靠加白：
        暗色那张卡之所以看起来被照亮，是因为它的 1px 边框比面板亮 14~16 L*；
@@ -1536,20 +1543,27 @@ section {
 /* 技能胶囊：形状取「可点」这一侧（胶囊），因为它现在真的可点 —— 点一下把页面滚到
    对应的项目卡并高亮。没有对应项目的技能退回静态胶囊：无 pointer、无 hover 位移。
    字号与 dt 同级、比 dd 小一档：胶囊是「枚举」，不该比它服务的正文更抢眼。 */
+/* 2026-11-29：从「淡芯 + 整圈描边」改成「体 + 顶部 1px 受光」。
+   原来那条是 --chip-border（可点控件的边界色）：浅色下 2.97:1、深色 3.2:1，
+   18 颗连排就是 18 条等亮的线，比它标注的事实还硬，读成了一排按钮。
+   现在去掉 border，边界由薄荷体和一条接光的顶边给出 —— 与筛选胶囊、按钮同源。
+   padding-top 补 1px：border-box + 自动高时那条 1px 边框原本占着高度，
+   直接删 border 会把 30.1px 的胶囊压成 28.1px，整组行距会跟着缩。 */
 .skill-chip {
     display: inline-flex;
     align-items: center;
-    padding: 0.28rem 0.68rem;
+    padding: calc(0.28rem + 1px) 0.68rem;
     font-family: inherit;
     font-size: 0.8rem;
     font-weight: 500;
     line-height: 1.5;
     color: var(--text-dim);
     background: var(--skill-fill);
-    border: 1px solid var(--chip-border);
+    box-shadow: inset 0 1px 0 var(--skill-sheen);
+    border: 0;
     border-radius: 999px;
     text-decoration: none;
-    transition: background 0.3s, border-color 0.3s, color 0.3s, transform 0.3s;
+    transition: background 0.3s, box-shadow 0.3s, color 0.3s, transform 0.3s;
 }
 
 .skill-chip.is-link {
@@ -1558,7 +1572,7 @@ section {
 
 .skill-chip.is-link:hover {
     background: var(--skill-fill-hover);
-    border-color: var(--primary);
+    box-shadow: inset 0 1px 0 var(--skill-sheen-hover);
     color: var(--primary-text);
     transform: translateY(-1px);
 }
@@ -4640,9 +4654,10 @@ html::after {
    只读（6px 圆角方片）：卡片标签 / 项目状态 / 分类 / 文章标签 / 代码语言角标
    可点（胶囊）：列表页筛选（.list-chip）、主页技能胶囊（.skill-chip，
                  点一下滚到对应项目卡）—— 两者都真的可点，所以都用胶囊。
-   尺寸与字体由 --chip-* 统一；材质分两套：只读走 --mica-chip /
-   --mica-chip-border / --mica-chip-text，可点走 --chip-fill / --chip-border
-   （技能胶囊另有 --skill-fill，避免白卡上的近白芯）。
+   尺寸与字体由 --chip-* 统一；材质分两套：只读走 --chip-plate，
+   可点走「体 + 顶部受光」（筛选胶囊 --chip-veil / 技能胶囊 --skill-fill
+   + 各自 sheen，浅色技能胶囊保留青芯以免白卡上变空）。
+   2026-11-29 起可点这一族也不再用 --chip-border 整圈描边。
    只靠「形状 + 状态」区分语义 —— 6px 方片是信息，999px 胶囊是可点，不会互相误认。 */
 /* ===== 置顶标记（emoji）=====
    2026-11-20 从「6px 方片 + 线稿图钉」改成 emoji 📌，并移到**标题最前面**。
