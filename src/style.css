@@ -29,6 +29,12 @@
     /* 卡片顶部高亮：内嵌的 4px accent 带 + 向下淡出的薄雾 */
     --card-top-band: rgba(95, 209, 181, 0.45);
     --card-top-glow: rgba(95, 209, 181, 0.12);
+    /* 顶部色带的**静止档**：不 hover 时也留一道极淡的 accent 上沿。
+       原来是 0 —— 一排卡片只剩六个同样的深色方块，扫视时没有任何「这是第几张」的
+       锚点，六张项目卡读起来就是一个模子。给到 0.34：上沿有一条 4px 的受光，
+       边界先于文字被看到；hover 仍然是 1，落差足够。
+       置顶卡单独取 0.55（见各卡片的 -pin::before）。 */
+    --card-band-rest: 0.34;
     /* 置顶卡的顶边三角（边框色 / 1px 亮边 / 柔光带）：默认的「受光边」在浅色下是纯白，
        压在 accent 带上会读成「色带上沿漏了一条白线」。置顶卡改用这三个同色 token，
        上边线、亮边、柔光带就和 4px 色带连成同一条青线（暗色下只是把边染青，差别很小）。 */
@@ -221,6 +227,9 @@
     --primary-glow: rgba(15, 118, 110, 0.18);
     --card-top-band: rgba(15, 118, 110, 0.32);
     --card-top-glow: rgba(15, 118, 110, 0.08);
+    /* 与暗色同值：浅色的色带本来就深一档（0.32 的墨绿），乘上 0.34 之后
+       是几乎察觉不到的一线，正好只有「上沿被照亮」的暗示，不会变成一条绿线。 */
+    --card-band-rest: 0.34;
     /* 置顶卡顶边：浅色默认的受光边是纯白（--mica-panel-rim 0.96），压在墨绿带上
        就是一条刺眼的白缝。置顶卡把这三处换成本色，上边线与色带同色同深。 */
     --card-rim-pin: rgba(15, 118, 110, 0.30);
@@ -1536,7 +1545,7 @@ section {
        4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
     background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-    opacity: 0; transition: opacity 0.3s;
+    opacity: var(--card-band-rest); transition: opacity 0.3s;
 }
 .project-card:hover::before,
 .project-card:focus-visible::before { opacity: 1; }
@@ -1682,7 +1691,7 @@ section {
        4px accent 带 + 向下淡出的薄雾，沿圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
     background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-    opacity: 0; transition: opacity 0.3s;
+    opacity: var(--card-band-rest); transition: opacity 0.3s;
 }
 .blog-preview-card:hover::before,
 .blog-preview-card:focus-visible::before { opacity: 1; }
@@ -1777,7 +1786,7 @@ section {
        4px accent 带 + 向下淡出的薄雾，沿圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
     background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-    opacity: 0; transition: opacity 0.3s;
+    opacity: var(--card-band-rest); transition: opacity 0.3s;
 }
 .nook-preview-card:hover::before,
 .nook-preview-card:focus-visible::before { opacity: 1; }
@@ -4588,7 +4597,10 @@ html[data-pin-hidden] .pin-mark {
     width: 1.25em;
     height: 1.25em;
     display: block;
-    stroke-width: 1.7;
+    /* 1.9 而不是全站图标的 1.7：同一排卡片里，品牌标识是实心色块，界面图标是线稿，
+       1.7 的线在 16px 上比实心轻一档，两者并排时「有的卡有图标、有的卡像没画完」。
+       加粗 0.2px 只作用在卡片属性盒里，全站其它图标仍是 1.7。 */
+    stroke-width: 1.9;
     fill: none;
 }
 

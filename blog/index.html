@@ -53,7 +53,7 @@
                4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
             box-shadow: inset 0 4px 0 0 var(--card-top-band);
             background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-            opacity: 0; transition: opacity 0.3s;
+            opacity: var(--card-band-rest); transition: opacity 0.3s;
         }
         .blog-page-card:hover::before,
         .blog-page-card:focus-visible::before { opacity: 1; }
@@ -74,10 +74,12 @@
         /* 摘要固定三行：卡片高度因此不随摘要长短起伏。
            被截掉的部分由浮窗补（只有真的截断时才出现，见 style.css「卡片浮窗」）。 */
         .blog-page-card-desc {
-            font-size: 0.85rem; color: var(--text-dim); line-height: 1.6;
+            /* 13.6 → 14.4px、行高 1.6 → 1.7：摘要是列表页被真正读到的一段字，
+               和正文（16px / 1.9）差两档就够，再小一档就成了「附注」。 */
+            font-size: 0.9rem; color: var(--text-dim); line-height: 1.7;
             display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
             overflow: hidden;
-            min-height: calc(3 * 1.6 * 0.85rem);
+            min-height: calc(3 * 1.7 * 1em);
         }
         /* 正文与标签行之间、标签与元信息之间的间距统一由 style.css 的 --card-* 令牌给，
            这四类卡片（两列表页 + 两预览卡）因此是同一套纵向节奏。 */

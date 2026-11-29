@@ -73,6 +73,9 @@ describe('卡片头部结构统一', () => {
     expect(css).not.toMatch(/^\.card-attr--category svg\s*\{/m);
     const strokeRule = css.match(/\.card-attr svg:not\(\.card-attr-glyph\) \{([^}]+)\}/)?.[1] ?? '';
     expect(strokeRule).toContain('width: 1.25em');
-    expect(strokeRule).toContain('stroke-width: 1.7');
+    /* 1.9 而不是全站图标的 1.7：卡片里品牌标识是实心块、界面图标是线稿，
+       同为 1.7 时线稿比实心轻一档，同一排卡片会出现「有的有图标、有的像没画完」。
+       加粗只作用在这个选择器里，全站其它图标仍是 1.7（见 icons.test.ts）。 */
+    expect(strokeRule).toContain('stroke-width: 1.9');
   });
 });

@@ -59,7 +59,7 @@
                4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
             box-shadow: inset 0 4px 0 0 var(--card-top-band);
             background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-            opacity: 0; transition: opacity 0.3s;
+            opacity: var(--card-band-rest); transition: opacity 0.3s;
         }
         .nook-card:hover::before,
         .nook-card:focus-visible::before { opacity: 1; }
@@ -80,10 +80,11 @@
         /* 分类已改用 .card-attr--category（与语言 / 平台徽标共用同一个方块），
            旧的 .nook-card-category 规则随之删除。 */
         .nook-card-desc {
-            color: var(--text-dim); font-size: 0.85rem; line-height: 1.6;
+            /* 与博客卡同一档：0.9rem / 1.7（见 blog/index.html 的说明） */
+            color: var(--text-dim); font-size: 0.9rem; line-height: 1.7;
             display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
             overflow: hidden;
-            min-height: calc(3 * 1.6 * 0.85rem);
+            min-height: calc(3 * 1.7 * 1em);
         }
         .nook-card-footer { margin-top: auto; padding-top: var(--card-foot-gap); }
         /* 只占一行：放不下的标签由 list.js 隐藏，行尾补一个「+N」。
@@ -99,18 +100,22 @@
         /* 浮窗样式统一在 style.css 的「卡片浮窗」一节（博客与资源小窝共用），
            这里不再各自维护一份；只有正文真的被 line-clamp 截断时才会出现。 */
 
+        /* 卡片上的动作钮是**次级**：标题才是这一格的主内容。
+           原来「下载 .reg」是实心 accent + 白字，「访问网站」是描边 —— 同一张列表里
+           两种动作两种重量，实心那颗比标题还抢眼，扫视时先看到一排绿按钮。
+           现在统一为「淡青底 + accent 描边 + accent 字」，两个动作只差图标与文案。 */
         .nook-download {
             display: inline-flex; align-items: center; gap: 0.3rem;
-            padding: 0.35rem 0.6rem; background: var(--primary); color: #fff;
-            border: none; border-radius: 6px; font-size: 0.72rem; font-weight: 500;
+            padding: 0.35rem 0.6rem; background: var(--mica-raised); color: var(--primary-text);
+            border: 1px solid var(--primary); border-radius: 6px; font-size: 0.72rem; font-weight: 500;
             white-space: nowrap;
             cursor: pointer; transition: background 0.3s, transform 0.3s, color 0.3s;
         }
-        .nook-download:hover { background: transparent; color: var(--primary-text); transform: translateY(-1px); }
+        .nook-download:hover { background: var(--chip-fill-hover); color: var(--primary-text); transform: translateY(-1px); }
         /* 置顶：左右下三边染 mint；上边由 style.css 的置顶 token 统一给（与 4px 色带同色） */
         .nook-card-pin { border-right-color: var(--primary-dim); border-bottom-color: var(--primary-dim); border-left-color: var(--primary-dim); }
         .nook-btn-website { background: var(--mica-raised); color: var(--primary-text); border: 1px solid var(--primary); }
-        .nook-btn-website:hover { background: var(--primary); color: #fff; }
+        .nook-btn-website:hover { background: var(--chip-fill-hover); color: var(--primary-text); }
 
         .nook-empty { text-align: center; padding: 4rem 2rem; color: var(--text-dim); }
         .nook-empty-icon { display: flex; justify-content: center; margin-bottom: 1rem; opacity: 0.5; }

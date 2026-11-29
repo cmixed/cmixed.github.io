@@ -633,7 +633,11 @@ ${sitemapUrls}
       const tagsHtml = p.tags
         .map((t) => `<span style="--chip-cols:${chipCols(t)}">${escapeXml(t)}</span>`)
         .join('');
-      const metaHtml = `阅读约 ${p.readTime}\u00a0分钟\u00a0· 创建于\u00a0${escapeXml(p.date)}\u00a0· 更新于\u00a0${escapeXml(p.updated)}\u00a0· ${p.wordCount}\u00a0字\u00a0· ${p.imageCount}\u00a0张图片`;
+      /* 卡片只留两段元信息：**什么时候更新的** + **要读多久**。
+         原来一行五段（阅读 / 创建 / 更新 / 字数 / 图片数），12.8px 的字挤成一条灰带：
+         扫视时读不出主次，而且「0 张图片」对一个列表页来说不提供任何信息。
+         字数与图片数仍然在文章页的元信息里，那里才是需要它们的地方。 */
+      const metaHtml = `更新于\u00a0${escapeXml(p.updated)}\u00a0· 阅读约\u00a0${p.readTime}\u00a0分钟`;
       /* 右上角属性位：与项目卡 / 资源卡走同一条 cardAttribute —— 博客没有
          language / platform 字段，所以只传标签，让它按「首标签」回退。
          带实际语言标记时（C++ / Rust / TypeScript）出品牌图标，其余出通用
