@@ -99,8 +99,16 @@ describe('卡片属性优先级', () => {
     const attr = cardAttribute({ tags: ['PC工具', '硬件检测'], withLabel: false });
     expect(attr?.kind).toBe('tag');
     expect(attr?.brand).toBeNull();
-    expect(attr?.fallbackIcon).toBe('tag');
+    /* 2026-11-29 起，能归类的标签走各自的语义图标（PC工具 → tool）。
+       在这之前凡是认不出的标签都落到 tag，同一屏里四张卡右上角是同一个轮廓。 */
+    expect(attr?.fallbackIcon).toBe('tool');
     expect(attr?.text).toBe('PC工具');
+  });
+
+  it('归不了类的标签才回落到通用 tag 图标', () => {
+    const attr = cardAttribute({ tags: ['某个没登记的词'], withLabel: false });
+    expect(attr?.kind).toBe('tag');
+    expect(attr?.fallbackIcon).toBe('tag');
   });
 
   it('什么都没有返回 null（卡片右上角留空）', () => {

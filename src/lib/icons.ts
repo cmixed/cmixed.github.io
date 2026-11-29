@@ -39,7 +39,11 @@ export type IconName =
   | 'user'
   | 'folder'
   | 'mail'
-  | 'eye';
+  | 'eye'
+  | 'chip'
+  | 'model'
+  | 'book'
+  | 'layers';
 
 const ICONS: Record<IconName, string> = {
   // 置顶：图钉线稿（帽 + 身 + 针），和全站其它图标同一套描边。
@@ -84,6 +88,21 @@ const ICONS: Record<IconName, string> = {
   mail: '<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.2"/><path d="m4.4 7.4 7.6 5.4 7.6-5.4"/>',
   /** 卡片预览：一只眼睛（看完整内容）。长边收进 4.6~19.4，扁是眼睛自己的形状。 */
   eye: '<path d="M4.6 12S7.7 6.4 12 6.4 19.4 12 19.4 12 16.3 17.6 12 17.6 4.6 12 4.6 12Z"/><circle cx="12" cy="12" r="2.4"/>',
+  /* --- 卡片右上角的「语义兜底」 ---
+     这四颗是 2026-11-29 补的：在那之前，凡是认不出品牌的语言标签（Assembly / LLM /
+     软件 / EBNF）统统落到 `tag`，同一屏里四张卡右上角是同一个标签轮廓 —— 图形没有
+     提供任何区分，读起来像「缺图」。补的不是装饰，是让每一种技术名词都有自己的形。
+     线宽、圆头、24 画布与其余界面图标完全一致，不新增例外。 */
+  /** 芯片：汇编 / 底层 / CPU。方框 + 八条引脚，16px 下仍是一个实心轮廓。 */
+  chip: '<rect x="7.2" y="7.2" width="9.6" height="9.6" rx="2"/><path d="M10 3.6v3.6M14 3.6v3.6M10 16.8v3.6M14 16.8v3.6M3.6 10h3.6M3.6 14h3.6M16.8 10h3.6M16.8 14h3.6"/>',
+  /** 模型：三层节点连成的一张网。LLM / AI / 推理。 */
+  model:
+    '<circle cx="6" cy="7" r="2.1"/><circle cx="6" cy="17" r="2.1"/><circle cx="18" cy="12" r="2.1"/><path d="m7.9 8 8.2 3.2M7.9 16l8.2-3.2"/>',
+  /** 书：翻开的双页。读书笔记 / 学习记录。 */
+  book: '<path d="M12 6.6C10.4 5.1 8.3 4.5 4.2 4.5v12.9c3.9 0 6 .6 7.8 2.1 1.8-1.5 3.9-2.1 7.8-2.1V4.5c-4.1 0-6.2.6-7.8 2.1Z"/><path d="M12 6.6v12.9"/>',
+  /** 层：三层堆叠。工程 / 架构 / 分层设计。 */
+  layers:
+    '<path d="m12 3.4 7.8 4.3L12 12 4.2 7.7Z"/><path d="m4.2 12 7.8 4.3 7.8-4.3"/><path d="m4.2 16.3 7.8 4.3 7.8-4.3"/>',
 };
 
 /** 全部图标统一走描边（fill: none）；置顶也从实心改回线稿，不再有例外。 */
@@ -95,6 +114,46 @@ const CATEGORY_ICONS: Record<string, IconName> = {
   code: 'code',
   website: 'website',
 };
+
+/**
+ * 认不出品牌的技术标签 → 语义图标。键是标签原文（与 frontmatter / 资源数据里写的一致）。
+ *
+ * 只收「能稳定指向某一种形」的词；认不出来的仍然回落到 `tag`，不硬凑 ——
+ * 兜底图标存在的意思就是「这是个标签，但我不知道它属于哪一类」。
+ * 加词之前先问一句：这个形能不能让人在 16px 下不看 title 也猜个大概。
+ */
+const TAG_ICONS: Record<string, IconName> = {
+  Assembly: 'chip',
+  assembly: 'chip',
+  x86: 'chip',
+  汇编: 'chip',
+  底层: 'chip',
+  LLM: 'model',
+  AI: 'model',
+  模型: 'model',
+  机器学习: 'model',
+  软件工程: 'layers',
+  工程化: 'layers',
+  架构: 'layers',
+  读书笔记: 'book',
+  笔记: 'book',
+  学习: 'book',
+  软件: 'package',
+  工具: 'tool',
+  PC工具: 'tool',
+  开发工具: 'tool',
+  开发环境: 'tool',
+  文档: 'doc',
+  规范: 'doc',
+  网站: 'website',
+  EBNF: 'code',
+  语法: 'code',
+};
+
+/** 标签的文字兜底：先按原文查表，查不到再用 tag。 */
+export function tagIcon(tag: string): IconName {
+  return TAG_ICONS[tag] ?? 'tag';
+}
 
 /* 置顶标记已改为 emoji（见 pinBadge），不再需要裁紧的视窗常量。 */
 
@@ -275,7 +334,7 @@ export function cardAttribute(opts: {
     }
     return {
       brand: null,
-      fallbackIcon: 'tag',
+      fallbackIcon: tagIcon(first),
       text: first,
       label: opts.withLabel ? first : '',
       kind: 'tag',
