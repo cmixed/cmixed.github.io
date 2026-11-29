@@ -49,6 +49,8 @@ describe('导航里的本页信息与 RSS 位置', () => {
     expect(read('nook/template/detail.html')).toContain('{{navMeta}}');
     expect(read('blog/build.ts')).toContain('navTags:');
     expect(read('nook/build.ts')).toContain("'{{navMeta}}'");
+    // 正文头部在宽屏撤掉，导航这簇必须连分类一起带上
+    expect(read('nook/build.ts')).toContain('nav-meta-category');
     const block = css.slice(css.indexOf('.nav-meta {'), css.indexOf('.nav-meta-tags {'));
     expect(block).toContain('display: none');
     expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*\.nav-meta \{\s*display: flex/);
@@ -68,10 +70,19 @@ describe('坞开关与主题钮是一枚双格胶囊', () => {
     expect(block).toContain('inset 0 1px 0 var(--chip-veil-sheen)');
   });
 
-  it('资源详情页的返回入口只在坞里', () => {
+  it('资源详情页的返回入口与下载动作都在坞里', () => {
     expect(fab).toContain("svg('back')");
     expect(fab).toContain('返回资源列表');
-    expect(read('nook/template/detail.html')).not.toContain('nook-detail-back');
+    const detail = read('nook/template/detail.html');
+    expect(detail).not.toContain('nook-detail-back');
+    // ≥1280 导航已带分类 / 标签 / 大小日期，正文头部不再重复
+    expect(detail).toMatch(
+      /@media \(min-width: 1280px\) \{[\s\S]{0,200}?\.nook-detail-meta \{ display: none; \}/
+    );
+    // 下载按钮是「搬」进坞，不是复制：原 <a> 改 class 后连父容器一起删
+    expect(fab).toContain("'.nook-detail-actions a[href]'");
+    expect(fab).toContain("resourceAction.className = 'fab-dock-btn'");
+    expect(fab).toContain('actionsBox?.remove()');
   });
 
   it('坞内按钮静止透明，只有 hover / 当前态浮出光影键', () => {

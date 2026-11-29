@@ -29,32 +29,42 @@
         .nook-detail { max-width: 800px; margin: 0 auto; padding: 3rem 2rem; }
         .nook-detail-header { margin-bottom: 2rem; }
         .nook-detail-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.75rem; }
-        .nook-detail-meta { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+        /* 头部收口照博客文章页：标题 → 导语（3px 竖线）→ 一行 byline
+           （左标签、右元信息、下方中性分隔线），正文从同一左缘起。 */
+        .nook-detail-meta {
+            display: flex; flex-wrap: wrap; align-items: center;
+            justify-content: space-between; gap: 0.35rem 1rem;
+            font-size: 0.85rem; color: var(--text-muted);
+            margin-bottom: 2rem; padding-bottom: 1rem;
+            border-bottom: 1px solid var(--read-rule);
+        }
         .nook-detail-category {
             display: inline-flex; align-items: center; gap: 0.3rem;
             font-weight: 600;
         }
-        .nook-detail-info { font-size: 0.85rem; color: var(--text-muted); }
-        .nook-detail-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-        .nook-detail-actions { margin-top: 1.5rem; }
+        .nook-detail-info { font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .nook-detail-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; min-width: 0; }
+        /* 动作按钮由 fab.ts 直接搬进坞，正文里不再留一份：同一动作两个入口
+           会让「访问网站」同时出现在标题下和坞里，点哪个都不确定。 */
+        .nook-detail-actions { display: none; }
         .nook-detail-desc {
-            color: var(--text-dim); font-size: 0.95rem; line-height: 1.7;
-            margin: 1.5rem 0; padding-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border);
+            color: var(--text); font-size: 0.95rem; line-height: 1.85;
+            margin: 1rem 0 1.75rem; padding-left: 1rem;
+            border-left: 3px solid var(--primary);
         }
         .nook-detail-download {
             display: inline-flex; align-items: center; gap: 0.5rem;
-            padding: 0.75rem 1.5rem; background: var(--primary); color: #fff;
+            padding: 0.75rem 1.5rem; background: var(--accent-fill); color: var(--accent-ink);
+            box-shadow: inset 0 1px 0 var(--accent-sheen);
             border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 500;
             text-decoration: none; transition: background 0.3s, transform 0.3s, color 0.3s;
         }
         .nook-detail-download:hover { background: transparent; color: var(--primary-text); transform: translateY(-2px); }
-        .nook-btn-website { background: var(--mica-raised); color: var(--primary-text); border: 1px solid var(--primary); }
-        .nook-btn-website:hover { background: var(--primary); color: #fff; }
+        .nook-btn-website { background: var(--chip-plate); color: var(--primary-text); box-shadow: inset 0 1px 0 var(--chip-plate-sheen); border: 0; }
+        .nook-btn-website:hover { background: var(--accent-fill); color: var(--accent-ink); }
 
         .nook-detail-content {
             color: var(--text); font-size: 1rem; line-height: 1.8;
-            border-top: 1px solid var(--border); padding-top: 2rem;
         }
         .nook-detail-content h1 { font-size: 1.5rem; font-weight: 700; margin: 2rem 0 1rem; }
         .nook-detail-content h2 { font-size: 1.3rem; font-weight: 700; margin: 1.75rem 0 0.75rem; }
@@ -89,7 +99,12 @@
             .nook-detail-content { font-size: 0.95rem; }
         }
         @media (min-width: 1024px) { .nook-detail { max-width: 900px; } }
-        @media (min-width: 1280px) { .nook-detail { max-width: 1000px; } }
+        /* ≥1280 导航中段已经带分类 + 标签 + 大小日期，正文头部不再重复；
+           窄屏导航那簇撤掉，这一行仍是唯一的信息来源。 */
+        @media (min-width: 1280px) {
+            .nook-detail { max-width: 1000px; }
+            .nook-detail-meta { display: none; }
+        }
         @media (min-width: 1920px) {
             .nook-detail { max-width: 1100px; padding: 4rem 3rem; }
             .nook-detail-title { font-size: 2rem; }
@@ -138,16 +153,18 @@
     <div class="nook-detail">
         <div class="nook-detail-header">
             <h1 class="nook-detail-title">{{titleHtml}}</h1>
+            {{descriptionHtml}}
             <div class="nook-detail-meta">
-                <span class="nook-detail-category">{{categoryIcon}}<span class="chip-text">{{categoryName}}</span></span>
-                <span class="nook-detail-info">{{size}} · {{date}}</span>
+                <div class="nook-detail-tags">
+                    <span class="nook-detail-category">{{categoryIcon}}<span class="chip-text">{{categoryName}}</span></span>
+                    {{tags}}
+                </div>
+                <div class="nook-detail-info">{{size}} · {{date}}</div>
             </div>
-            <div class="nook-detail-tags">{{tags}}</div>
             <div class="nook-detail-actions">
                 {{downloadBtn}}
             </div>
         </div>
-        <div class="nook-detail-desc">{{descriptionHtml}}</div>
         <div class="nook-detail-content">{{content}}</div>
     </div>
 

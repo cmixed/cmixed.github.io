@@ -326,6 +326,9 @@ function renderDetailPage(r: ResourceData): string {
       .replace(
         '{{navTags}}',
         [
+          // 分类也进导航簇：≥1280 时正文头部的分类 / 标签 / 大小日期整行都撤掉，
+          // 导航里必须带着同样三样信息，不能只留标签和日期。
+          `<span class="nav-meta-category">${escapeXml(catName)}</span>`,
           ...r.tags.slice(0, 3).map((t) => `<span>${escapeXml(t)}</span>`),
           ...(r.tags.length > 3
             ? [`<span class="nav-meta-more">+${r.tags.length - 3}</span>`]

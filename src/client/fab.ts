@@ -52,6 +52,10 @@
     nook: '<path d="M12 4.6 19.4 8.6v6.8L12 19.4 4.6 15.4V8.6Z"/><path d="M4.6 8.6 12 12.6l7.4-4M12 12.6v6.8"/>',
     // 资源详情页的「返回列表」，与 icons.ts 同一份路径（见上方的副本约定）
     back: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
+    website:
+      '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    package:
+      '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
     /* 到顶 / 到底：横线是终点，箭头指向它。两枚严格镜像（y → 24 - y）——
        线 y=4.6 / 19.4，尖 y=8.4 / 15.6，间距都是 3.8px。 */
     up: '<path d="M4.6 4.6h14.8"/><path d="M12 19.4V8.4"/><path d="m6.4 14 5.6-5.6 5.6 5.6"/>',
@@ -352,6 +356,24 @@
     group.appendChild(back);
     pageEnd?.classList.remove('fab-dock-page-end');
     back.classList.add('fab-dock-page-end');
+  }
+
+  /* 资源详情页的「访问网站 / 下载」移动进坞：任何滚动位置都能打开资源，
+     正文头部也不再占一块实心按钮。直接搬原 <a>，href / target / download
+     原样保留，只换图标与坞内 class —— 不为同一个动作再造一份数据。 */
+  const resourceAction = document.querySelector<HTMLAnchorElement>('.nook-detail-actions a[href]');
+  if (resourceAction) {
+    // 先记下原容器：appendChild 会把 <a> 的 parentElement 改成坞，
+    // 那时再调 parentElement.remove() 删的就是坞本身，空壳反而留在正文里。
+    const actionsBox = resourceAction.parentElement;
+    const label = resourceAction.textContent?.trim().replace(/\s*→\s*$/, '') || '打开资源';
+    const icon: IconName = resourceAction.hasAttribute('download') ? 'package' : 'website';
+    resourceAction.className = 'fab-dock-btn';
+    resourceAction.title = label;
+    resourceAction.setAttribute('aria-label', label);
+    resourceAction.innerHTML = svg(icon) + `<span class="fab-dock-label">${label}</span>`;
+    group.appendChild(resourceAction);
+    actionsBox?.remove();
   }
 
   group.appendChild(

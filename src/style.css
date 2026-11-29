@@ -3738,6 +3738,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     box-shadow: none;
     color: var(--text-muted);
 }
+.nav-meta-tags .nav-meta-category {
+    color: var(--primary-text);
+}
 .nav-meta-info {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
