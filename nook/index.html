@@ -104,18 +104,23 @@
            原来「下载 .reg」是实心 accent + 白字，「访问网站」是描边 —— 同一张列表里
            两种动作两种重量，实心那颗比标题还抢眼，扫视时先看到一排绿按钮。
            现在统一为「淡青底 + accent 描边 + accent 字」，两个动作只差图标与文案。 */
+        /* 资源卡的行动按钮与全站 .btn 同一套：去描边，靠「体 + 顶部 1px 受光」浮起来。
+           原来是一圈整条 --primary 的描边，比卡片标题还硬，而且和「6px 方片 = 信息」的
+           只读标签抢同一种视觉重量。现在：下载 = accent 淡填（主行动），
+           访问网站 = 抬升面（次行动），两者只差填充浓度，不再差一圈线。 */
         .nook-download {
             display: inline-flex; align-items: center; gap: 0.3rem;
-            padding: 0.35rem 0.6rem; background: var(--mica-raised); color: var(--primary-text);
-            border: 1px solid var(--primary); border-radius: 6px; font-size: 0.72rem; font-weight: 500;
+            padding: 0.35rem 0.6rem; background: var(--primary-dim); color: var(--primary-text);
+            border: 0; box-shadow: inset 0 1px 0 var(--btn-sheen);
+            border-radius: 6px; font-size: 0.72rem; font-weight: 500;
             white-space: nowrap;
-            cursor: pointer; transition: background 0.3s, transform 0.3s, color 0.3s;
+            cursor: pointer; transition: background 0.3s, box-shadow 0.3s, transform 0.3s, color 0.3s;
         }
-        .nook-download:hover { background: var(--chip-fill-hover); color: var(--primary-text); transform: translateY(-1px); }
+        .nook-download:hover { background: var(--primary-dim-hover); color: var(--primary-text); box-shadow: inset 0 1px 0 var(--btn-sheen-hover); transform: translateY(-1px); }
         /* 置顶：左右下三边染 mint；上边由 style.css 的置顶 token 统一给（与 4px 色带同色） */
         .nook-card-pin { border-right-color: var(--primary-dim); border-bottom-color: var(--primary-dim); border-left-color: var(--primary-dim); }
-        .nook-btn-website { background: var(--mica-raised); color: var(--primary-text); border: 1px solid var(--primary); }
-        .nook-btn-website:hover { background: var(--chip-fill-hover); color: var(--primary-text); }
+        .nook-btn-website { background: var(--mica-raised); color: var(--primary-text); border: 0; box-shadow: inset 0 1px 0 var(--btn-sheen); }
+        .nook-btn-website:hover { background: var(--primary-dim); color: var(--primary-text); box-shadow: inset 0 1px 0 var(--btn-sheen-hover); }
 
         .nook-empty { text-align: center; padding: 4rem 2rem; color: var(--text-dim); }
         .nook-empty-icon { display: flex; justify-content: center; margin-bottom: 1rem; opacity: 0.5; }
