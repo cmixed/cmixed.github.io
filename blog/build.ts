@@ -515,6 +515,16 @@ async function build(): Promise<void> {
       readTime: String(post.readTime),
       wordCount: String(post.wordCount),
       imageCount: String(post.imageCount),
+      /* 文章页头部元信息：和列表卡同一口径 —— 只留「什么时候更新的 / 要读多久 / 多长」。
+         去掉了「创建于」：它与「更新于」在绝大多数文章里是同一天，两段日期并排等于重复；
+         发布日仍由 <meta property="article:published_time"> 和 JSON-LD 的 datePublished 携带。
+         也去掉了「N 张图片」：0 张图片的稿子占多数，这一项在列表和正文里都不提供信息。
+         分隔符统一成卡片用的「 · 」—— 原来那排 ASCII 竖线在中文里读起来像表格。 */
+      articleMeta: [
+        `更新于\u00a0${escapeXml(post.updated)}`,
+        `阅读约\u00a0${post.readTime}\u00a0分钟`,
+        `${post.wordCount}\u00a0字`,
+      ].join('\u00a0·\u00a0'),
       tags: post.tags.map((t) => `<span class="tag">${escapeXml(t)}</span>`).join(' '),
       keywords: escapeXml(post.tags.join(', ')),
       articleTags: post.tags
