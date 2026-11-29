@@ -334,6 +334,12 @@
     group.appendChild(link);
   }
 
+  /* 浮坞里的分区只有一处：跨页入口 | 本页动作。
+     原来每两颗之间都画一条线，加上 hover / 当前态的亮块，一整条像被切成八格；
+     现在只在这一颗后面压一道极淡的缝。 */
+  const pageEnd = group.lastElementChild as HTMLElement | null;
+  pageEnd?.classList.add('fab-dock-page-end');
+
   /* 资源详情页的「返回资源列表」原来挂在正文顶部：读完一页想回列表得先滚回顶。
      收进坞之后，任何滚动位置都能一键返回；正文顶部不再重复放同一个入口。 */
   if (section === 'nook' && document.querySelector('.nook-detail')) {
@@ -344,6 +350,8 @@
     back.setAttribute('aria-label', '返回资源列表');
     back.innerHTML = svg('back') + '<span class="fab-dock-label">返回资源列表</span>';
     group.appendChild(back);
+    pageEnd?.classList.remove('fab-dock-page-end');
+    back.classList.add('fab-dock-page-end');
   }
 
   group.appendChild(

@@ -60,8 +60,8 @@ describe('更新日志条目的布局与标签分工', () => {
     const type = rule('.changelog-type');
     expect(type).toContain('margin-left: auto');
     // 分类是重点：实心底 + 顶受光，主次靠厚度而不是一圈 accent 线
-    expect(type).toContain('background: var(--primary)');
-    expect(type).toContain('box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32)');
+    expect(type).toContain('background: var(--accent-fill)');
+    expect(type).toContain('box-shadow: inset 0 1px 0 var(--accent-sheen)');
     // 共享的定长标签材质里只剩语言角标
     const shared = css.slice(
       css.indexOf('.code-block-lang {') - 120,

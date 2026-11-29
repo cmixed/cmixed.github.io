@@ -75,13 +75,20 @@ describe('坞开关与主题钮是一枚双格胶囊', () => {
   });
 
   it('坞内按钮静止透明，只有 hover / 当前态浮出光影键', () => {
-    const block = css.slice(css.indexOf('.fab-dock-btn {'), css.indexOf('.fab-dock-btn +'));
+    const block = css.slice(
+      css.indexOf('.fab-dock-btn {'),
+      css.indexOf('.fab-dock-page-end::before')
+    );
     expect(block).toContain('background: transparent');
     expect(block).toContain('box-shadow: none');
     expect(css).toMatch(
       /\.fab-dock-btn\.is-current \{[^}]*box-shadow: inset 0 1px 0 var\(--chip-veil-sheen\)/
     );
     expect(css).toMatch(/\.fab-dock-btn:hover,[^}]*background: var\(--chip-veil\)/);
+    // 分区缝只有一条，画在最后一颗跨页按钮后面；不再每两颗之间都画线
+    expect(css).not.toContain('.fab-dock-btn + .fab-dock-btn::before');
+    expect(read('src/client/fab.ts')).toContain("classList.add('fab-dock-page-end')");
+    expect(css).toContain('.fab-dock-page-end::before');
   });
 });
 
@@ -126,8 +133,13 @@ describe('移动端筛选片与首帧折叠', () => {
     expect(mobile).toContain('.sort-time');
     expect(mobile).toContain('display: none');
     expect(css).toMatch(/\.list-sort \{[^}]*background: var\(--chip-veil\)/);
-    expect(css).toMatch(/\.list-sort-thumb \{[^}]*background: var\(--primary\)/);
-    expect(css).toMatch(/\.list-sort-btn\[aria-pressed='true'\] \{[^}]*color: #fff/);
+    expect(css).toMatch(/\.list-sort-thumb \{[^}]*background: var\(--accent-fill\)/);
+    expect(css).toMatch(/\.list-sort-btn\[aria-pressed='true'\] \{[^}]*color: var\(--accent-ink\)/);
+    // 平涂 accent + 32% 白顶光是「塑料糖片」的来源，已全局收成渐变 + 弱受光
+    expect(css).not.toContain('rgba(255, 255, 255, 0.32)');
+    expect(css).toContain(
+      '--accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid))'
+    );
     for (const f of ['blog/index.html', 'nook/index.html']) {
       expect(read(f), f).toContain('<span class="sort-time">时间</span>');
     }
@@ -137,10 +149,10 @@ describe('移动端筛选片与首帧折叠', () => {
     const metaChip = css.slice(css.indexOf('.meta-chip {'), css.indexOf('.meta-chip[data-target]'));
     expect(metaChip).toContain('background: var(--chip-plate)');
     expect(metaChip).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
-    expect(css).toMatch(/\.meta-chip\.active \{[^}]*background: var\(--primary\)/);
+    expect(css).toMatch(/\.meta-chip\.active \{[^}]*background: var\(--accent-fill\)/);
     expect(css).toMatch(/\.changelog-quarter-chip \{[^}]*box-shadow: inset 0 1px 0/);
     const type = css.slice(css.indexOf('.changelog-type {'), css.indexOf('.changelog-hash'));
-    expect(type).toContain('background: var(--primary)');
+    expect(type).toContain('background: var(--accent-fill)');
     expect(type).toContain('box-shadow: inset 0 1px 0');
     expect(type).not.toContain('border: 1px solid');
   });

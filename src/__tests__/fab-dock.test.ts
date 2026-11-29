@@ -113,7 +113,10 @@ describe('底部居中导航坞', () => {
     // 999px + 每颗自带底色时会读成一串糖葫芦，2026-11-29 改掉。
     expect(group).toContain('border-radius: 16px');
     expect(group).toContain('backdrop-filter: var(--mica-nav-glass)');
-    const dock = css.slice(css.indexOf('.fab-dock-btn {'), css.indexOf('.fab-dock-btn +'));
+    const dock = css.slice(
+      css.indexOf('.fab-dock-btn {'),
+      css.indexOf('.fab-dock-page-end::before')
+    );
     expect(dock).toContain('width: 38px');
     expect(dock).toContain('border-radius: 10px');
     expect(dock).toContain('background: transparent');
