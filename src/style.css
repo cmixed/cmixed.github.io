@@ -145,6 +145,15 @@
     --chip-fill: rgba(95, 209, 181, 0.10);
     --chip-border: rgba(150, 220, 205, 0.44); /* 3.2:1 @ #0c1714 */
     --chip-fill-hover: rgba(95, 209, 181, 0.18);
+    /* --- 托盘里的胶囊：不是「描边胶囊」，是「一块被照亮的键」---
+       极淡的体 + 顶部 1px 受光，没有描边。分割感来自**明度差 + 2px 间隙**，不来自线：
+       上一版每颗画一条 1px 描边（相对托盘 3.69:1），12 条叠在一起就是那一栏的噪音源；
+       但彻底透明又让整栏在静止时读成散落的文字，底部尤其空。
+       体只取 5%：它能被看见，又低于「一块按钮」的浓度（卡片上的只读标签是 10%）。
+       受光是这一档真正的「质感」：暗色下用偏青的近白，浅色下用白 —— 与卡片同一条逻辑。 */
+    --chip-veil: rgba(95, 209, 181, 0.05);
+    --chip-veil-sheen: rgba(210, 255, 245, 0.07);
+    --chip-veil-hover: rgba(95, 209, 181, 0.18);
     /* 技能胶囊单独一档「芯色」：比筛选胶囊更有颜色，但仍保留强描边；
        形状是 999px 胶囊，和 6px 的只读标签不会混。 */
     --skill-fill: rgba(95, 209, 181, 0.12);
@@ -267,6 +276,12 @@
     --chip-fill: rgba(242, 248, 249, 0.55);
     --chip-border: rgba(15, 118, 110, 0.80); /* 2.97:1 @ #d0e2db */
     --chip-fill-hover: rgba(242, 248, 249, 0.78);
+    /* 托盘里的胶囊（同暗色一节）：浅色下「体」要取青而不是白 —— 白压在近白的托盘上
+       等于没有；受光反过来用白，因为浅色面板靠一条白边立起厚度（与卡片同一条逻辑）。
+       hover 一档必须比 idle 明显：--chip-fill-hover 在浅色是近白，压不住 5% 的青。 */
+    --chip-veil: rgba(15, 118, 110, 0.05);
+    --chip-veil-sheen: rgba(255, 255, 255, 0.60);
+    --chip-veil-hover: rgba(15, 118, 110, 0.13);
     /* 技能胶囊：白卡上不能再用近白芯，否则中间是空的；
        给一层可见的薄荷填色，深青描边仍是它和只读标签的区分线。 */
     --skill-fill: rgba(15, 118, 110, 0.10);
@@ -3810,10 +3825,10 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     margin: 0;
 }
 
-/* 栏内标签是「托盘上的一格」：描边和填充都收掉，边界交给托盘。
-   12 颗同规格的 1px 描边叠在 240px 宽里，才是这一栏显吵的真正来源 ——
-   那条描边相对底色是 3.69:1，而卡片本身的描边只有 1.27:1，筛选控件比它要筛的
-   标题还重。去描边之后，靠 hover 的填充块和指针形状认「这里可点」。
+/* 栏内标签是一块「被照亮的键」：极淡的体 + 顶部 1px 受光，不画描边。
+   上一版把填充和描边一起收掉（全透明），静止时整栏读成散落的文字、底部尤其空；
+   可每颗再画一条 1px 描边又是 12 条线叠在 240px 里 —— 那正是这一栏最初显吵的原因。
+   所以分割感改由**明度差 + 2px 间隙 + 受光边**承担：看得见形状，但读不出线条。
    字号回到 --chip-font（13px）：--chip-cols 的量化宽度本来就是按 13px 算的，
    这里写 0.875rem 会把每颗胶囊再放大约 7%，右缘因此参差。 */
 .list-filters-panel .list-chip {
@@ -3823,11 +3838,20 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     font-size: var(--chip-font);
     font-weight: 500;
     color: var(--text-dim);
-    background: transparent;
+    background: var(--chip-veil);
+    /* 只有顶部一条：底部再来一条黑影，暗色下会读成污渍（卡片那套注释同理） */
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     border: 0;
     justify-content: center;
     gap: 0.3rem;
     text-align: left;
+}
+
+/* 栏顶那行「共 N 篇 · X 个标签」也是 .list-chip，但它是「说明 + 复位」，
+   不是托盘里的一格：不带体、不带受光，仍是一条压线。 */
+.list-filters-panel .list-chip.list-chip-all {
+    background: none;
+    box-shadow: none;
 }
 
 /* hover 只换底色，不做位移：栏内 12 颗同时上浮会读成一整块在抖。
@@ -3836,7 +3860,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    选中那颗要按住两次：这条 hover 特异性（0,3,0）高于 `.list-chip.active`（0,2,0），
    不补回来，鼠标停在选中项上会把实心底盖成淡青。 */
 .list-filters-panel .list-chip:hover {
-    background: var(--chip-fill-hover);
+    background: var(--chip-veil-hover);
     color: var(--primary-text);
     transform: none;
 }
@@ -3845,6 +3869,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 .list-filters-panel .list-chip.active:hover {
     background: var(--primary);
     color: #fff;
+    /* 实心那颗也留一条受光：整栏的「键」是同一个材质，只是一块被按亮了 */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .list-chip-label {
@@ -4821,6 +4847,65 @@ html[data-pin-hidden] .pin-mark {
 .list-chip-more:hover::before,
 .list-chip-more:hover::after {
     background: var(--chip-border);
+}
+
+/* 托盘里的收尾行是一块**真的控件**，不是一条压线。
+   它原来是「细线 + 居中文字」的 44px 行：文字 18px，上下各空 13px，加上托盘内边距，
+   最后一行胶囊底下留下 52px 的低墨区 —— 12 颗胶囊全都透明，静止时那一带几乎没有东西，
+   整栏就显「底部空」。
+   改成通栏胶囊之后，那 52px 里 30px 是有填充的控件，真正的空只剩 8px；
+   同时与栏顶「共 N 篇 · X 个标签」那行凑成一对：**顶是线、底是面**，一栏有了起收。
+   填充取 --mica-raised（它本来就是「面板上的可交互元素」那一档）：
+   --chip-fill 在浅色下是近白，压在同样是近白的托盘上等于没有。
+   基础规则的 44px 不动（触屏热区，测试也钉着它），只在托盘里收到 30px。 */
+@media (min-width: 1280px) {
+    html.filters-open .list-chip-more {
+        min-height: 30px;
+        height: 30px;
+        justify-content: center;
+        gap: 0.45rem;
+        border-radius: 999px;
+        background: var(--mica-raised);
+        color: var(--text-dim);
+        /* 与托盘里的胶囊同一条受光边：它是同一材质上的一个键，只是更靠下 */
+        box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    }
+
+    /* 左压线撤掉：胶囊自己就是边界，再画线会读成「胶囊被切开」 */
+    html.filters-open .list-chip-more::before {
+        display: none;
+    }
+
+    /* 右压线改成折叠指示：这只手是「还有 12 个没露出来」，箭头比一条线说得清。
+       用一个 5px 的方角旋转成 v 形，不引图标字体、不占额外节点；
+       aria-expanded 已经由 filter-panel.ts 维护，直接拿它翻转即可。 */
+    html.filters-open .list-chip-more::after {
+        content: '';
+        flex: 0 0 auto;
+        min-width: 0;
+        width: 5px;
+        height: 5px;
+        border: 0;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        background: none;
+        transform: rotate(45deg) translate(-1px, -1px);
+        opacity: 0.7;
+        transition: transform 0.2s var(--spring-press), opacity 0.2s;
+    }
+
+    html.filters-open .list-chip-more[aria-expanded='true']::after {
+        transform: rotate(-135deg) translate(-1px, -1px);
+    }
+
+    html.filters-open .list-chip-more:hover {
+        background: var(--primary-dim-hover);
+        color: var(--primary-text);
+    }
+
+    html.filters-open .list-chip-more:hover::after {
+        opacity: 1;
+    }
 }
 
 /* 标签行尾的「+N」：不是标签，是「还有几个没显示」的计数。
