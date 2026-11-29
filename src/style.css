@@ -491,9 +491,13 @@ body::before {
 .blog-nav-title, .nook-nav-title, .nook-detail-nav-title {
     color: var(--text-dim);
     text-decoration: none;
+    /* 2026-11-29：BLOG / NOOK 改用与 cmixed 同一个等宽字体栈，字重统一到 600，
+       字距比品牌名收半档 —— 三个词读成一组字标，而不是「手写 logo +  sans 导航」。
+       字重对所有入口一致，当前页只靠颜色与下划线，宽度不会随所在页浮动。 */
+    font-family: var(--nav-logo-font);
     font-size: 0.9rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     transition: color 0.3s;
     padding: 0.25rem 0;
     position: relative;
@@ -797,6 +801,53 @@ body.nav-open nav {
 .dock-toggle svg { width: 18px; height: 18px; display: block; stroke-width: 1.9; }
 @media (hover: none) and (pointer: coarse) {
     .dock-toggle { width: 36px; height: 36px; }
+}
+
+/* 双格胶囊：坞开关 + 主题钮。两颗各自的圆底与描边撤掉，改由外层一条芯片给
+   「体 + 顶部受光」；中间那道 1px 只压到 16px 高，不是把胶囊切成两块。
+   关态仍靠 opacity 表达，主题靠月亮 / 太阳自己的图标，不靠颜色抢读。 */
+.nav-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--chip-veil);
+    box-shadow:
+        inset 0 1px 0 var(--chip-veil-sheen),
+        inset 0 0 0 1px var(--chrome-edge);
+}
+.nav-tools .dock-toggle,
+.nav-tools .theme-toggle {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+}
+.nav-tools .dock-toggle:hover,
+.nav-tools .theme-toggle:hover {
+    background: var(--chip-veil-hover);
+    border-color: transparent;
+}
+.nav-tools .dock-toggle {
+    position: relative;
+}
+.nav-tools .dock-toggle::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    width: 1px;
+    height: 16px;
+    transform: translateY(-50%);
+    background: var(--border);
+    pointer-events: none;
+}
+@media (hover: none) and (pointer: coarse) {
+    .nav-tools .dock-toggle,
+    .nav-tools .theme-toggle { width: 36px; height: 36px; }
 }
 
 /* 置顶开关只在「本页有卡片」时出现（card-preview.ts 维护 data-has-cards）。
@@ -3625,6 +3676,52 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 .blog-nav-rss svg, .nook-nav-rss svg { width: 16px; height: 16px; display: block; stroke-width: 1.9; }
 .blog-nav-rss:hover, .nook-nav-rss:hover { color: var(--primary-text); }
+
+/* ===== 宽屏导航里的「本页信息」=====
+   文章 / 资源详情页的标签 + 元信息在头部有一份完整的，宽屏导航栏再放一份速览：
+   读者滚到文章底部时不用回顶也能知道「这是哪一篇 / 多长」。
+   这里刻意不做第二套语义 —— 标签是 span（不可点）、元信息是纯文本，
+   点按仍然到头部那份标签去筛选。视觉沿用只读标签的「体 + 顶受光」，
+   字号 11px、删到 3 颗 + 余数，整簇宽度约 430px，1280 下右组仍有余量。
+   <1280 直接撤掉：右组工具已经占满，硬塞会把导航挤成两行。 */
+.nav-meta {
+    display: none;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.nav-meta-tags {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+}
+.nav-meta-tags span {
+    padding: 0.16rem 0.42rem;
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    border-radius: 6px;
+    color: var(--mica-chip-text);
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.nav-meta-tags .nav-meta-more {
+    background: none;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+.nav-meta-info {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1280px) {
+    .nav-meta {
+        display: flex;
+    }
+}
 /* 文章阅读页导航里复用了 .fab-btn，必须收小一档：
    原来的 40×40 把导航从 58px 撑到 72px（右下角浮动的 .fab-group 仍是 40px）。 */
 .blog-nav .fab-btn,
@@ -4206,7 +4303,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     .list-filters-panel .list-filters {
         flex-direction: row;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        /* 0.4rem 的行距把 44px 的胶囊贴成一块砖：小屏放大到 0.55rem，
+           与托盘里 5px 的列距不同 —— 这里是手指要点的独立控件。 */
+        gap: 0.55rem;
     }
 
     /* 横排没有托盘，胶囊必须自带边界：桌面那套「透明 + 无描边」是靠托盘的面
@@ -4246,10 +4345,10 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         --filters-visible: 6;
     }
 
-    /* 横排区没有「栏」这个概念了：抬头那行统计仍然占满整行，
-       下面就是一片横向流动的胶囊，间距收一档 */
+    /* 横排区没有「栏」这个概念了：抬头那颗统计小牌与下面的胶囊之间
+       需要一眼能分清的缝，0.5rem 太紧，统一到 0.75rem。 */
     .list-filters-head {
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.75rem;
     }
 }
 
@@ -4888,6 +4987,26 @@ html[data-pin-hidden] .pin-mark {
     display: none;
 }
 
+/* 首帧防线：.is-tail 是 list.js 在页面末尾才打的，脚本没跑到时 24 颗标签会
+   全量铺开，然后突然收成 12 颗 —— 这就是加载时「展开闪一下」。
+   按断点先用 nth-child 把长尾藏掉；断点值与 filter-panel.ts 的 --filters-visible
+   一一对应。JS 接手后 .is-tail 才是唯一来源，展开规则的特异性压过这里。 */
+.list-filters > .list-chip:nth-child(n + 13) {
+    display: none;
+}
+
+@media (max-width: 1279px) {
+    .list-filters > .list-chip:nth-child(n + 9) {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .list-filters > .list-chip:nth-child(n + 7) {
+        display: none;
+    }
+}
+
 .list-filters.expanded .list-chip.is-tail {
     display: inline-flex;
 }
@@ -5084,6 +5203,94 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 
     html.filters-open .list-chip-more:hover::after {
         opacity: 1;
+    }
+}
+
+/* ===== <1280 的筛选片：从整圈描边改成「体 + 顶部受光」 =====
+   横排区没有桌面那块托盘的面，但用户看到的是同一张页面里的一整片筛选区 ——
+   18px 的等亮线会把页面拆成网格，和刚统一的技能胶囊 / 卡片标签不同族。
+   这里把体给足（--chip-plate），边界只留顶部 1px 受光；选中态仍是实心
+   #0f766e，那才是唯一该有的硬边界。写在这条之后是为了压住
+   `.list-filters-panel .list-chip`（0,2,0）和基础 `:hover`。 */
+@media (max-width: 1279px) {
+    .list-filters-panel .list-chip:not(.active) {
+        background: var(--chip-plate);
+        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+        border: 0;
+        border-radius: 999px;
+    }
+
+    .list-filters-panel .list-chip:not(.active):hover {
+        background: var(--chip-veil-hover);
+        color: var(--primary-text);
+    }
+
+    /* 44px 的整高让 13px 的字上下各空约 12px，读成一颗鼓胀的糖。
+       视觉高度收到 36px（每侧约 6px），再用透明伪元素把点击区补回 44px ——
+       热区不缩水，但画面上不再是一排厚 pill。 */
+    .list-filters-panel .list-chip {
+        position: relative;
+        min-height: 36px;
+    }
+
+    .list-filters-panel .list-chip::after {
+        content: '';
+        position: absolute;
+        inset: -4px 0;
+    }
+
+    /* 统计行不再是「—— 共 N 篇 ——」：这一片本身已经是一个容器，
+       两侧再画压线等于在容器里又套了一层框，是这段最挤的地方。
+       改成一颗安静的小牌，保留复位动作与 30px 热区。 */
+    html.filters-open .list-filters-panel .list-chip.list-chip-all,
+    html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
+    html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
+    .list-filters-panel .list-chip.list-chip-all,
+    .list-filters-panel .list-chip.list-chip-all:hover,
+    .list-filters-panel .list-chip.list-chip-all.active {
+        flex: 0 0 auto;
+        margin-inline: auto;
+        min-height: 30px;
+        padding: 0 0.8rem;
+        background: var(--chip-plate);
+        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+        border-radius: 8px;
+        color: var(--text-muted);
+    }
+
+    .list-filters-panel .list-chip.list-chip-all::before,
+    .list-filters-panel .list-chip.list-chip-all::after {
+        display: none;
+    }
+
+    /* 收尾行同理：整片变成「顶部小牌 + 底部通栏键」，不再有两条压线。 */
+    .list-filters-panel .list-chip-more {
+        justify-content: center;
+        gap: 0.45rem;
+        border-radius: 12px;
+        background: var(--mica-raised);
+        box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+        color: var(--text-dim);
+    }
+
+    .list-filters-panel .list-chip-more::before {
+        display: none;
+    }
+
+    /* 右压线换成折叠箭头：与桌面托盘同一写法，但这里保持 44px 热区 */
+    .list-filters-panel .list-chip-more::after {
+        content: '';
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: rotate(45deg) translate(-1px, -1px);
+        transition: transform 0.2s;
+    }
+
+    .list-filters-panel .list-chip-more[aria-expanded='true']::after {
+        transform: rotate(-135deg) translate(-1px, -1px);
     }
 }
 
@@ -5974,26 +6181,30 @@ footer.edge-bounce {
     flex: none;
     border: 0;
     border-radius: 999px;
-    background: transparent;
+    /* 2026-11-29：从「透明 + 相邻细线」改成每颗自带「体 + 顶部受光」。
+       线上的分隔要读成四段被切开的玻璃；改成一片薄芯之后，
+       八颗按钮各自有厚度，间隙本身就是分区，不再需要画线。 */
+    background: var(--chip-veil);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     color: var(--text-dim);
     text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: background var(--transition-speed), color var(--transition-speed),
-        transform 180ms var(--spring-press);
+    transition: background var(--transition-speed), box-shadow var(--transition-speed),
+        color var(--transition-speed), transform 180ms var(--spring-press);
 }
 
-/* 相邻按钮之间一道细分隔线，替代间隙 —— 坞里靠线分区，靠间隙只是四颗散点。
-   渐变两端淡出：实线会把玻璃胶囊切成四段色块，两端渐隐才像同一块材质上的压痕。 */
+/* 相邻按钮仍留一条极淡的边缘，但不再是整条实线：
+   只在两端渐隐的 1px 压痕，靠它保持「同一条坞上的几格」而不是几颗散点。 */
 .fab-dock-btn + .fab-dock-btn::before {
     content: '';
     position: absolute;
     left: -0.1rem;
     top: 50%;
     width: 1px;
-    height: 20px;
+    height: 16px;
     transform: translateY(-50%);
-    background: linear-gradient(to bottom, transparent, var(--border) 30%, var(--border) 70%, transparent);
+    background: linear-gradient(to bottom, transparent, var(--chrome-edge) 40%, var(--chrome-edge) 60%, transparent);
 }
 
 /* 当前所在页：底色用 primary-dim、文字用 primary-text，不另描边 ——
@@ -6026,7 +6237,8 @@ footer.edge-bounce {
 
 .fab-dock-btn:hover,
 .fab-dock-btn:focus-visible {
-    background: var(--chip-fill-hover);
+    background: var(--chip-veil-hover);
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
     color: var(--primary-text);
 }
 

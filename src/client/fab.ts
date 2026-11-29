@@ -50,6 +50,8 @@
     home: '<path d="M4.6 11.8 12 4.6l7.4 7.2"/><path d="M6.9 10.4v9h10.2v-9"/><path d="M10.4 19.4v-3.4a1.6 1.6 0 0 1 3.2 0v3.4"/>',
     blog: '<path d="M4.6 4.6h9.2l5.6 5.6v9.2H4.6Z"/><path d="M13.8 4.6v5.6h5.6"/><path d="M8.4 13.4h7.2M8.4 16.6h5"/>',
     nook: '<path d="M12 4.6 19.4 8.6v6.8L12 19.4 4.6 15.4V8.6Z"/><path d="M4.6 8.6 12 12.6l7.4-4M12 12.6v6.8"/>',
+    // 资源详情页的「返回列表」，与 icons.ts 同一份路径（见上方的副本约定）
+    back: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
     /* 到顶 / 到底：横线是终点，箭头指向它。两枚严格镜像（y → 24 - y）——
        线 y=4.6 / 19.4，尖 y=8.4 / 15.6，间距都是 3.8px。 */
     up: '<path d="M4.6 4.6h14.8"/><path d="M12 19.4V8.4"/><path d="m6.4 14 5.6-5.6 5.6 5.6"/>',
@@ -332,6 +334,18 @@
     group.appendChild(link);
   }
 
+  /* 资源详情页的「返回资源列表」原来挂在正文顶部：读完一页想回列表得先滚回顶。
+     收进坞之后，任何滚动位置都能一键返回；正文顶部不再重复放同一个入口。 */
+  if (section === 'nook' && document.querySelector('.nook-detail')) {
+    const back = document.createElement('a');
+    back.className = 'fab-dock-btn';
+    back.href = './';
+    back.title = '返回资源列表';
+    back.setAttribute('aria-label', '返回资源列表');
+    back.innerHTML = svg('back') + '<span class="fab-dock-label">返回资源列表</span>';
+    group.appendChild(back);
+  }
+
   group.appendChild(
     actionButton('回到顶部', 'up', () => {
       springScrollTo(0);
@@ -412,6 +426,19 @@
       // 同上，写不进去不影响本次会话
     }
   });
+
+  /* ===== 坞开关 + 主题钮：一枚双格胶囊 =====
+     两颗原来都是 32px 圆形 + 同样的边框，并排时读成「两个一样的按钮」，
+     看不出一个是布局开关、一个是外观开关。装进同一条薄底胶囊、中间压一道细缝，
+     两格仍各有独立 hit area：视觉上融合，语义上没有合并。
+     #themeToggle 的 id 和父节点里的位置都不变（内联 click / keys.ts 按 id 找人）。 */
+  const navTools = document.createElement('div');
+  navTools.className = 'nav-tools';
+  if (navRight && toggle.parentElement === navRight && themeToggle?.parentElement === navRight) {
+    navRight.insertBefore(navTools, toggle);
+    navTools.appendChild(toggle);
+    navTools.appendChild(themeToggle);
+  }
 
   /* 帮助放坞最右：复用 keys.js 的快捷键面板（? / F1），点一下就开。
      fab.ts 在 ui.js 里先于 keys.ts 跑，但回调要等到点击时才执行，那时

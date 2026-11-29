@@ -34,6 +34,7 @@ export type IconName =
   | 'menu'
   | 'indent'
   | 'home'
+  | 'back'
   | 'blog'
   | 'nook'
   | 'user'
@@ -77,6 +78,8 @@ const ICONS: Record<IconName, string> = {
      fab.ts 里还留着逐字相同的副本（客户端脚本走 esbuild transform 字符串拼接、
      不能 import），由 fab-dock.test.ts 钉住不许漂移 —— 改这里必须同步那边。 */
   home: '<path d="M4.6 11.8 12 4.6l7.4 7.2"/><path d="M6.9 10.4v9h10.2v-9"/><path d="M10.4 19.4v-3.4a1.6 1.6 0 0 1 3.2 0v3.4"/>',
+  // 返回上一级：只画箭头不写文字，坞内气泡标签会给出「返回资源列表」全名。
+  back: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
   blog: '<path d="M4.6 4.6h9.2l5.6 5.6v9.2H4.6Z"/><path d="M13.8 4.6v5.6h5.6"/><path d="M8.4 13.4h7.2M8.4 16.6h5"/>',
   nook: '<path d="M12 4.6 19.4 8.6v6.8L12 19.4 4.6 15.4V8.6Z"/><path d="M4.6 8.6 12 12.6l7.4-4M12 12.6v6.8"/>',
   /** 关于：单人半身像（头 + 肩），比「信息 i」更贴近「这个人是谁」。 */

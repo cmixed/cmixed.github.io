@@ -322,6 +322,16 @@ function renderDetailPage(r: ResourceData): string {
       .replace('{{categoryIcon}}', catIcon)
       .replace('{{categoryName}}', catName)
       .replace('{{size}}', metaStr)
+      .replace('{{navMeta}}', metaStr)
+      .replace(
+        '{{navTags}}',
+        [
+          ...r.tags.slice(0, 3).map((t) => `<span>${escapeXml(t)}</span>`),
+          ...(r.tags.length > 3
+            ? [`<span class="nav-meta-more">+${r.tags.length - 3}</span>`]
+            : []),
+        ].join('')
+      )
       .replace('{{date}}', '')
       .replace('{{tags}}', tags)
       .replace('{{downloadBtn}}', downloadBtn)

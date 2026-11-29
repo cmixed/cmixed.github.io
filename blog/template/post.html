@@ -723,8 +723,12 @@
             <a href="./" class="blog-nav-title blog-nav-active">BLOG</a>
             <a href="../nook/" class="blog-nav-title">NOOK</a>
         </div>
+        <!-- 宽屏才显示：导航右组已经放不下，窄屏的完整标签行仍在文章头部 -->
+        <div class="nav-meta" aria-label="本页信息">
+            <span class="nav-meta-tags">{{navTags}}</span>
+            <span class="nav-meta-info">{{articleMeta}}</span>
+        </div>
         <div class="blog-nav-right">
-            <a href="feed.xml" title="RSS 订阅" class="blog-nav-rss">{{icon:rss}}</a>
             <button class="fab-btn" id="indentToggle" title="首行缩进">{{icon:indent}}</button>
             <button class="fab-btn" id="tocToggle" title="目录">{{icon:menu}}</button>
             <button class="fab-btn measure-toggle" id="measureToggle" type="button" aria-pressed="false"
@@ -1093,6 +1097,10 @@
             });
         })();
     </script>
+
+    <footer>
+        <div class="footer-line"><a href="feed.xml" class="footer-link">RSS 订阅</a></div>
+    </footer>
 </body>
 
 </html>

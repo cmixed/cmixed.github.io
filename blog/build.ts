@@ -529,6 +529,14 @@ async function build(): Promise<void> {
         `${post.wordCount}\u00a0字`,
       ].join('\u00a0· '),
       tags: post.tags.map((t) => `<span class="tag">${escapeXml(t)}</span>`).join(' '),
+      /* 导航里的那一簇只放前三颗标签 + 余数：宽屏导航栏再宽也放不下六颗，
+         头部保留完整标签行，导航里这簇是「这是什么文章」的速览，不是筛选器。 */
+      navTags: [
+        ...post.tags.slice(0, 3).map((t) => `<span>${escapeXml(t)}</span>`),
+        ...(post.tags.length > 3
+          ? [`<span class="nav-meta-more">+${post.tags.length - 3}</span>`]
+          : []),
+      ].join(''),
       keywords: escapeXml(post.tags.join(', ')),
       articleTags: post.tags
         .map((t) => `<meta property="article:tag" content="${escapeXml(t)}">`)

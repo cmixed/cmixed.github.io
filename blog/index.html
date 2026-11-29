@@ -169,7 +169,6 @@
         </div>
 
         <div class="blog-nav-right">
-            <a href="feed.xml" title="RSS 订阅" class="blog-nav-rss">{{icon:rss}}</a>
             <button class="fab-btn" id="searchToggle" type="button" title="搜索" aria-label="搜索文章" aria-expanded="false" aria-controls="navSearch">{{icon:search}}</button>
             <button class="fab-btn" id="filterToggle" type="button" title="标签" aria-label="筛选标签" aria-expanded="false" aria-controls="filterPanel">
                 {{icon:tag}}
@@ -295,5 +294,9 @@
             window.initFilterPanel();
         })();
     </script>
+
+    <footer>
+        <div class="footer-line"><a href="feed.xml" class="footer-link">RSS 订阅</a></div>
+    </footer>
 </body>
 </html>

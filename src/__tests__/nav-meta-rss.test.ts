@@ -1,0 +1,109 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vite-plus/test';
+
+/**
+ * 2026-11-29 这一轮的导航 / 列表页回归防线：
+ *   - RSS 从四个导航撤掉，只在页脚出现一次；
+ *   - 文章与资源详情页宽屏导航里各有一簇「标签 + 元信息」速览；
+ *   - 坞开关与主题钮合成一枚双格胶囊，资源详情页的返回入口收进坞；
+ *   - 移动端筛选片改成光影材质，统计行不再画横线；
+ *   - 首帧就把长尾标签藏掉，不再等 list.js 展开再收起闪一下。
+ */
+const ROOT = join(import.meta.dirname, '..', '..');
+const read = (p: string): string => readFileSync(join(ROOT, p), 'utf-8');
+const css = read('src/style.css');
+
+describe('导航里的本页信息与 RSS 位置', () => {
+  const templates = [
+    'blog/template/post.html',
+    'nook/template/detail.html',
+    'blog/index.html',
+    'nook/index.html',
+  ];
+
+  it('四页导航里都没有 RSS 图标', () => {
+    for (const f of templates) {
+      const s = read(f);
+      expect(s, f).not.toContain('blog-nav-rss');
+      expect(s, f).not.toContain('nook-nav-rss');
+    }
+  });
+
+  it('每页页脚都有且只有一条 RSS 文字入口', () => {
+    for (const f of ['index.html', ...templates]) {
+      const s = read(f);
+      expect(s, f).toMatch(/<a href="[^"]*feed\.xml" class="footer-link">RSS 订阅<\/a>/);
+      expect(s.match(/class="footer-link">RSS 订阅/g)?.length).toBe(1);
+    }
+  });
+
+  it('文章 / 详情导航有标签与元信息速览，窄屏撤掉', () => {
+    for (const f of templates.slice(0, 2)) {
+      expect(read(f), f).toContain('<div class="nav-meta"');
+      expect(read(f), f).toContain('nav-meta-tags');
+      expect(read(f), f).toContain('nav-meta-info');
+    }
+    expect(read('blog/template/post.html')).toContain('{{navTags}}');
+    expect(read('blog/template/post.html')).toContain('{{articleMeta}}');
+    expect(read('nook/template/detail.html')).toContain('{{navMeta}}');
+    expect(read('blog/build.ts')).toContain('navTags:');
+    expect(read('nook/build.ts')).toContain("'{{navMeta}}'");
+    const block = css.slice(css.indexOf('.nav-meta {'), css.indexOf('.nav-meta-tags {'));
+    expect(block).toContain('display: none');
+    expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*\.nav-meta \{\s*display: flex/);
+  });
+});
+
+describe('坞开关与主题钮是一枚双格胶囊', () => {
+  const fab = read('src/client/fab.ts');
+
+  it('运行时把两颗按钮装进同一个容器，id 保持原位', () => {
+    expect(fab).toContain("navTools.className = 'nav-tools'");
+    expect(fab).toContain('navTools.appendChild(toggle)');
+    expect(fab).toContain('navTools.appendChild(themeToggle)');
+    const block = css.slice(css.indexOf('.nav-tools {'), css.indexOf('.nav-tools .dock-toggle {'));
+    expect(block).toContain('display: inline-flex');
+    expect(block).toContain('background: var(--chip-veil)');
+    expect(block).toContain('inset 0 1px 0 var(--chip-veil-sheen)');
+  });
+
+  it('资源详情页的返回入口只在坞里', () => {
+    expect(fab).toContain("svg('back')");
+    expect(fab).toContain('返回资源列表');
+    expect(read('nook/template/detail.html')).not.toContain('nook-detail-back');
+  });
+
+  it('坞内按钮用体 + 顶部受光，不再靠透明底和整圈线', () => {
+    const block = css.slice(css.indexOf('.fab-dock-btn {'), css.indexOf('.fab-dock-btn +'));
+    expect(block).toContain('background: var(--chip-veil)');
+    expect(block).toContain('box-shadow: inset 0 1px 0 var(--chip-veil-sheen)');
+    expect(block).not.toContain('background: transparent');
+  });
+});
+
+describe('移动端筛选片与首帧折叠', () => {
+  it('长尾在脚本跑之前就由 nth-child 收起，断点与 --filters-visible 对齐', () => {
+    expect(css).toContain('.list-filters > .list-chip:nth-child(n + 13)');
+    const tabletRule = css.indexOf('.list-filters > .list-chip:nth-child(n + 9)');
+    const tabletScope = css.lastIndexOf('@media (max-width: 1279px)', tabletRule);
+    expect(tabletScope).toBeGreaterThan(-1);
+    expect(css.slice(tabletScope, tabletRule)).not.toContain('@media (min-width:');
+    expect(css).toContain('.list-filters > .list-chip:nth-child(n + 7)');
+    expect(css).toMatch(
+      /\.list-filters\.expanded \.list-chip\.is-tail \{[^}]*display: inline-flex/
+    );
+  });
+
+  it('移动端胶囊是体 + 受光，视觉 36px、热区仍 44px', () => {
+    const block = css.slice(
+      css.indexOf('@media (max-width: 1279px) {\n    .list-filters-panel .list-chip:not(.active)')
+    );
+    expect(block).toContain('background: var(--chip-plate)');
+    expect(block).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
+    expect(block).toContain('min-height: 36px');
+    expect(block).toContain('inset: -4px 0');
+    expect(block).toContain('.list-chip.list-chip-all::before');
+    expect(block).toContain('display: none');
+  });
+});
