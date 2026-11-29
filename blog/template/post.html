@@ -99,7 +99,20 @@
             overflow-y: auto;
             padding: 0.85rem 0.8rem;
             padding-bottom: 26px;
-            background: var(--mica-surface);
+            /* 底色用 --toc-surface（0.58 / 0.62），比卡片更透：只在页面底色之上的
+               一块薄玻璃，不是实板。受光层与卡片同一套写法（顶部 56px 衰减 +
+               内侧一圈更密的厚边），所以它和右侧正文、卡片是同一个物理假设。
+               不加 backdrop-filter：托盘背后没有滚动内容，只有一条 75s 的漂移光，
+               常驻模糊会让那一层每帧重算 —— 卡片当初为同一个理由放弃常驻模糊。 */
+            background-color: var(--toc-surface);
+            background-image:
+                /* ① 顶部 56px 受光衰减（与卡片同一条） */
+                linear-gradient(180deg, var(--mica-panel-top), transparent 56px),
+                /* ② 左上镜面光池：卡片之所以「像玻璃」，靠的其实是这一层 ——
+                      光从上方来，面板左上被照亮，右侧落到暗处 */
+                radial-gradient(120% 72% at 22% -18%, var(--mica-panel-spec), transparent 62%),
+                /* ③ 内侧一圈更密的厚边：玻璃有厚度 */
+                radial-gradient(closest-side at 50% 38%, transparent 56%, var(--mica-panel-inner) 100%);
             border: 1px solid var(--border);
             border-radius: 14px;
             box-shadow:
@@ -225,7 +238,10 @@
             transition: transform 0.2s;
         }
 
-        .toc-group.collapsed>.toc-item>.toc-arrow::after {
+        /* 箭头语义：三角形基准是 ▶（朝右）= 折叠，展开时才转 90° 变成 ▼。
+           原来写反了 —— 选择器挂在 `.collapsed` 上，于是截图里出现了
+           「展开的组显示 ▶、折叠的组显示 ▼」，读起来正好相反。 */
+        .toc-group:not(.collapsed)>.toc-item>.toc-arrow::after {
             transform: rotate(90deg);
         }
 
