@@ -300,3 +300,11 @@
 - **资源详情加左侧「相关资源」**：≥1180 把详情页改成和博客阅读页同构的两栏，左侧 200px 托盘复用博客目录的 `--surface-glass-toc` 玻璃 + sticky，条目是「图标 + 资源名 + 分类 · 体积 / 链接」；当前页排最前并带青条与 `aria-current="page"`，其余按同分类优先、更新时间倒序，底部一条「全部资源 →」。<1180 整块收起，详情保持原单栏。
 - **置顶卡强调恢复**：卡片收成唯一渲染器后 `renderCard()` 一直只输出 `class="card"`，`.card.is-pinned` 从未命中。现在按 `model.pinned` 补回 `is-pinned`：顶部 4px accent 色带常亮 0.72（普通卡静止 0.34）、整卡一圈 `--line-accent` 青缘、外侧 `0 0 26px -14px var(--glow-accent)` 淡辉光；hover 仍只改 rim / 抬升，不跳尺寸。
 - **校验**：`accent-only.test.ts` 取代冷蓝测试，`card-system` / `card-head` / `contact-card` / `list-filters` / `nav-meta-rss` / `read-paper` / `nook-related` 同步；`pnpm color-docs` 重新生成（104 token），README / design / standards / AGENTS 同步。`vp check`、332 项测试、`npm run build` 全绿，博客列表（折叠 / 展开）、资源列表、资源详情深浅、首页置顶卡截图复核。
+
+## 2026-11-30 21:30 博客文章导航的本页信息：全量标签 / 可伸缩 / 悬停预览
+
+- **宽度不再写死**：`.nav-meta` 从「前三颗标签 + 余数」改成**全量输出**，容器 `flex: 0 1 auto` + `max-width: min(52vw, 760px)`，随导航左右两组之间的剩余宽度自由伸缩；显式去掉 `post.tags.slice(0, 3)` / `r.tags.slice(0, 3)`。
+- **放不下时裁标签、不裁时间**：`.nav-meta-tags` 负责 `overflow: hidden` + 右侧 18px 渐隐，`.nav-meta-info`（更新于 / 阅读约 / 字数）`flex: 0 0 auto` 始终显示。整个 `.nav-meta` 带 `title`（完整标签 + 元信息），鼠标悬停可直接预览；`aria-label="本页信息"` 保留。
+- **深色半透明底盘**：新增 `--nav-meta-bg`（暗 `rgba(2,8,8,.34)` / 浅 `rgba(8,28,26,.16)`）与角色 `--surface-nav-meta`，这一簇不再散在导航玻璃上，而是从一条更深的透明薄板上浮出来；板内仍用只读标签的「体 + 顶受光」。
+- **正文不删**：博客文章头部那行标签 + 元信息**始终保留**（权威来源），导航这份只服务滚动途中；手机 ≤767 收起导航簇，正文仍在。资源详情维持 ≥640 导航 / <640 正文的互补，中间不漏一段。
+- 测试：`nav-meta-rss.test.ts` 增加「不再 slice 前三颗 / 容器 flex + overflow + mask / `title` 占位 / 767 断点」断言；`color-docs` 重新生成（105 token）。`vp check`、332 项测试、`npm run build` 全绿；1440 / 1000 / 820 / 760 与深浅两主题截图复核。
