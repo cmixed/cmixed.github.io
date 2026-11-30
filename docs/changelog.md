@@ -272,3 +272,11 @@
 - **收敛「边缘发光 / 灯带」**：删掉 `0 0 20px 0 var(--glow-glass)` 外发光；渐变环从 2px 收到 1px，并去掉 0–6% / 94–100% 的等亮平直区间，改成 0% → 42% 透明 → 58% → 100% 的平滑过渡；落地投影从 `0 28px 72px -36px` 收到 `0 24px 64px -48px`。
 - **面板压暗**：`--glass-fill` 暗 0.72 → 0.66 / 浅 0.62 → 0.52，`--glass-sheen` 0.12 → 0.06 / 0.55 → 0.32（浅色顶部那层白是「背景发亮」的主因），`--glass-rim` 0.30 → 0.20 / 0.26 → 0.18，`--glass-glow` 0.18 → 0.12 / 0.14 → 0.09。
 - 测试：`read-paper.test.ts` 改为断言选择器组、`--panel-inset`、1px 平滑环、无外发光、详情页复用；`narrow-overflow.test.ts` 回到 250px 软下界。`vp check` 86/74、326 项测试、build 全绿。
+
+## 2026-11-30 20:10 第二强调换冷蓝 / 资源详情快捷键 / 详情页让出导航 / 阅读面板去边
+
+- **第二强调从暖橙换成冷蓝**：橙色是青绿的互补色，一小块下载实心块也像警示贴；冷蓝与主色同属冷色系，靠低彩度 + 一档明度差区分「取走」。深色 `--cool-text #9ec5e8` / `--cool-solid #2d4d68`，浅色 `--cool-text #2d567a` / `--cool-solid #3f6b8e`；token 前缀 `--warm-*` → `--cool-*`，角色 `--ink-warm` / `--wash-warm*` → `--ink-cool` / `--wash-cool*`。下载日期块、复制邮箱、详情页下载坞键改用冷蓝；分类角标 / 标签保持中性，网站型、选中、导航仍青绿。
+- **资源详情页加键盘快捷键**：`keys.ts` 在 `fab.ts` 把动作搬进坞之后绑定同一颗 `<a>` —— 网站型 `O` 打开，文件型 `D` 下载；同时写 `aria-keyshortcuts`，帮助面板按实际动作列出。不复制 URL，`href` / `target` / `download` 仍只有一份。
+- **详情页玻璃面板让出导航**：`.nook-detail` 整盒就是面板，模板只给 `margin: 0 auto`，玻璃顶边会贴在 sticky 导航底边（实测 top 58 = nav bottom）。`body.reading .nook-detail` 补 `margin: 3rem auto`（≤768 2rem、≤480 1.5rem），与博客 `.blog-article-layout` 的 3rem 对齐，实测 1440 / 1024 / 768 / 390 顶边分别 106 / 106 / 90 / 80.5px。
+- **阅读面板只剩明度**：正文 `--glass-fill` 压暗（暗 `rgba(8,16,15,.78)`、浅 `rgba(226,238,239,.62)`），目录新增更浅一档 `--glass-fill-toc`（暗 `rgba(30,44,50,.64)`、浅 `rgba(248,252,253,.72)`）；`::after` 的 1px 渐变环与所有外发光删除，`box-shadow` 清空，只保留顶部受光向下 140px 淡出。目录 `border-color: transparent` 保留占位，避免行宽跳动。
+- **测试与文档**：`warm-accent.test.ts` 更名 `cool-accent.test.ts` 并改用冷蓝 token；`read-paper.test.ts` 改为「目录比正文浅」的实测合成亮度、无 `::after`、无 `box-shadow`、详情页 3rem 间距；`keys-help.test.ts` 增加 O / D 绑定断言。`docs/colors.md` 重新生成（110 token），`docs/design.md` / `README.md` / `AGENTS.md` / `docs/standards.md` 同步。`vp check`、328 项测试、`npm run build` 全绿。

@@ -53,19 +53,19 @@
 | 小标签、胶囊、按钮 | 「体 + 顶部 1px 受光」，**不画整圈描边**；层级靠体实度 + 字亮 + 尺寸，hover 只加深体；颜色边框只留给输入框 / 焦点环 | `--chip-plate` / `--chip-veil` / `--skill-fill` / `--btn-sheen` 与各自的 `*-sheen` |
 | 浅色受光 | 不再用高浓度纯白：静止 ≤ 0.66、hover ≤ 0.80，且带青调（浅底本来就亮，0.78 / 0.9 在 30–49px 的控件上会读成白胶带） | `--chip-plate-sheen` 0.66 / `--btn-sheen` 0.66 / `--chip-veil-sheen` 0.52 / `--skill-sheen` 0.66 / `--dock-key-sheen` 0.42 |
 | 选中 / 高亮态 | 轻微上下渐变的实心底 + 弱顶受光 + 米白字，不再是平涂青加 32% 白光 | `--accent-fill` / `--accent-ink` / `--accent-sheen`（暗色底 `#11665f`） |
-| 第二强调（暖） | 只用于「取走 / 分类」：**文件型资源下载**（日期块 / 详情坞）、**复制**、**资源分类角标 / 标签**；选中、导航、网站型与非下载时间块仍青绿。深棕 / 赭石做体，亮琥珀 / 深赭做字 | `--warm-text` / `--warm-dim` / `--warm-fill` / `--warm-ink` |
-| 文章阅读页 | **半透明玻璃 scope**：深浅两主题同一形制（`--surface-glass`），顶部 1px 受光 + 上下亮 / 中段淡出的 2px 渐变环 + 四周 20px 柔光，无硬描边与硬影；域只覆盖角色，顶边与目录对齐、列宽不变；scope 外导航 / 坞 / 页脚仍青绿 | `--glass-*` / `--surface-glass` / `--rim-glass` |
+| 第二强调（冷蓝） | 只用于「取走」：**文件型资源下载**（日期块 / 详情坞）与**复制**；选中、导航、网站型与非下载时间块仍青绿，分类是属性走中性。深色亮灰蓝做字 / 蓝灰做体，浅色深蓝做字 / 中蓝做体 | `--cool-text` / `--cool-dim` / `--cool-fill` / `--cool-ink` |
+| 文章阅读页 | **半透明玻璃 scope**：正文取更暗的 `--surface-glass`、目录取更浅的 `--surface-glass-toc`，只靠明度分层；顶部受光向下淡出，边缘不发光、不描边、不投硬影；域只覆盖角色，列宽不变，详情页面板自行让出导航间距；scope 外导航 / 坞 / 页脚仍青绿 | `--glass-*` / `--surface-glass` / `--surface-glass-toc` |
 | 列表筛选栏 | ≥1280 左侧 240px 托盘（8px 方角键）；≤1279 列表上方横排（999px 胶囊、36px 视觉高 / 44px 点击热区） | `--filters-visible: 12 / 8 / 6`，CSS 先按断点收尾防首帧闪 |
 | 导航中段本页信息 | 能放下就放：博客文章页 ≥760、资源详情页 ≥640；详情页正文 byline 在 ≥640 同步隐藏，任一宽度只出现一处 | `.blog-nav .nav-meta` / `.nook-detail-nav .nav-meta` / `.nook-detail-meta` |
 | RSS | 只在页脚文字链接，四个页面导航里的圆形图标全撤 | `<link rel="alternate">` 仍保留，阅读器照旧能发现 |
 | 导航右组工具 | 坞开关 + 主题钮合成一枚双格胶囊，各自独立点击 | `.nav-tools`（体 + 顶受光 + 中间 1px 压痕） |
 | 底部导航坞 | 16px 浅托盘 + 38px / 10px 图标格，静止透明、hover 与当前页才浮出浅键；只有「跨页 \| 本页动作」一道压痕；浅色托盘顶光 0.58、浅键 0.42，不再是一条白边 | `.fab-group` / `.fab-dock-btn` / `.fab-dock-page-end` / `--dock-sheen` / `--dock-key-sheen` |
-| 资源详情页 | 返回列表与「访问网站 / 下载」都进坞，正文不再重复；下载键用暖色；头部按博客的「标题 → 导语 → byline → 正文」收口 | `back` / `website` / `package` 图标 |
+| 资源详情页 | 返回列表与「访问网站 / 下载」都进坞，正文不再重复；下载键用冷蓝，网站键用青绿；`O` 打开网站 / `D` 下载文件；头部按博客的「标题 → 导语 → byline → 正文」收口 | `back` / `website` / `package` 图标 |
 | 品牌字 | `cmixed` / `BLOG` / `NOOK` 同一条等宽字体栈，栏目入口 600 / 0.04em | `--nav-logo-font` |
 | 关于本站 / 更新日志 | 标题栏胶囊、季度胶囊、分类标签统一薄芯或实心 + 顶受光，hash 改中性薄芯 | `.meta-chip` / `.changelog-quarter-group` / `.changelog-type` / `.changelog-hash` |
 | 卡片结构 | 只剩一套 `.card`：`data-kind`（home / blog / nook）× `data-surface`（preview / list）决定特化，由 `src/lib/card.ts` 一处渲染 | `.card` / `.card-head` / `.card-desc` / `.card-tags` |
-| 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列）；**资源卡的时间块兼作下载 / 访问入口**：文件型下载用暖色实心，其余用青绿实心；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
-| 右上角角标 | 一张卡只有一枚：项目 = 语言 / 平台（带版本），资源 = 分类（暖色），博客 = 借首标签；**借了就从标签行摘掉** | `.card-attr` / `.card-attr--category` / `cardAttribute().fromTag` |
+| 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列）；**资源卡的时间块兼作下载 / 访问入口**：文件型下载用冷蓝实心，其余用青绿实心；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
+| 右上角角标 | 一张卡只有一枚：项目 = 语言 / 平台（带版本），资源 = 分类（中性图标），博客 = 借首标签；**借了就从标签行摘掉** | `.card-attr` / `.card-attr--category` / `cardAttribute().fromTag` |
 | 整页滚动 | 文档级过卷关闭：触摸板在页顶 / 页底继续外拖，不会把整页连同 sticky 导航一起拖动；边界回弹只留站内 `main` / `footer` 的 6px | `html { overscroll-behavior-y: none }` |
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |
 
