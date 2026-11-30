@@ -2177,10 +2177,23 @@ section {
       页脚任何一行的底边都在坞顶之上。 */
 footer {
     position: relative;
-    padding: 2.25rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1.4rem);
+    /* 页脚是「状态条」不是第二个内容区：一行字左右分置之后，它自己不需要上下
+       各留一屏的呼吸。上内边距从 2.25rem 收到 1.15rem，与正文之间那道
+       section 的下内边距一起收（见下方 main > section:last-child），
+       合起来把「最后一张卡 → 页脚文字」从 100px 压到 54px。
+       底部仍是坞的占位：--dock-h + --dock-gap 是硬需求，只把余量收到 1rem。 */
+    padding: 1.15rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1rem);
     color: var(--text-muted);
     font-size: 0.85rem;
     transition: color var(--transition-speed);
+}
+
+/* 最后一段的底部内边距是页脚的「上方留白」：section 默认上下各 4rem，
+   但页面最后一段下面紧接的是页脚而不是下一段，那段 4rem 会变成一道 64px 的死空格。
+   收到 2.25rem —— 与页脚自己的 1.15rem 相加仍是 54px，视觉上是一段呼吸，
+   而不是两个 div 各自的 padding 叠出来的空洞。 */
+main > section:last-child {
+    padding-bottom: 2.25rem;
 }
 
 /* 两端淡出的分隔：width 走满通栏，色带只在中间 18%–82% 之间实着。
@@ -3333,8 +3346,8 @@ html.modal-open .page-scrollbar-thumb {
 
     footer {
         /* 窄屏两侧随安全区收，底部仍要让浮坞 —— 公式与桌面同源，只是整体压缩一档 */
-        padding: 1.75rem env(safe-area-inset-right, 1.5rem)
-            calc(var(--dock-h) + var(--dock-gap) + 1.2rem) env(safe-area-inset-left, 1.5rem);
+        padding: 1rem env(safe-area-inset-right, 1.5rem)
+            calc(var(--dock-h) + var(--dock-gap) + 0.9rem) env(safe-area-inset-left, 1.5rem);
     }
 }
 
@@ -3394,7 +3407,7 @@ html.modal-open .page-scrollbar-thumb {
 
     /* 480 以下两组必然换行，左右分置的骨架撑不住了：回到居中堆叠，
        版权一行、入口一行。 */
-    footer { padding: 1.5rem 1.5rem calc(var(--dock-h) + var(--dock-gap) + 1rem); font-size: 0.8rem; }
+    footer { padding: 0.9rem 1.5rem calc(var(--dock-h) + var(--dock-gap) + 1.1rem); font-size: 0.8rem; }
     .footer-line { justify-content: center; text-align: center; }
     .footer-links { justify-content: center; gap: 0.3rem 1rem; }
 }
@@ -5036,8 +5049,34 @@ html[data-pin-hidden] .pin-mark {
     color: var(--accent-ink);
     box-shadow: inset 0 1px 0 var(--accent-sheen);
     font-size: 0.75rem;
+    letter-spacing: 0.01em;
+}
+
+/* 日期内部再分三格：年 / 中点 / 月。
+   四个数字连排（`2611`）在 12px 下读着像一个四位数 —— 和右边那些标签一样长、
+   一样密，扫视时眼睛得停下来才分得出哪两位是年。拆开之后中间隔一个中点，
+   两段各自成组；再让「年」退到 0.72、「月」加粗一档：月份是变化最频繁的那一半，
+   读者通常只认它，年份是上下文。
+
+   为什么是中点而不是 `/`：等宽字里的斜线是通高的，12px 下它的墨量比数字还重，
+   一眼先看到「/」而不是日期。中点只占一个字宽、落在视觉中线上，读起来是分组
+   而不是另一个字符；两侧也不再额外加 margin —— 等宽字自带字距。 */
+.card-tag-date {
+    display: inline-flex;
+    align-items: baseline;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
+}
+
+.card-tag-y {
+    opacity: 0.72;
+}
+
+.card-tag-s {
+    opacity: 0.5;
+}
+
+.card-tag-m {
+    font-weight: 600;
 }
 
 /* 资源卡的时间块同时是动作入口（下载 / 访问网站），见 src/client/card-action.ts。

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
-import { cardDate, renderCard, visibleTags } from '../lib/card';
+import { cardDate, cardDateParts, renderCard, visibleTags } from '../lib/card';
 import { cardAttribute } from '../lib/icons';
 
 /**
@@ -185,6 +185,22 @@ describe('标签行：时间 → 数据块 → 标签 → +N', () => {
     expect(cardDate('')).toBe('');
     // 完整日期留在 title 里，卡片上不展开
     expect(html).toContain('title="更新于 2026-11-08"');
+  });
+
+  it('日期在块内再分三段（年 / 中点 / 月），避免四个数字读成一个四位数', () => {
+    expect(cardDateParts('2026-11-08')).toEqual({ year: '26', month: '11' });
+    expect(cardDateParts('bad')).toBeNull();
+    expect(html).toContain('<span class="card-tag-date">');
+    expect(html).toContain('<span class="card-tag-y">26</span>');
+    // 分隔用中点：等宽字里的 `/` 通高、墨量比数字还重
+    expect(html).toContain('<span class="card-tag-s">·</span>');
+    expect(html).toContain('<span class="card-tag-m">11</span>');
+    // 三段都不带 margin —— 等宽字自带字距，日期列要等宽对齐
+    const css = read('src/style.css');
+    expect(rule(css, '.card-tag-date')).toContain('inline-flex');
+    expect(rule(css, '.card-tag-s')).not.toContain('margin');
+    expect(rule(css, '.card-tag-y')).toContain('opacity');
+    expect(rule(css, '.card-tag-m')).toContain('font-weight: 600');
   });
 
   it('时间块是标签行里唯一实心 accent 的块', () => {

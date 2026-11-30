@@ -73,10 +73,24 @@ export interface CardModel {
 
 /** `2026-11-08` → `2611`。年份两位 + 月份两位，卡片上只需要分辨到月。 */
 export function cardDate(updated?: string): string {
-  if (!updated) return '';
+  const parts = cardDateParts(updated);
+  return parts ? parts.year + parts.month : '';
+}
+
+/**
+ * 拆成「年 / 月」两段。
+ *
+ * 卡片上四个数字连排（`2611`）在 12px 下会被读成一个四位数 —— 扫视时它和
+ * 旁边的标签一样长、一样密，眼睛得停下来才分辨得出哪两位是年。拆开之后
+ * 中间隔一个中点，两段各自成组，「26·11」不用停顿就能读成年月。
+ * 用中点而不是斜杠：等宽字里的 `/` 是一道通高的斜线，12px 下比数字本身还抢眼，
+ * 而中点只占一个字宽、落在视觉中线上，是「分组」而不是「另一个字符」。
+ */
+export function cardDateParts(updated?: string): { year: string; month: string } | null {
+  if (!updated) return null;
   const m = /^(\d{4})-(\d{2})/.exec(updated);
-  if (!m) return '';
-  return m[1].slice(2) + m[2];
+  if (!m) return null;
+  return { year: m[1].slice(2), month: m[2] };
 }
 
 function esc(value: string): string {
@@ -123,8 +137,14 @@ export function visibleTags(model: Pick<CardModel, 'tags' | 'consumedTag'>): str
  */
 function leadChips(model: CardModel): string {
   const chips: string[] = [];
-  const stamp = cardDate(model.updated);
-  if (stamp) {
+  const parts = cardDateParts(model.updated);
+  if (parts) {
+    const stamp =
+      `<span class="card-tag-date">` +
+      `<span class="card-tag-y">${parts.year}</span>` +
+      `<span class="card-tag-s">·</span>` +
+      `<span class="card-tag-m">${parts.month}</span>` +
+      `</span>`;
     const action = model.action;
     const attrs = action
       ? ` data-card-action data-href="${esc(action.href)}"` +

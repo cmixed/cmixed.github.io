@@ -70,11 +70,15 @@ describe('页脚让位浮坞', () => {
 
   it('页脚底部留白 = 坞高 + 离底距离 + 一档呼吸', () => {
     const footer = rule('footer');
-    expect(footer).toContain(
-      'padding: 2.25rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1.4rem)'
-    );
+    expect(footer).toContain('padding: 1.15rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1rem)');
     // 之前是 border-top: 1px solid + 2rem 内边距，正是「被压住」的那一版
     expect(footer).not.toContain('border-top');
+  });
+
+  it('最后一段的下内边距收一档，别在页脚前叠出两道 padding 的死空', () => {
+    // section 默认上下各 4rem；页面最后一段下面是页脚，不是下一段
+    expect(rule('section')).toContain('padding: 4rem 2rem');
+    expect(rule('main > section:last-child')).toContain('padding-bottom: 2.25rem');
   });
 
   it('窄屏跟着坞一起缩：两处覆盖值都在 dock 的媒体查询里', () => {
