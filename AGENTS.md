@@ -100,9 +100,10 @@ npm run build
   `public/404.html` 不再手抄色号 —— 它由 `scripts/inline-tokens.ts` 在构建期注入同一份暗色 token；
   `cursor.ts` 的颜色也改成读 `--fx-*`。`color-architecture.test.ts` 会拒绝组件区的裸色值
   与对纯色板的直接引用。
-  第二强调（暖）只表达「取走 / 分类」（下载、复制、资源分类），选中 / 导航仍青绿；
-  文章阅读页是 `body.reading` 的木质 scope：纸面 / 文内标签 / 目录木搁板走暖木，
-  不画边框硬影、顶边与目录对齐；scope 外导航 / 坞 / 页脚与链接、目录当前项仍青绿。
+  第二强调（暖）只表达「取走」（下载、复制邮箱），分类是属性用中性，选中 / 导航仍青绿；
+  文章阅读页是 `body.reading` 的玻璃 scope：`--surface-glass` 半透明底 + 渐变光影边框，
+  域只覆盖角色（`--ink-*` / `--line` / `--surface-code`），不改色板；
+  顶边与目录对齐，scope 外导航 / 坞 / 页脚与链接、目录当前项仍青绿。
 - **客户端脚本不能有顶层 `import` / `export`**：`src/client/*.ts` 由 `scripts/client-scripts.ts`
   编成固定文件名的经典脚本（`theme.js` / `cursor.js` / `ui.js` / `list.js`）。
 - **生成物不手改**：`docs/colors.md`、`src/lib/brand-icons.ts`、`dist/**`、

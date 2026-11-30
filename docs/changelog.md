@@ -237,4 +237,23 @@
 - 校验：`vp check`（86 文件格式 / 74 文件 lint+类型）、326 项测试、`pnpm run build` 全绿；
   五页 × 深浅两主题截图复核：资源页暖色只出现在文件型下载卡上，网站型与博客卡全青。
 
+## 2026-11-30 19:20 玻璃阅读页 / 404 文案 / 资源双栏
 
+- **阅读页不再是一张暖色纸**：`body.reading` 从「深棕 / 米黄木质书桌」改成半透明玻璃
+  （`--glass-fill` 暗 `rgba(10,22,20,.72)` / 浅 `rgba(242,248,249,.62)`），
+  顶部 1px 受光 + `.blog-article::after` 用 mask 挖出的 2px 渐变环（上下亮、中段淡出）
+  + 向外 20px 柔光；无 border、无硬影。**不加常驻 `backdrop-filter`**：面板面积是项目卡的
+  4–6 倍，背后漂移层一直在动，长文滚动每帧重栅格化太贵。
+  域只覆盖角色（`--ink-*` / `--line` / `--surface-code` / `--wash-page`），不再改色板；
+  文内标签 / 引用线 / 代码底回到站点青绿语义。目录改同形制玻璃。
+- **404 面板与文案**：面板改用同一套 `--surface-glass` 玻璃 + 柔光边框，按钮统一
+  「体 + 顶受光」；文案从「目标不存在，信号丢失 / 返回基地 / SYSTEM: PAGE_NOT_FOUND |
+  STATUS: LOST_SIGNAL」改成「这条路径没有被点亮 / 回到主页 / CMIXED / 404 · 未找到该页面」。
+  `scripts/inline-tokens.ts` 现在注入**色板 + 角色层两个 `:root` 块**（只取前两个，
+  后面的都在 `@media` 里，注入会把窄屏覆盖当成默认值）。
+- **资源小窝改固定双栏**：5 个资源用 250px 的 auto-fit 会排成 4 列、每张卡被压成小方块；
+  改成 `repeat(2, minmax(0, 1fr))`，≤720px 退一栏。`narrow-overflow.test.ts` 同步断言
+  0 软下界与断点，`style.css` 里两处 250px 旧注释一并改掉。
+- 色板 107 → 109 token（删 `--read-paper-rim/sheen`，加 `--glass-fill/rim/sheen/glow`）。
+  测试：`read-paper.test.ts` 整组重写为玻璃面板断言，`color-docs` / `narrow-overflow` 同步；
+  `vp check`、325 项测试、`pnpm run build` 全绿。五页 × 深浅两主题截图复核。
