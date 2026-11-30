@@ -5891,39 +5891,58 @@ body.reading .md-body hr {
     border-color: var(--read-rule);
 }
 
-/* ===== 暖纸面：只包住文章本体（标题 → 正文 → 上下篇）=====
+/* ===== 阅读纸面：森林里的木质书桌 =====
+   深色 = 深绿林地 + 木质纸面，浅色 = 薄荷林地 + 米黄纸面。
    纸面用伪元素向外扩一圈，**正文列宽不变**（64 / 80 字/行不受影响）；
-   扩展量小于栅格间距（2rem）与页面内边距，桌面不会碰到目录、窄屏不会顶到视口边。
-   纸外的导航 / 目录 / 坞 / 页脚仍是青绿 Mica，不参与这张纸。 */
+   顶部不再外扩（inset top 0）+ 文章自身 padding-top，让纸面顶边与目录顶边对齐。
+   纸面不画边框、不投硬影：只靠色相与一层顶部受光立起来，避免一块突兀的色板。
+   文内标签 / 代码 / 表格随纸面走木质；目录也是一块木搁板；
+   纸外的导航 / 坞 / 页脚仍是青绿 Mica，链接与目录当前项保留青绿做路标。 */
 body.reading .blog-article {
     isolation: isolate;
     color: var(--read-ink-dim);
-    /* 纸内组件（代码 / 表格 / 上下篇）改用暖色语义；变量只挂在文章子树，
-       导航与目录读取不到，维持原来的青绿。 */
+    padding-top: 2rem;
+    /* 纸内组件（标签 / 代码 / 表格 / 上下篇）改用暖色语义；变量只挂在文章子树。 */
     --text: var(--read-ink);
     --text-dim: var(--read-ink-dim);
     --text-muted: var(--read-muted);
     --border: var(--read-rule);
     --code-surface: var(--read-code-surface);
     --bg-secondary: var(--read-raised);
+    /* 文内标签也是木片：暖底 + 羊皮纸字，不再是在木桌上贴青绿贴纸 */
+    --chip-plate: var(--warm-dim);
+    --chip-plate-sheen: var(--read-paper-sheen);
+    --mica-chip-text: var(--read-ink-dim);
 }
 
 body.reading .blog-article::before {
     content: '';
     position: absolute;
-    inset: -2rem -1.5rem;
+    inset: 0 -1.5rem -2rem;
     z-index: -1;
     background-color: var(--read-paper);
-    /* 左上光池 + 顶部衰减：纸面也要有「受光」，纯平色会读成一块贴纸 */
-    background-image: radial-gradient(
-        120% 80% at 18% -12%,
-        var(--read-paper-sheen),
-        transparent 62%
-    );
-    border: 1px solid var(--read-paper-rim);
-    border-radius: 18px;
-    box-shadow: var(--mica-elev-2);
+    /* 顶部受光 + 左上光池：木面被林间光斜照，纯平色会读成一块贴纸 */
+    background-image:
+        linear-gradient(180deg, var(--read-paper-sheen), transparent 140px),
+        radial-gradient(120% 80% at 18% -12%, var(--read-paper-sheen), transparent 62%);
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
     pointer-events: none;
+}
+
+/* 目录 = 同一张书桌旁的木搁板：与纸面同族，顶边对齐，当前项仍用青绿指路。 */
+body.reading .blog-toc {
+    color: var(--read-ink-dim);
+    --text: var(--read-ink);
+    --text-dim: var(--read-ink-dim);
+    --text-muted: var(--read-muted);
+    --border: var(--read-paper-rim);
+    background-color: var(--read-raised);
+    background-image: linear-gradient(180deg, var(--read-paper-sheen), transparent 56px);
+    box-shadow:
+        inset 0 1px 0 var(--read-paper-sheen),
+        var(--mica-elev-1);
 }
 
 /* 标题与导语比正文亮一档；Meta 用暖 muted。 */
@@ -5952,15 +5971,22 @@ body.reading .md-body tr:nth-child(even) {
 }
 
 @media (max-width: 768px) {
+    body.reading .blog-article {
+        padding-top: 1.5rem;
+    }
+
     body.reading .blog-article::before {
-        inset: -1.5rem -1rem;
-        border-radius: 14px;
+        inset: 0 -1rem -1.5rem;
     }
 }
 
 @media (max-width: 480px) {
+    body.reading .blog-article {
+        padding-top: 1.25rem;
+    }
+
     body.reading .blog-article::before {
-        inset: -1.25rem -0.75rem;
+        inset: 0 -0.75rem -1.25rem;
     }
 }
 

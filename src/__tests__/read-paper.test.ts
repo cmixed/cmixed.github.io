@@ -91,6 +91,26 @@ describe('文章阅读页的暖纸面', () => {
     expect(flat).not.toMatch(/(?<!body\.reading )\.blog-article::before \{/);
   });
 
+  it('纸面柔和且与目录顶边对齐：不画边框 / 硬影，顶部不外扩', () => {
+    const paper = rule('body.reading .blog-article::before');
+    expect(paper).toContain('border: 0');
+    expect(paper).toContain('box-shadow: none');
+    expect(paper).toContain('inset: 0 -1.5rem -2rem');
+    // 顶部呼吸改由文章自身 padding 提供，纸面顶边 = 目录顶边
+    expect(rule('body.reading .blog-article')).toContain('padding-top: 2rem');
+  });
+
+  it('森林木质：文内标签是木片，目录是木搁板，当前项仍青绿指路', () => {
+    const article = rule('body.reading .blog-article');
+    expect(article).toContain('--chip-plate: var(--warm-dim)');
+    expect(article).toContain('--mica-chip-text: var(--read-ink-dim)');
+    const toc = rule('body.reading .blog-toc');
+    expect(toc).toContain('background-color: var(--read-raised)');
+    expect(toc).toContain('--text-dim: var(--read-ink-dim)');
+    // 目录不覆盖 --primary：当前项 / 链接仍走青绿（路标），不随木面变暖
+    expect(toc).not.toContain('--primary:');
+  });
+
   it('纸内组件换暖：代码底（含 hljs）、表头、斑马行、引用线', () => {
     expect(rule('body.reading .blog-article')).toContain(
       '--code-surface: var(--read-code-surface)'
