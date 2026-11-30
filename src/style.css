@@ -3978,7 +3978,11 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     min-width: 0;
     flex: 1 1 auto;
     overflow: hidden;
-    /* 标签先让位：右侧 20px 渐隐，提示「后面还有」，鼠标悬停整簇看 title。 */
+}
+
+/* 只在真的溢出时渐隐：全部标签放得下就不该压暗最后一颗的右缘。
+   `.is-clipped` 由 nav-meta.ts 量 scrollWidth 后挂上。 */
+.nav-meta-tags.is-clipped {
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
 }

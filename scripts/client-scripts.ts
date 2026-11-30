@@ -33,6 +33,7 @@ type SourceScript =
   | 'fab'
   | 'scrollbar'
   | 'keys'
+  | 'nav-meta'
   | 'caret'
   | 'focus-scroll';
 
@@ -48,6 +49,7 @@ const BUNDLES = {
     'card-preview',
     'card-action',
     'keys',
+    'nav-meta',
     'caret',
     'focus-scroll',
   ],

@@ -47,6 +47,10 @@ describe('导航里的本页信息与 RSS 位置', () => {
     expect(read('blog/template/post.html')).toContain('{{navTags}}');
     expect(read('blog/template/post.html')).toContain('{{articleMeta}}');
     expect(read('blog/template/post.html')).toContain('title="{{navTitle}}"');
+    // 宽屏导航这份与正文头部二选一：≥768 正文撤掉，≤767 导航收起、正文接回
+    expect(read('blog/template/post.html')).toMatch(
+      /@media \(min-width: 768px\) \{\s*\.blog-article-meta \{\s*display: none/
+    );
     expect(read('nook/template/detail.html')).toContain('{{navMeta}}');
     expect(read('nook/template/detail.html')).toContain('title="{{navTitle}}"');
     expect(read('blog/build.ts')).toContain('navTags:');
@@ -66,12 +70,17 @@ describe('导航里的本页信息与 RSS 位置', () => {
     expect(block).toContain('border-radius: 999px');
     expect(block).toContain('padding: 0 clamp(0.7rem, 1vw, 0.95rem)');
     expect(block).toContain('font-size: 0.75rem');
-    const tagsBlock = css.slice(
-      css.indexOf('.nav-meta-tags {'),
-      css.indexOf('.nav-meta-tags span {')
-    );
+    const tagsStart = css.indexOf('.nav-meta-tags {');
+    const tagsBlock = css.slice(tagsStart, css.indexOf('}', tagsStart));
     expect(tagsBlock).toContain('overflow: hidden');
-    expect(tagsBlock).toContain('mask-image');
+    // 只在溢出时渐隐；否则最后一颗标签的右缘会被永久压暗
+    expect(tagsBlock).not.toContain('mask-image: linear-gradient');
+    const clipped = css.slice(css.indexOf('.nav-meta-tags.is-clipped {'));
+    expect(clipped.slice(0, clipped.indexOf('}'))).toContain('mask-image: linear-gradient');
+    const script = read('src/client/nav-meta.ts');
+    expect(script).toContain('scrollWidth > tags!.clientWidth + 1');
+    expect(script).toContain('is-clipped');
+    expect(read('scripts/client-scripts.ts')).toContain("'nav-meta'");
     // 手机端回到正文：博客 ≤767、资源详情 ≤639 收起
     expect(css).toMatch(
       /@media \(max-width: 767px\) \{\s*\.blog-nav \.nav-meta \{\s*display: none/

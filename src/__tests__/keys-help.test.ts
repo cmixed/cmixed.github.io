@@ -57,4 +57,16 @@ describe('快捷键帮助面板', () => {
     expect(keys).toContain("label: isDownload ? '下载本页资源' : '打开本页网站'");
     expect(keys).toContain("resourceAction.setAttribute('aria-keyshortcuts'");
   });
+
+  it('资源小窝列表页：聚焦 / 悬停卡片后 O 开网站、D 下文件', () => {
+    expect(keys).toContain('.card[data-kind="nook"] [data-card-action]');
+    expect(keys).toContain("keys: ['o']");
+    expect(keys).toContain("keys: ['d']");
+    expect(keys).toContain('打开聚焦的资源网站');
+    expect(keys).toContain('下载聚焦的资源文件');
+    expect(keys).toContain("action.dataset.download === '1' ? 'D' : 'O'");
+    // 帮助面板里只在这类页面出现的附注
+    expect(keys).toContain('data-keys-nook');
+    expect(keys).toContain("toggleAttribute('hidden', !nookCardKeys)");
+  });
 });

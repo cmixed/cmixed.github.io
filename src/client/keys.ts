@@ -7,7 +7,8 @@
  *   G H/B/N  去主页 / 博客 / 小窝（序列键，1.2s 内按第二键）
  *   F        开 / 关筛选面板（仅列表页，等价于点那颗筛选按钮）
  *   S        循环排序：默认 → 创建时间 → 更新时间（仅列表页）
- *   O / D    打开网站资源 / 下载文件资源（仅资源详情页，按本页动作二选一）
+ *   O / D    打开网站资源 / 下载文件资源：详情页按本页动作二选一；
+ *            列表页（资源小窝 / 首页资源预览）对聚焦或悬停的资源卡生效
  *   /        搜索（search.js 自己处理，这里只在帮助里列出来）
  *
  * 三条硬规则：
@@ -70,6 +71,8 @@
 
   /* --- 帮助面板：复用 .site-modal 的皮，条目从注册表 + 固定项现场生成 --- */
   let help: HTMLDialogElement | null = null;
+  /* 资源小窝列表页绑了 O / D 才显示那条「先聚焦 / 悬停卡片」的附注。 */
+  let nookCardKeys = false;
 
   function rows(): Array<[string, string]> {
     const list: Array<[string, string]> = [];
@@ -119,6 +122,10 @@
             资源卡上的<strong>日期标签</strong>就是那颗资源的动作入口：文件型直接下载，
             网站型在新窗口打开。点卡片别处仍是进详情页。
           </p>
+          <p class="keys-help-note" data-keys-nook hidden>
+            资源小窝列表页：先 Tab 聚焦或鼠标悬停一张资源卡，再按 <strong>O</strong>
+            打开网站 / <strong>D</strong> 下载文件。
+          </p>
         </div>`;
       dialog.querySelector('.site-modal-close')?.addEventListener('click', () => dialog.close());
       // 点遮罩关闭：dialog 自身的点击里 target 是 dialog 时才算点在遮罩上
@@ -137,6 +144,7 @@
         )
         .join('');
     }
+    help.querySelector<HTMLElement>('[data-keys-nook]')?.toggleAttribute('hidden', !nookCardKeys);
     if (help.open) help.close();
     else help.showModal();
   }
@@ -216,6 +224,37 @@
       run: () => resourceAction.click(),
     });
     resourceAction.setAttribute('aria-keyshortcuts', isDownload ? 'D' : 'O');
+  }
+
+  /* 资源小窝 / 首页资源预览：卡片里的日期块才是动作入口（进详情页的是卡片本身）。
+     Tab 聚焦或鼠标悬停一张资源卡后，O 只开网站、D 只下文件 —— 与详情页同一套语义。
+     不凭空挑「第一张卡」：没有聚焦 / 悬停就不动作，免得按一下键下载了没在看的文件。 */
+  const cardActions = Array.from(
+    document.querySelectorAll<HTMLElement>('.card[data-kind="nook"] [data-card-action]')
+  );
+  if (cardActions.length > 0) {
+    nookCardKeys = true;
+    const hasAction = (download: boolean): boolean =>
+      cardActions.some((el) => (el.dataset.download === '1') === download);
+    const runCardAction = (download: boolean): void => {
+      const active = document.activeElement;
+      const focused =
+        active instanceof Element ? active.closest<HTMLElement>('.card[data-kind="nook"]') : null;
+      const card = focused ?? document.querySelector<HTMLElement>('.card[data-kind="nook"]:hover');
+      const action = card?.querySelector<HTMLElement>('[data-card-action]');
+      if (!action || (action.dataset.download === '1') !== download) return;
+      // 交给 card-action.ts 统一处理下载 / 新窗口，不在这里复制第二套行为
+      action.click();
+    };
+    if (hasAction(false)) {
+      bind({ keys: ['o'], label: '打开聚焦的资源网站', run: () => runCardAction(false) });
+    }
+    if (hasAction(true)) {
+      bind({ keys: ['d'], label: '下载聚焦的资源文件', run: () => runCardAction(true) });
+    }
+    for (const action of cardActions) {
+      action.setAttribute('aria-keyshortcuts', action.dataset.download === '1' ? 'D' : 'O');
+    }
   }
 
   /* 把键位标注写回控件，读屏和「悬停提示」都能看到，不用另存一张表 */
