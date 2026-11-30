@@ -97,7 +97,8 @@ npm run build
   `pnpm color-docs` 重新生成 `docs/colors.md`，再跑 `pnpm test`；`public/404.html` 手抄的
   暗色子集必须同步（测试逐条比对）。新增 token 要先进 `scripts/build-color-docs.ts` 的 `GROUPS`。
   第二强调（暖）只表达「取走 / 分类」（下载、复制、资源分类），选中 / 导航仍青绿；
-  文章阅读页的暖纸面是 `body.reading` 独立 scope，只包文章本体，纸外仍是青绿。
+  文章阅读页是 `body.reading` 的木质 scope：纸面 / 文内标签 / 目录木搁板走暖木，
+  不画边框硬影、顶边与目录对齐；scope 外导航 / 坞 / 页脚与链接、目录当前项仍青绿。
 - **客户端脚本不能有顶层 `import` / `export`**：`src/client/*.ts` 由 `scripts/client-scripts.ts`
   编成固定文件名的经典脚本（`theme.js` / `cursor.js` / `ui.js` / `list.js`）。
 - **生成物不手改**：`docs/colors.md`、`src/lib/brand-icons.ts`、`dist/**`、
