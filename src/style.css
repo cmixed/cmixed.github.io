@@ -6021,18 +6021,23 @@ body.reading .blog-article::after {
     pointer-events: none;
 }
 
-/* 目录同形制：更透的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。 */
+/* 目录同形制：更透的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。
+   不画等亮的 1px 硬边 —— 浅色主题下它会读成一圈灰线，和正文的渐变柔光边打架；
+   靠玻璃底 + 顶受光 + 向外柔光分层即可。 */
 body.reading .blog-toc {
     color: var(--ink-2);
     --ink-1: var(--read-ink);
     --ink-2: var(--read-ink-dim);
     --ink-3: var(--read-muted);
     --line: var(--rim-glass);
+    /* 模板内联的 .blog-toc 还留着 1px 整圈 border；阅读态用透明色抵消它，
+       保留 1px 占位以免面板宽度和目录文字行宽跳动。 */
+    border-color: transparent;
     background-color: var(--surface-glass);
     background-image: linear-gradient(180deg, var(--sheen-glass), transparent 56px);
     box-shadow:
         inset 0 1px 0 var(--sheen-glass),
-        0 0 0 1px var(--rim-glass),
+        0 0 16px -4px var(--glow-glass),
         var(--mica-elev-1);
 }
 

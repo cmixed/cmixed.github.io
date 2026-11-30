@@ -257,3 +257,9 @@
 - 色板 107 → 109 token（删 `--read-paper-rim/sheen`，加 `--glass-fill/rim/sheen/glow`）。
   测试：`read-paper.test.ts` 整组重写为玻璃面板断言，`color-docs` / `narrow-overflow` 同步；
   `vp check`、325 项测试、`pnpm run build` 全绿。五页 × 深浅两主题截图复核。
+
+### 19:25 收尾：阅读页目录撤掉等亮硬边（复核补修）
+
+- 五页 × 深浅两主题截图复核时发现：浅色文章页左侧目录仍有一圈灰色硬线。根因不只是 `body.reading .blog-toc` 的 `0 0 0 1px var(--rim-glass)`，还有 `blog/template/post.html` 内联基础规则里没被覆盖的 `border: 1px solid var(--border)`。
+- 修法：阅读态把 1px 环换成 `0 0 16px -4px var(--glow-glass)` 柔光，并用 `border-color: transparent` 抵消模板的整圈边框（保留 1px 占位，避免行宽跳动）。分层改由玻璃底 + 顶受光 + 柔光承担，与正文渐变边框同一套光影语言。
+- `read-paper.test.ts` 增加三条断言（柔光存在 / 等亮环消失 / border 透明）；`docs/design.md` 的「目录是托盘」段补上「阅读态已覆盖」的标注，玻璃面板段写清当前边框规则。`vp check` 86 格式 / 74 lint+类型、325 项测试、`pnpm run build` 全绿，深浅两主题截图复核通过。

@@ -116,7 +116,9 @@ describe('文章阅读页的玻璃面板', () => {
     }
     const toc = rule('body.reading .blog-toc');
     expect(toc).toContain('background-color: var(--surface-glass)');
-    expect(toc).toContain('0 0 0 1px var(--rim-glass)');
+    expect(toc).toContain('0 0 16px -4px var(--glow-glass)');
+    expect(toc, '浅色下等亮硬边会读成灰圈').not.toContain('0 0 0 1px var(--rim-glass)');
+    expect(toc, '模板内联的整圈 border 要用透明色抵消').toContain('border-color: transparent');
     expect(toc, '目录不该把主强调也换掉').not.toContain('--primary:');
     expect(rule('body.reading .md-body blockquote')).toContain('var(--ink-accent)');
   });
