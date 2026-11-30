@@ -94,6 +94,12 @@
     --nav-logo-font: 'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
     /* 导航高度：导航栏本体与「漂移光层」的顶部偏移共用同一来源 */
     --nav-h: 58px;
+    /* 浮坞的占位尺寸：坞是 fixed 的，页脚必须给它让出一条通道，否则滚到页底时
+       页脚文字被压在坞下面。两个值与 .fab-group 的 bottom、.fab-dock-btn 的尺寸
+       一一对应（38px 按钮 + 上下 0.35rem 内边距 = 49px），窄屏的覆盖值写在
+       文件末尾 dock 那两段媒体查询里 —— 改尺寸要三处一起改。 */
+    --dock-h: 49px;
+    --dock-gap: 1.75rem;
 
     /* --- Mica Alt 材质（暗色）---
        主题色 1 = 底色 #0c1714（更绿，hue≈164）；主题色 2 = 面板 #1c2a30（更青，hue≈198）。
@@ -2150,29 +2156,98 @@ section {
     color: var(--text-muted);
 }
 
-/* ===== FOOTER ===== */
-footer {
-    text-align: center;
-    padding: 2rem;
-    border-top: 1px solid var(--border);
+/* 分隔点：站点速览条与联系卡的元素之间用它，页脚不再需要（版权与入口已分置两侧）。
+   2026-11-30 从 .footer-dot 改名 —— 它一直只在这两处当「·」用，名字却挂在页脚上。 */
+.dot-sep {
     color: var(--text-muted);
-    font-size: 0.85rem;
-    transition: border-color var(--transition-speed), color var(--transition-speed);
+    opacity: 0.55;
 }
 
-/* 页脚一行：版权 + 两个入口。入口是文字按钮而不是卡片 ——
+/* ===== FOOTER =====
+   页脚是页面的收口，不是第二个内容区。三件事：
+   1. **分隔不用 1px 通栏线**。硬线在站内其它地方都已撤掉（卡片、坞、胶囊都换成了
+      「体 + 受光」或两端渐隐的压痕），页脚若还画一道实线，就成了全站唯一一条
+      横贯到底的硬边。改成两端 18% 处开始淡出的 hairline：中间实、边缘无，
+      读起来像页面自己收住，而不是被人划了一道。
+   2. **内容与 section 的内容框同宽**，左侧版权、右侧入口。正文下来视线不用换基准线；
+      窄屏回到居中堆叠。
+   3. **底部留白让出浮坞**。坞是 position: fixed，滚到页底必然与页脚重叠 ——
+      原来页脚 pb 只有 2rem，`RSS 订阅` 正好落在坞下面被挡住。现在 pb 由
+      --dock-h / --dock-gap 算出坞的实际占位（38px 按钮 + 内边距 + 离屏底距离），
+      页脚任何一行的底边都在坞顶之上。 */
+footer {
+    position: relative;
+    padding: 2.25rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1.4rem);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    transition: color var(--transition-speed);
+}
+
+/* 两端淡出的分隔：width 走满通栏，色带只在中间 18%–82% 之间实着。
+   不用 border-top 是因为 border 没法渐隐，只能整条实线或整条没有。 */
+footer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+        to right,
+        transparent,
+        var(--border) 18%,
+        var(--border) 82%,
+        transparent
+    );
+}
+
+/* 页脚一行：左边版权、右边入口。入口是文字按钮而不是卡片 ——
    它得读起来像页脚的一部分，hover 时才浮出 accent（下划线跟着一起出现）。 */
 .footer-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 0.2rem 0.55rem;
+    justify-content: space-between;
+    gap: 0.6rem 1.5rem;
+    margin: 0 auto;
+    /* 宽度对的是 section 的**内容框**，不是它的外框：section 是「max-width + 2rem 内边距」，
+       所以这里取 max-width − 4rem。三个断点与 section 的三档一一对应
+       （960 / 1120 / 1280，见「Desktop XL」那两段），改那边要同步这里。 */
+    max-width: 896px;
 }
 
-.footer-dot {
-    color: var(--text-muted);
-    opacity: 0.55;
+@media (min-width: 1280px) {
+    .footer-line {
+        max-width: 1056px;
+    }
+}
+
+@media (min-width: 1536px) {
+    .footer-line {
+        max-width: 1216px;
+    }
+}
+
+/* 768 以下 section 变成 90% 宽、页脚又是居中堆叠：不再追像素级对齐，铺满即可 */
+@media (max-width: 768px) {
+    .footer-line {
+        max-width: none;
+    }
+}
+
+.footer-status {
+    /* 与导航里的 cmixed 同一套等宽字：页脚那份是站名的回声，不是正文 */
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1.15rem;
 }
 
 .footer-link {
@@ -3257,7 +3332,9 @@ html.modal-open .page-scrollbar-thumb {
     }
 
     footer {
-        padding: 1.5rem env(safe-area-inset-right, 1.5rem) 1.5rem env(safe-area-inset-left, 1.5rem);
+        /* 窄屏两侧随安全区收，底部仍要让浮坞 —— 公式与桌面同源，只是整体压缩一档 */
+        padding: 1.75rem env(safe-area-inset-right, 1.5rem)
+            calc(var(--dock-h) + var(--dock-gap) + 1.2rem) env(safe-area-inset-left, 1.5rem);
     }
 }
 
@@ -3315,7 +3392,11 @@ html.modal-open .page-scrollbar-thumb {
     /* 元信息已挪进左栏，窄屏不再需要外边距 */
     .contact-meta { margin-top: 1.35rem; }
 
-    footer { padding: 1.5rem; font-size: 0.8rem; }
+    /* 480 以下两组必然换行，左右分置的骨架撑不住了：回到居中堆叠，
+       版权一行、入口一行。 */
+    footer { padding: 1.5rem 1.5rem calc(var(--dock-h) + var(--dock-gap) + 1rem); font-size: 0.8rem; }
+    .footer-line { justify-content: center; text-align: center; }
+    .footer-links { justify-content: center; gap: 0.3rem 1rem; }
 }
 
 /* --- Extra small (≤360px) --- */
@@ -4932,9 +5013,10 @@ html[data-pin-hidden] .pin-mark {
 
 /* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
    它是这张卡的度量，不是它的标签，所以用抬升面而不是芯。
-   尾部三块（数据 / 计数 / 时间）都收一档字号与内边距：它们要和标签挤在同一行，
+   前导三块（时间 / 数据 / 计数）都收一档字号与内边距：它们要和标签挤在同一行，
    250px 的资源卡上每省 4px 就能多露出一颗标签。 */
 .card-tag--data {
+    flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.12rem);
     background: var(--mica-raised);
     color: var(--text-dim);
@@ -4942,10 +5024,13 @@ html[data-pin-hidden] .pin-mark {
     font-size: 0.75rem;
 }
 
-/* 时间块：标签行的最后一位，**唯一用实心 accent 的标签**。
-   卡片上只有它会跨卡片纵向对齐（同月的卡都是 2611），实心块比灰字更容易扫；
-   实心也把它和「内容标签」彻底分开：左边是可读的标签，右边是这页的时间戳。 */
+/* 时间块：标签行的**第一位**，也是**唯一用实心 accent 的标签**。
+   位置从行尾挪到行首是刻意的：卡片在网格里左缘对齐，行尾会随标签数量左右浮动，
+   同月的卡显示同一个 2611 却排在不同横坐标上，读不成一列。放到最左之后，
+   一排卡片的时间戳竖向对齐，形成一条可以竖着读的时间轴。
+   实心块比灰字更容易扫，也就把「这是时间戳，不是内容标签」这层区分做了出来。 */
 .card-tag--time {
+    flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.1rem);
     background: var(--accent-fill);
     color: var(--accent-ink);
@@ -5370,7 +5455,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
    同一副骨架（体 + 顶受光 + 等宽），但退一档颜色，避免被当成可点的筛选值。 */
 .card-tag--more {
     flex: 0 0 auto;
-    /* 与数据 / 时间块同一档缩小：尾部三块都要给标签让位 */
+    /* 与数据 / 时间块同一档缩小：这三块并列在一行里，字号必须一致 */
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.14rem);
     font-size: 0.75rem;
     color: var(--text-muted);
@@ -6414,6 +6499,11 @@ html.card-preview-mode [data-card] {
 .card-preview-modal .site-modal-body .card-popover-tags { margin-top: 0.9rem; }
 
 @media (max-width: 600px) {
+    /* 页脚让位跟着坞一起缩：按钮仍是 38px，少的只是「离屏幕底的距离」 */
+    :root {
+        --dock-gap: 1rem;
+    }
+
     .fab-group {
         /* 居中靠 left:50%，这里只收底部留白。
            最满的是文章页：跨页三颗 + 回顶 / 回底 + 缩进 / 目录 + 帮助 = 8 颗，
@@ -6437,6 +6527,11 @@ html.card-preview-mode [data-card] {
    收到 32px、间隙减半 —— 实测 279px，两侧各余 21px。只在 ≤360px 生效，
    正常手机（390px+）保持 38px 的手感。 */
 @media (max-width: 360px) {
+    /* 32px 按钮 + 上下 0.3rem 内边距 = 41.6px，取整 42 */
+    :root {
+        --dock-h: 42px;
+    }
+
     .fab-group {
         gap: 0.1rem;
         padding: 0.3rem 0.35rem;

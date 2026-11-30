@@ -11,7 +11,7 @@
  *   <div class="card-head">     标题（+ 副标题）+ 右上角唯一角标
  *   <div class="card-desc">     摘要，三行 clamp
  *   <div class="card-foot">
- *     <div class="card-tags">   标签…、+N、数据块、时间块
+ *     <div class="card-tags">   时间戳、数据块、标签…、+N
  *   <span class="card-popover"> 省略内容的全量浮窗
  * ```
  *
@@ -86,16 +86,27 @@ export function visibleTags(model: Pick<CardModel, 'tags' | 'consumedTag'>): str
 }
 
 /**
- * 标签行的尾部数据块。
+ * 标签行的**前导块**：时间戳 → 度量。
  *
- * 顺序固定为 **标签 → +N（被收起的个数）→ 数据块 → 时间块**：
- * `+N` 紧跟标签，读起来是「这里还有 3 个」；数据块与时间块是这张卡的度量，
- * 排在右边收口。时间一律最后一位，且用实心 accent 压成「戳」的样子 ——
- * 它是唯一会跨卡片纵向对齐的一列（同月的卡显示同一个 2611），
- * 用实心块比用灰字更容易扫。
+ * 顺序固定为 **时间 → 数据 → 标签… → +N**（2026-11-30 调整）。
+ *
+ * 时间从行尾挪到行首，是因为它是唯一**跨卡片纵向对齐**的一列：
+ * 卡片在网格里左缘对齐，行尾会随标签数量左右浮动，同月的卡显示同一个 `2611`
+ * 却排在不同横坐标上，扫视时读不成一列。放到最左之后，时间戳在每张卡的
+ * 同一位置，形成一条可以竖着读的时间轴 —— 这也是它用实心 accent 的理由：
+ * 那一列是「这张卡什么时候更新的」，不是内容，越显眼越好找。
+ *
+ * 数据块（阅读时长 / 体积）紧跟时间：两者都是这张卡的**度量**，不是它的内容，
+ * 所以整组放在标签之前，读者先看到「什么时候 / 多大」，再看「讲了什么」。
  */
-function footChips(model: CardModel): string {
+function leadChips(model: CardModel): string {
   const chips: string[] = [];
+  const stamp = cardDate(model.updated);
+  if (stamp) {
+    chips.push(
+      `<span class="card-tag card-tag--time" title="更新于 ${esc(model.updated ?? '')}">${stamp}</span>`
+    );
+  }
   if (model.readTime !== undefined) {
     chips.push(
       `<span class="card-tag card-tag--data" title="阅读约 ${model.readTime} 分钟">${model.readTime} 分钟</span>`
@@ -104,12 +115,6 @@ function footChips(model: CardModel): string {
   if (model.size) {
     chips.push(
       `<span class="card-tag card-tag--data" title="体积 ${esc(model.size)}">${esc(model.size)}</span>`
-    );
-  }
-  const stamp = cardDate(model.updated);
-  if (stamp) {
-    chips.push(
-      `<span class="card-tag card-tag--time" title="更新于 ${esc(model.updated ?? '')}">${stamp}</span>`
     );
   }
   return chips.join('');
@@ -142,7 +147,7 @@ export function renderCard(model: CardModel): string {
     </div>
     <div class="card-desc">${esc(model.desc)}</div>
     <div class="card-foot">
-        <div class="card-tags">${tags}<span class="card-tag card-tag--more" hidden></span>${footChips(model)}</div>
+        <div class="card-tags">${leadChips(model)}${tags}<span class="card-tag card-tag--more" hidden></span></div>
     </div>
     <span class="card-popover" aria-hidden="true">
         <span class="card-popover-body">

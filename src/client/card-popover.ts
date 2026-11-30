@@ -26,9 +26,9 @@
   const TITLE = '.card-title';
   const TAGS = '.card-tags';
 
-  /* 标签行里只有「内容标签」会被收起：`+N`、数据块（阅读 / 体积）、时间块
-     是这张卡的固定尾巴，一张卡少了它们就读不懂了，所以它们不参与压缩，
-     反而要先把宽度留出来。 */
+  /* 标签行里只有「内容标签」会被收起：时间块与数据块（阅读 / 体积）是这张卡的
+     固定前导块（2026-11-30 从行尾挪到行首），一张卡少了它们就读不懂了，
+     所以它们不参与压缩，反而要先把宽度留出来。 */
   const isTag = (el: Element): boolean =>
     el.classList.contains('card-tag') &&
     !el.classList.contains('card-tag--more') &&
@@ -59,7 +59,7 @@
       if (dataChip) dataChip.hidden = false;
 
       const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
-      /* 固定尾巴（数据块 / 时间块）始终可见，先把它们连同间距从可用宽度里扣掉。
+      /* 固定前导块（时间 / 数据）始终可见，先把它们连同间距从可用宽度里扣掉。
          `+N` 也算在「必须留出来」的那一侧：它一旦出现就要占位，
          否则量出来的 `limit` 是「没有 +N 时」的宽度，最后会被挤出去 ——
          250px 的资源卡上正是因此连一颗标签都放不下。 */

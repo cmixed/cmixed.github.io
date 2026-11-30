@@ -162,17 +162,20 @@ describe('标签行：标签 → +N → 数据块 → 时间块', () => {
     updated: '2026-11-08',
   });
 
-  it('时间块是最后一个孩子，数据块排在它前面', () => {
+  it('时间块在行首、数据块紧跟其后，计数收在行尾', () => {
     const row = html.slice(
       html.indexOf('card-tags'),
       html.indexOf('</div>', html.indexOf('card-tags'))
     );
-    const order = ['card-tag--more', 'card-tag--data', 'card-tag--time'].map((cls) =>
+    const order = ['card-tag--time', 'card-tag--data', 'card-tag--more'].map((cls) =>
       row.indexOf(cls)
     );
     expect(order[0]).toBeGreaterThan(-1);
     expect(order[0]).toBeLessThan(order[1]);
     expect(order[1]).toBeLessThan(order[2]);
+    // 时间必须在第一颗内容标签之前：跨卡片的 2611 要落在同一横坐标上
+    const firstTag = row.indexOf('card-tag"');
+    expect(order[0]).toBeLessThan(firstTag);
   });
 
   it('时间是 YYMM：两位年 + 两位月', () => {
