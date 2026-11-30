@@ -26,8 +26,8 @@ import {
   renderTemplate,
   toYmd,
 } from '../src/lib/build-utils';
-import { cardAttrBadge, cardAttribute, pinBadge, replaceIcons } from '../src/lib/icons';
-import { chipCols } from '../src/lib/chip-width';
+import { renderCard } from '../src/lib/card';
+import { cardAttribute, replaceIcons } from '../src/lib/icons';
 
 const execFileAsync = promisify(execFile);
 
@@ -555,6 +555,9 @@ async function build(): Promise<void> {
   const tagStats = countAndSortNames(posts.flatMap((p) => p.tags));
 
   // Generate data.json for main site blog preview
+  /* `readTime` 一并导出：首页预览卡与列表页卡现在是同一个渲染器（src/lib/card.ts），
+     两处都得有阅读时长这一格；早先只给列表页算，预览卡只能少一块，
+     同一条文章的两种卡片会长得不一样。 */
   const dataJson = posts.map((p) => ({
     slug: p.slug,
     title: p.title,
@@ -562,6 +565,7 @@ async function build(): Promise<void> {
     updated: p.updated,
     tags: p.tags,
     description: p.description,
+    readTime: p.readTime,
     ...(p.pinned ? { pinned: true } : {}),
   }));
   writeFileSync(join(outDir, 'data.json'), JSON.stringify({ posts: dataJson, allTags }, null, 2));
@@ -624,7 +628,7 @@ ${sitemapUrls}
   const indexTemplate = withScriptVersions(readFileSync(join(__dirname, 'index.html'), 'utf-8'));
   // 「全部」与筛选标签用同一套胶囊（.list-chip），和资源小窝的分类栏同构：
   // 首项是「全部」、默认激活，点它等于清掉筛选。
-  // 每个标签带 `--chip-cols`，宽度落到 2em 的整数倍（见 src/lib/chip-width.ts）。
+  // 标签宽度不再量化：等宽字体本身字距一致，`--chip-cols` 那套最小步长已撤。
   // 计数为 1 的算长尾：默认收起，由「其他 N 个」展开 —— 23 个标签平铺时，
   // 真正高频的几项（C++ 4、大规模 2）要往下滑才看得到。
   // 标签按热度降序输出，末尾放一颗「其他 N 个」。显示几条由 list.js 按断点决定
@@ -633,7 +637,7 @@ ${sitemapUrls}
   const chipHtml = (name: string, count: number): string =>
     `<a href="./?tag=${encodeURIComponent(name)}" class="list-chip" data-tag="${escapeXml(
       name
-    )}" style="--chip-cols:${chipCols(name, 1)}"><span class="list-chip-label"><span class="list-chip-text">${escapeXml(
+    )}"><span class="list-chip-label"><span class="list-chip-text">${escapeXml(
       name
     )}</span></span><span class="list-chip-count">${count}</span></a>`;
   // 栏顶这一行既是面板的说明、也是「全部」复位动作：共 N 篇 · X 个标签。
@@ -649,44 +653,34 @@ ${sitemapUrls}
   ].join('');
   const postsHtml = posts
     .map((p) => {
-      const pinMark = p.pinned ? pinBadge() : '';
       // 客户端搜索的匹配源：标题 + 摘要 + 标签（仅元数据，不含正文）
       const searchKey = [p.title, p.description, ...p.tags].join(' ').toLowerCase();
-      // 标签与元信息在卡片和浮窗里是同一份内容，抽出来写一次
-      const tagsHtml = p.tags
-        .map((t) => `<span style="--chip-cols:${chipCols(t)}">${escapeXml(t)}</span>`)
-        .join('');
-      /* 卡片只留两段元信息：**什么时候更新的** + **要读多久**。
+      /* 博客没有独立的技术栈字段，角标只能借首个标签；借了就从标签行里摘掉，
+         否则「C++ 图标 + C++ 标签」在同一张卡上出现两次。 */
+      const attr = cardAttribute({ tags: p.tags, withLabel: false });
+      /* 卡片只留两段元信息，且都做成了标签行尾部的块：
+         **要读多久** + **什么时候更新的（YYMM）**。
          原来一行五段（阅读 / 创建 / 更新 / 字数 / 图片数），12.8px 的字挤成一条灰带：
          扫视时读不出主次，而且「0 张图片」对一个列表页来说不提供任何信息。
          字数与图片数仍然在文章页的元信息里，那里才是需要它们的地方。 */
-      const metaHtml = `更新于\u00a0${escapeXml(p.updated)}\u00a0· 阅读约\u00a0${p.readTime}\u00a0分钟`;
-      /* 右上角属性位：与项目卡 / 资源卡走同一条 cardAttribute —— 博客没有
-         language / platform 字段，所以只传标签，让它按「首标签」回退。
-         带实际语言标记时（C++ / Rust / TypeScript）出品牌图标，其余出通用
-         标签图标：三类卡片右上角因此都有东西，头部结构一致。
-         纯图标（withLabel: false）—— 博客头只有一行，塞不下文字。 */
-      const attr = cardAttribute({ tags: p.tags, withLabel: false });
-      return `
-        <a href="./${encodeURIComponent(p.slug)}.html" class="blog-page-card${p.pinned ? ' blog-page-card-pin' : ''}" data-card data-date="${escapeXml(p.date)}" data-updated="${escapeXml(p.updated)}" data-search="${escapeXml(searchKey)}">
-            <div class="blog-page-card-head">
-                <div class="blog-page-card-title">${pinMark}${escapeXml(p.title)}</div>
-                ${attr ? cardAttrBadge(attr) : ''}
-            </div>
-            <div class="blog-page-card-desc">${escapeXml(p.description)}</div>
-            <div class="blog-page-card-footer">
-                <div class="blog-page-card-tags">${tagsHtml}<span class="tag-more" hidden></span></div>
-                <div class="blog-page-card-meta">${metaHtml}</div>
-            </div>
-            <span class="card-popover" aria-hidden="true">
-                <span class="card-popover-body">
-                    <span class="card-popover-title">${escapeXml(p.title)}</span>
-                    <span class="card-popover-desc">${escapeXml(p.description)}</span>
-                    <span class="card-popover-tags">${tagsHtml}</span>
-                    <span class="card-popover-meta">${metaHtml}</span>
-                </span>
-            </span>
-        </a>`;
+      return renderCard({
+        kind: 'blog',
+        surface: 'list',
+        href: `./${encodeURIComponent(p.slug)}.html`,
+        title: p.title,
+        desc: p.description,
+        tags: p.tags,
+        attr,
+        consumedTag: attr?.fromTag ? p.tags[0] : null,
+        pinned: p.pinned,
+        readTime: p.readTime,
+        updated: p.updated,
+        data: {
+          'data-date': p.date,
+          'data-updated': p.updated,
+          'data-search': searchKey,
+        },
+      });
     })
     .join('');
   const indexHtml = replaceIcons(

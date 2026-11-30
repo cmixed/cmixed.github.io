@@ -32,79 +32,12 @@
         .blog-page { --list-max: 800px; max-width: var(--list-max); margin: 0 auto; padding: 3rem 2rem; }
         /* 同一页的卡片等高：高度由最高的那张决定，短摘要的卡用 min-height 补齐摘要区 */
         .blog-page-list { display: grid; gap: 1.25rem; grid-template-columns: 1fr; grid-auto-rows: 1fr; }
-        .blog-page-card {
-            /* 底色与 6 层受光图由 style.css 统一给；这里不要写 background 简写 */
-            /* 边交给「受光 + rim」（见 style.css 末尾的卡片块） */
-            border: 0; border-radius: var(--card-radius);
-            /* min-width: 0 必须有：标签行是 nowrap，grid 项默认 min-width:auto 会被
-               全部标签的总宽顶开，窄屏下整张卡撑破视口。
-               overflow 保持 visible：浮窗绝对定位在卡片下方，hidden 会把它裁掉。 */
-            padding: 1.25rem; position: relative; overflow: visible; min-width: 0;
-            transition: background-color var(--transition-speed), border-color 0.3s, transform 0.3s, box-shadow 0.3s, --glare 0.28s ease;
-            text-decoration: none; color: inherit;
-            /* 纵向 flex：footer 的 margin-top:auto 才能把标签与元信息压到卡片底部，
-               同一行的卡片因此底边对齐（和小窝卡片同一套结构） */
-            display: flex; flex-direction: column;
-        }
-        .blog-page-card::before {
-            content: ''; position: absolute; inset: 0;
-            /* 比卡片圆角小 1px：色带在 padding box 里，弧半径要跟着缩才和边框内弧同心 */
-            /* 边框归零后 inset:0 就是边框盒，圆角不再需要 -1px 补偿 */
-            border-radius: inherit; pointer-events: none;
-            /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
-               4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
-            box-shadow: inset 0 4px 0 0 var(--card-top-band);
-            background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-            opacity: var(--card-band-rest); transition: opacity 0.3s;
-        }
-        .blog-page-card:hover::before,
-        .blog-page-card:focus-visible::before { opacity: 1; }
-        .blog-page-card-pin::before { opacity: 0.55; }
-        /* z-index：卡片各自 isolation: isolate 成独立层叠上下文，
-           不抬自己一层的话，浮窗会被同一行的后一张卡整块盖住 */
-        .blog-page-card:hover,
-        .blog-page-card:focus-visible { --card-rim: var(--primary); --card-elev: var(--mica-elev-2); transform: translateY(-2px); z-index: 20; }
-        /* 卡片内部顺序与小窝列表一致：标题 → 摘要 → 标签 → 元信息。
-           标题只有一行：右上角让给置顶徽标，长度交给省略号（悬停时的浮窗会
-           把完整标题带出来）。标题吃掉剩余宽度，徽标跟在它后面。 */
-        .blog-page-card-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
-        .blog-page-card-title {
-            flex: 1 1 auto; min-width: 0;
-            font-weight: 700; font-size: 1.1rem;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        /* 摘要固定三行：卡片高度因此不随摘要长短起伏。
-           被截掉的部分由浮窗补（只有真的截断时才出现，见 style.css「卡片浮窗」）。 */
-        .blog-page-card-desc {
-            /* 13.6 → 14.4px、行高 1.6 → 1.7：摘要是列表页被真正读到的一段字，
-               和正文（16px / 1.9）差两档就够，再小一档就成了「附注」。 */
-            font-size: 0.9rem; color: var(--text-dim); line-height: 1.7;
-            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-            overflow: hidden;
-            min-height: calc(3 * 1.7 * 1em);
-        }
-        /* 正文与标签行之间、标签与元信息之间的间距统一由 style.css 的 --card-* 令牌给，
-           这四类卡片（两列表页 + 两预览卡）因此是同一套纵向节奏。 */
-        .blog-page-card-footer { margin-top: auto; padding-top: var(--card-foot-gap); }
-        .blog-page-card-tags { display: flex; gap: var(--card-tags-gap); flex-wrap: nowrap; overflow: hidden; margin-bottom: var(--card-tags-gap-y); min-width: 0; }
-        /* 这一行是长句（阅读 / 创建 / 更新 / 字数 / 图片），窄卡里会换行。
-           keep-all 禁止在中文词内部断行：否则行尾刚好塞满时会掉一个「片」到下一行；
-           分隔点前的空格在构建时写成 \u00a0，所以「·」跟着前一段走，不会顶到行首。 */
-        .blog-page-card-meta { font-size: 0.8rem; color: var(--text-muted); word-break: keep-all; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        /* 置顶：左右下三边染 mint；上边由 style.css 的置顶 token 统一给（与 4px 色带同色） */
-        .blog-page-card-pin { --card-rim: var(--primary-dim); }
 
         @media (max-width: 768px) {
             .blog-page { padding: 2rem 1.25rem; }
         }
         @media (max-width: 480px) {
             .blog-page { padding: 1.5rem 1rem; }
-            .blog-page-card { padding: 1.25rem; }
-            .blog-page-card-title { font-size: 1rem; }
-            .blog-page-card-desc { font-size: 0.8rem; }
-        }
-        @media (max-width: 360px) {
-            .blog-page-card-title { font-size: 0.95rem; }
         }
         @media (min-width: 1024px) {
             .blog-page { --list-max: 1000px; }
@@ -114,19 +47,10 @@
         @media (min-width: 1536px) { .blog-page { --list-max: 1280px; } }
         @media (min-width: 1920px) {
             .blog-page { --list-max: 1400px; padding: 4rem 3rem; }
-            .blog-page-card { padding: 2rem; }
-            .blog-page-card-title { font-size: 1.2rem; }
         }
         @media (min-width: 2560px) {
             .blog-page { --list-max: 1500px; padding: 5rem 4rem; }
             .blog-page-list { gap: 1.5rem; }
-            .blog-page-card { padding: 2.5rem; }
-            .blog-page-card-title { font-size: 1.3rem; }
-            .blog-page-card-desc { font-size: 0.95rem; }
-        }
-
-        @media (hover: none) and (pointer: coarse) {
-            .blog-page-card:hover { transform: none; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -136,7 +60,6 @@
         @media print {
             .list-sort, .list-filters { display: none !important; }
             body { background: white !important; color: black !important; }
-            .blog-page-card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
         }
     </style>
     <script>
@@ -223,10 +146,13 @@
                 window.toggleTheme();
             });
 
-            var cards = Array.from(document.querySelectorAll('.blog-page-card'));
+            var cards = Array.from(document.querySelectorAll('.card[data-kind="blog"]'));
+            /* 按标签筛选读的是卡片根上的 data-tags（完整标签表），不是标签行里的 DOM。
+               标签行会收起放不下的一批（+N），被右上角角标借走的那颗也不在行里 ——
+               拿 DOM 判断的话，「按 C++ 筛选」会漏掉画着 C++ 图标的那张卡。 */
             var tagsByCard = new Map();
             cards.forEach(function(card) {
-                tagsByCard.set(card, Array.from(card.querySelectorAll('.blog-page-card-tags span')).map(function(s) { return s.textContent; }));
+                tagsByCard.set(card, (card.getAttribute('data-tags') || '').split(' ').filter(Boolean));
             });
 
             var params = new URLSearchParams(location.search);
@@ -256,7 +182,7 @@
                 toggleId: 'searchToggle',
                 panelId: 'navSearch',
                 cancelId: 'searchCancel',
-                cardSelector: '.blog-page-card',
+                cardSelector: '.card[data-kind="blog"]',
                 countUnit: '篇文章',
                 extraFilter: function(card) {
                     return !activeTag || tagsByCard.get(card).includes(activeTag);
@@ -279,7 +205,7 @@
             // 排序（默认 / 创建时间 / 更新时间）由 list.js（search + sort）统一处理，两个列表页共用一份
             window.initListSort({
                 list: '.blog-page-list',
-                card: '.blog-page-card',
+                card: '.card[data-kind="blog"]',
                 button: '.list-sort-btn',
                 onChange: function() { search.refresh(); }
             });

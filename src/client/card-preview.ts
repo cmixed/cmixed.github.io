@@ -114,9 +114,7 @@
     const body = el.querySelector<HTMLElement>('.site-modal-body');
     if (body) body.innerHTML = source.innerHTML;
     // 标题栏用卡片自己的标题，让人知道在看哪张；取不到就留通用名
-    const title = card.querySelector<HTMLElement>(
-      '.project-title, .blog-page-card-title, .nook-card-title, .blog-preview-card-title, .nook-preview-card-title'
-    );
+    const title = card.querySelector<HTMLElement>('.card-title');
     const heading = el.querySelector<HTMLElement>('#cardPreviewTitle');
     if (heading && title?.textContent) heading.textContent = title.textContent.trim();
     if (el.open) el.close();
@@ -132,7 +130,7 @@
       if (!active || event.defaultPrevented) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest('.nook-download, .site-modal, .card-preview-toggle')) return;
+      if (target.closest('.site-modal, .card-preview-toggle')) return;
       const card = target.closest<HTMLElement>(CARD);
       if (!card) return;
       event.preventDefault();

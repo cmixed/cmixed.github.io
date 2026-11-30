@@ -1,7 +1,7 @@
 import projects from './data/projects.json';
 import skills from './data/skills.json';
-import { chipCols } from './lib/chip-width';
-import { cardAttrBadge, cardAttribute, categoryIcon, pinBadge } from './lib/icons';
+import { renderCard } from './lib/card';
+import { cardAttribute } from './lib/icons';
 
 interface SkillItem {
   name: string;
@@ -34,6 +34,8 @@ interface BlogPost {
   tags: string[];
   description: string;
   pinned?: boolean;
+  /** 阅读时长（分钟）：卡片标签行里的数据块，由 blog/build.ts 预算好导出 */
+  readTime: number;
 }
 
 interface BlogData {
@@ -50,6 +52,8 @@ interface NookResource {
   pin: boolean;
   size: string;
   date: string;
+  /** 最近更新时间；卡片上显示成 YYMM，缺省时退回 date */
+  updated?: string;
   tags: string[];
   /** 运行平台（Windows / Web…），卡片右上角那颗图标的来源 */
   platform?: string;
@@ -245,36 +249,26 @@ function renderProjects(): void {
   grid.innerHTML = (projects as Project[])
     .map((p) => {
       /* 右上角只留一颗属性：语言优先，其次平台，都没有才回退首个标签。
-         项目卡带文字 —— C++20 与 C++23 共用一颗图标，没有文字就分不出来了。 */
+         项目卡带文字 —— C++20 与 C++23 共用一颗图标，没有文字就分不出来了。
+         角标来自 language 字段，不占用标签，所以标签仍从第一条开始画。 */
       const attr = cardAttribute({
         language: p.language,
         platform: p.platform,
         tags: p.tags,
         withLabel: true,
       });
-      return `
-        <a href="${escapeHtml(p.url)}" class="project-card" data-card data-project="${escapeHtml(p.id)}" target="_blank" rel="noopener noreferrer">
-            <div class="project-header">
-                <div>
-                    <div class="project-title">${escapeHtml(p.title)}</div>
-                    <div class="project-subtitle">${escapeHtml(p.subtitle)}</div>
-                </div>
-                ${attr ? cardAttrBadge(attr) : ''}
-            </div>
-            <div class="project-desc">${escapeHtml(p.desc)}</div>
-            <div class="project-tech">
-                ${p.tags.map((t) => `<span class="tech-tag" style="--chip-cols:${chipCols(t)}">${escapeHtml(t)}</span>`).join('')}<span class="tag-more" hidden></span>
-            </div>
-            <span class="card-popover" aria-hidden="true">
-                <span class="card-popover-body">
-                    <span class="card-popover-title">${escapeHtml(p.title)}</span>
-                    <span class="card-popover-sub">${escapeHtml(p.subtitle)}</span>
-                    <span class="card-popover-desc">${escapeHtml(p.desc)}</span>
-                    <span class="card-popover-tags">${p.tags.map((t) => `<span style="--chip-cols:${chipCols(t)}">${escapeHtml(t)}</span>`).join('')}</span>
-                </span>
-            </span>
-        </a>
-    `;
+      return renderCard({
+        kind: 'home',
+        surface: 'preview',
+        href: p.url,
+        title: p.title,
+        subtitle: p.subtitle,
+        desc: p.desc,
+        tags: p.tags,
+        attr,
+        external: true,
+        data: { 'data-project': p.id },
+      });
     })
     .join('');
 }
@@ -301,7 +295,7 @@ let targetTimer = 0;
 
 function focusProject(project: string): void {
   const card = document.querySelector<HTMLElement>(
-    `.project-card[data-project="${CSS.escape(project)}"]`
+    `.card[data-kind="home"][data-project="${CSS.escape(project)}"]`
   );
   if (!card) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -390,38 +384,22 @@ async function loadBlogPreview(): Promise<void> {
     const grid = document.getElementById('blogPreviewGrid') as HTMLElement;
     grid.innerHTML = preview
       .map((p) => {
-        // 标签只占一行（放不下的由 card-popover.ts 收成 +N），浮窗里要的是完整一份
-        const tagsHtml = p.tags
-          .map((t) => `<span style="--chip-cols:${chipCols(t)}">${escapeHtml(t)}</span>`)
-          .join('');
-        const pinMark = p.pinned ? pinBadge() : '';
-        /* 右上角属性位与列表页同一套 cardAttribute：博客没有 language / platform，
-           只传标签按「首标签」回退。带语言标记的（C++ / Rust）出品牌图标，
-           其余出通用标签图标 —— 与项目卡、资源卡右上角结构一致。 */
+        /* 博客没有独立的技术栈字段，角标只能借首个标签；借了就把它从标签行里摘掉，
+           否则「C++ 图标 + C++ 标签」在同一张卡上出现两次。 */
         const attr = cardAttribute({ tags: p.tags, withLabel: false });
-        return `
-            <a href="blog/${encodeURIComponent(p.slug)}.html" class="blog-preview-card${p.pinned ? ' blog-preview-card-pin' : ''}" data-card>
-                <div class="blog-preview-card-head">
-                    <div class="blog-preview-card-title">${pinMark}${escapeHtml(p.title)}</div>
-                    ${attr ? cardAttrBadge(attr) : ''}
-                </div>
-                <div class="blog-preview-card-desc">${escapeHtml(p.description)}</div>
-                <div class="blog-preview-card-footer">
-                    <div class="blog-preview-card-tags">
-                        ${tagsHtml}<span class="tag-more" hidden></span>
-                    </div>
-                    <div class="blog-preview-card-meta">创建于 ${escapeHtml(p.date)} · 更新于 ${escapeHtml(p.updated)}</div>
-                </div>
-                <span class="card-popover" aria-hidden="true">
-                    <span class="card-popover-body">
-                        <span class="card-popover-title">${escapeHtml(p.title)}</span>
-                        <span class="card-popover-desc">${escapeHtml(p.description)}</span>
-                        <span class="card-popover-tags">${tagsHtml}</span>
-                        <span class="card-popover-meta">创建于 ${escapeHtml(p.date)} · 更新于 ${escapeHtml(p.updated)}</span>
-                    </span>
-                </span>
-            </a>
-        `;
+        return renderCard({
+          kind: 'blog',
+          surface: 'preview',
+          href: `blog/${encodeURIComponent(p.slug)}.html`,
+          title: p.title,
+          desc: p.description,
+          tags: p.tags,
+          attr,
+          consumedTag: attr?.fromTag ? p.tags[0] : null,
+          pinned: p.pinned,
+          readTime: p.readTime,
+          updated: p.updated,
+        });
       })
       .join('');
   } catch {
@@ -453,45 +431,29 @@ async function loadNookPreview(): Promise<void> {
     };
     grid.innerHTML = preview
       .map((r: NookResource) => {
-        const catIcon = categoryIcon(r.category);
         const catName = CATEGORY_NAMES[r.category] || r.category;
-        const pinMark = r.pin ? pinBadge() : '';
-        /* 资源卡右上角：平台 / 语言只出图标（用户要求「文字不要」），
-           没有就回退首个标签。分类胶囊仍留在最右，两者并排 —— 纯图标体积小，
-           一个说明「这是什么类型的资源」，一个说明「它跑在哪」，不冲突。 */
+        /* 资源卡右上角只画分类图标：早先「语言 / 平台 + 分类」并排两枚，
+           一个说「跑在哪」一个说「什么类型」，右上角变成两个方块；
+           语言信息详情页有，卡片上留一枚就够。分类不是标签，标签不减少。 */
         const attr = cardAttribute({
-          language: r.language,
-          platform: r.platform,
-          tags: r.tags,
+          category: r.category,
+          categoryName: catName,
           withLabel: false,
         });
-        const tagsHtml = r.tags
-          .map((t: string) => `<span style="--chip-cols:${chipCols(t)}">${escapeHtml(t)}</span>`)
-          .join('');
-        return `
-            <a href="nook/${encodeURIComponent(r.id)}.html" class="nook-preview-card${r.pin ? ' nook-preview-card-pin' : ''}" data-card>
-                <div class="nook-preview-card-header">
-                    <div class="nook-preview-card-title">${pinMark}${escapeHtml(r.title)}</div>
-                    ${attr ? cardAttrBadge(attr) : ''}
-                    <span class="card-attr card-attr--category" title="${catName}" aria-label="${catName}">${catIcon}</span>
-                </div>
-                <div class="nook-preview-card-desc">${escapeHtml(r.description)}</div>
-                <div class="nook-preview-card-footer">
-                    <div class="nook-preview-card-tags">
-                        ${tagsHtml}<span class="tag-more" hidden></span>
-                    </div>
-                    <div class="nook-preview-card-meta">${escapeHtml(r.size)} · ${escapeHtml(r.date)}</div>
-                </div>
-                <span class="card-popover" aria-hidden="true">
-                    <span class="card-popover-body">
-                        <span class="card-popover-title">${escapeHtml(r.title)}</span>
-                        <span class="card-popover-desc">${escapeHtml(r.description)}</span>
-                        <span class="card-popover-tags">${tagsHtml}</span>
-                        <span class="card-popover-meta">${escapeHtml(r.size)} · ${escapeHtml(r.date)}</span>
-                    </span>
-                </span>
-            </a>
-        `;
+        return renderCard({
+          kind: 'nook',
+          surface: 'preview',
+          href: `nook/${encodeURIComponent(r.id)}.html`,
+          title: r.title,
+          desc: r.description,
+          tags: r.tags,
+          attr,
+          pinned: r.pin,
+          /* 网站资源没有体积可言（数据里写的是「外部链接」），
+             这一格干脆不画，而不是拿四个字占一格。 */
+          size: r.url || r.size === '外部链接' ? '' : r.size,
+          updated: r.updated || r.date,
+        });
       })
       .join('');
   } catch {
@@ -517,7 +479,7 @@ const observer = new IntersectionObserver((entries) => {
 }, observerOptions);
 
 document.querySelectorAll('#skills, #projects, #blog-preview, #nook-preview').forEach((section) => {
-  section.querySelectorAll('.project-card, .skill-chip').forEach((el) => {
+  section.querySelectorAll('.card[data-kind="home"], .skill-chip').forEach((el) => {
     el.classList.add('fade-in-item');
   });
   observer.observe(section);

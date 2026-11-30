@@ -20,10 +20,8 @@ describe('手机版卡片预览模式', () => {
     expect(script).toContain("const POPOVER_BODY = '.card-popover-body'");
     expect(script).toContain('card.querySelector<HTMLElement>(POPOVER_BODY)');
     expect(script).toContain('body.innerHTML = source.innerHTML');
-    // 标题栏取卡片自己的标题，五类标题选择器都在
-    expect(script).toContain('.project-title');
-    expect(script).toContain('.blog-page-card-title');
-    expect(script).toContain('.nook-card-title');
+    // 标题栏取卡片自己的标题：卡片只剩一套结构，所以只有一个选择器
+    expect(script).toContain("card.querySelector<HTMLElement>('.card-title')");
   });
 
   it('复用原生 dialog + 共享 site-modal 皮肤与关闭语义', () => {
@@ -68,7 +66,7 @@ describe('手机版卡片预览模式', () => {
   it('捕获阶段拦跳转、放过下载按钮，不改卡片 DOM', () => {
     expect(script).toContain('{ capture: true }');
     expect(script).toContain('event.stopImmediatePropagation()');
-    expect(script).toContain("target.closest('.nook-download, .site-modal, .card-preview-toggle')");
+    expect(script).toContain("target.closest('.site-modal, .card-preview-toggle')");
     expect(script).toContain('const card = target.closest<HTMLElement>(CARD)');
     // 不写 href / 不建 button 替换 <a>：原链接保持原样
     expect(script).not.toContain("setAttribute('href'");

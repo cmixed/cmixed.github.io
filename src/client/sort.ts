@@ -6,7 +6,7 @@
  *
  *   const sorter = window.initListSort({
  *     list: '.blog-page-list',
- *     card: '.blog-page-card',
+ *     card: '.card[data-kind="blog"]',
  *     button: '.list-sort-btn',
  *     onChange: () => search.refresh();
  *   });

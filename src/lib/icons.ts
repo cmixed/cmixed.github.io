@@ -262,33 +262,55 @@ export interface CardAttr {
   /** 品牌标识；`null` 表示这一条是回退到标签，用界面图标 `fallbackIcon` */
   brand: BrandKey | null;
   fallbackIcon: IconName;
-  /** 全称（语言名 / 平台名 / 首个标签）。纯图标时它仍要留着做 title 与读屏名 */
+  /** 全称（语言名 / 平台名 / 分类名 / 首个标签）。纯图标时它仍要留着做 title 与读屏名 */
   text: string;
   /** 图标后要画的短文字（只有版本号，如 '23'）；空串则不画 */
   label: string;
-  kind: 'language' | 'platform' | 'tag';
+  kind: 'language' | 'platform' | 'category' | 'tag';
+  /**
+   * 这条角标是**借用首个标签**得来的（只有博客卡会这样）。
+   * 卡片渲染时要把那条标签从标签行里去掉 —— 角标的通用标签图标画的就是它，
+   * 否则「C++ 图标 + C++ 标签」在同一张卡上出现两次。
+   */
+  fromTag?: boolean;
 }
 
 /**
- * 算出卡片右上角该显示哪一条属性。
+ * 算出卡片右上角该显示哪一条属性。**一张卡只有一个角标。**
  *
- * 优先级：语言 → 平台 → **首个标签里能认出的语言 / 平台** → 通用标签图标。
+ * 优先级：分类（资源卡）→ 语言 → 平台 → **首个标签里能认出的语言 / 平台** → 通用标签图标。
  * - **项目卡**：图标 + 只画版本号。`C++23` 读作「C++ 的标志 + 23」，
  *   品牌已在图标里，再把 `C++` 写成字是重复。没有版本号的语言（Python / Rust）
- *   就只剩图标 —— 这也是它们本来就该有的样子。
- * - **资源卡 / 博客卡**：只出图标，不画任何文字；全称进 title。
+ *   就只剩图标 —— 这也是它们本来就该有的样子。角标来自 `language` 字段，
+ *   不占用任何标签，所以标签照样从第一条开始画。
+ * - **资源卡**：只出**分类**图标（文档 / 工具 / 代码 / 网站）。早先这里同时画
+ *   「语言 / 平台」与「分类」两枚，右上角是两个方块；语言信息在详情页有，
+ *   卡片上留一枚说明「这是什么类型」就够。
+ * - **博客卡**：没有独立字段，只能借首个标签；借了就打 `fromTag`，
+ *   渲染时把那条标签摘掉，避免角标与标签重复。
  *
  * 第三档是 2026-11-20 补的：博客没有 `language` / `platform` 字段，它的技术栈
  * 只写在标签里（`tags: [C++, 代码规范]`）。早先这里直接跳到第四档，于是
  * 「C++ API 设计」这张卡右上角画的是通用的标签轮廓，而它明明有 C++ 的品牌标识。
- * 现在先把首个标签过一遍语言 / 平台归一化，认得出来就用品牌图标。
  */
 export function cardAttribute(opts: {
   language?: string;
   platform?: string;
   tags?: string[];
+  /** 资源卡分类（`doc` / `tool` / `code` / `website`）与它的中文名 */
+  category?: string;
+  categoryName?: string;
   withLabel: boolean;
 }): CardAttr | null {
+  if (opts.category) {
+    return {
+      brand: null,
+      fallbackIcon: CATEGORY_ICONS[opts.category] ?? 'package',
+      text: opts.categoryName ?? opts.category,
+      label: '',
+      kind: 'category',
+    };
+  }
   const lang = languageBrand(opts.language);
   if (lang) {
     return {
@@ -323,6 +345,7 @@ export function cardAttribute(opts: {
         text: first,
         label: opts.withLabel ? tagLang.version : '',
         kind: 'language',
+        fromTag: true,
       };
     }
     const tagPlat = platformBrand(first);
@@ -333,6 +356,7 @@ export function cardAttribute(opts: {
         text: first,
         label: opts.withLabel ? first : '',
         kind: 'platform',
+        fromTag: true,
       };
     }
     return {
@@ -341,6 +365,7 @@ export function cardAttribute(opts: {
       text: first,
       label: opts.withLabel ? first : '',
       kind: 'tag',
+      fromTag: true,
     };
   }
   return null;

@@ -9,15 +9,8 @@ import {
   getGitLastModified,
   type NameCount,
 } from '../src/lib/build-utils';
-import {
-  cardAttrBadge,
-  cardAttribute,
-  categoryIcon,
-  icon,
-  pinBadge,
-  replaceIcons,
-} from '../src/lib/icons';
-import { chipCols } from '../src/lib/chip-width';
+import { renderCard } from '../src/lib/card';
+import { cardAttribute, categoryIcon, icon, pinBadge, replaceIcons } from '../src/lib/icons';
 import { marked } from 'marked';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -202,11 +195,10 @@ function renderFilters(categories: NameCount[]): string {
   const catBtns = categories
     .map(({ name, count }) => {
       const label = CATEGORY_NAMES[name] || name;
-      // 分类胶囊比纯文字多两样：前面的图标（约 1em）和右侧计数（约 1em）
-      const cols = chipCols(label, 2);
+      // 宽度不再量化：等宽字体字距一致，胶囊按内容自然宽度排
       return `<button type="button" class="list-chip" data-category="${escapeXml(
         name
-      )}" style="--chip-cols:${cols}"><span class="list-chip-label">${categoryIcon(name)}<span class="list-chip-text">${escapeXml(
+      )}"><span class="list-chip-label">${categoryIcon(name)}<span class="list-chip-text">${escapeXml(
         label
       )}</span></span><span class="list-chip-count">${count}</span></button>`;
     })
@@ -222,32 +214,7 @@ function renderResources(resources: ResourceData[]): string {
 
   return resources
     .map((r) => {
-      const catIcon = categoryIcon(r.category);
       const catName = CATEGORY_NAMES[r.category] || r.category;
-      const tags = r.tags
-        .map((t) => `<span style="--chip-cols:${chipCols(t)}">${escapeXml(t)}</span>`)
-        .join('');
-      let fileBtn: string;
-      if (r.url) {
-        fileBtn = `<button class="nook-download nook-btn-website" onclick="event.preventDefault();event.stopPropagation();window.open('${escapeXml(r.url)}','_blank','noopener')">访问网站 →</button>`;
-      } else if (r.file) {
-        fileBtn = `<button class="nook-download" onclick="event.preventDefault();event.stopPropagation();window.open('file/${encodeURIComponent(r.id)}/${encodeURIComponent(r.file)}','_self')">下载 ${escapeXml(r.file.split('.').pop() || '')}</button>`;
-      } else {
-        fileBtn = `<span class="nook-download" style="opacity:0.5;cursor:not-allowed">文件缺失</span>`;
-      }
-      const metaParts = [];
-      if (r.size) metaParts.push(escapeXml(r.size));
-      if (r.date) metaParts.push(escapeXml(r.date));
-      const metaStr = metaParts.join(' · ');
-      const pinMark = r.pin ? pinBadge() : '';
-      /* 资源卡右上角：平台 / 语言只出图标（文字不要），都没有才回退首个标签。
-         分类胶囊在最右，两者并排 —— 一个说「什么类型」，一个说「跑在哪」。 */
-      const attr = cardAttribute({
-        language: r.language,
-        platform: r.platform,
-        tags: r.tags,
-        withLabel: false,
-      });
       // 客户端搜索的匹配源：标题 + 摘要 + 分类 + 语言 / 平台 + 标签
       const searchKey = [
         r.title,
@@ -261,29 +228,29 @@ function renderResources(resources: ResourceData[]): string {
         .join(' ')
         .toLowerCase();
 
-      return `<a href="${encodeURIComponent(r.id)}.html" class="nook-card fade-in-item${r.pin ? ' nook-card-pin' : ''}" data-card data-category="${escapeXml(r.category)}" data-date="${escapeXml(r.date)}" data-updated="${escapeXml(r.updated)}" data-search="${escapeXml(searchKey)}">
-            <div class="nook-card-header">
-                <div class="nook-card-title">${pinMark}${escapeXml(r.title)}</div>
-                ${attr ? cardAttrBadge(attr) : ''}
-                <span class="card-attr card-attr--category" title="${escapeXml(catName)}" aria-label="${escapeXml(catName)}">${catIcon}</span>
-            </div>
-            <div class="nook-card-desc">${escapeXml(r.description)}</div>
-            <div class="nook-card-footer">
-                <div class="nook-card-tags">${tags}<span class="tag-more" hidden></span></div>
-                <div class="nook-card-meta">
-                    <span class="nook-card-info">${metaStr}</span>
-                    ${fileBtn}
-                </div>
-            </div>
-            <span class="card-popover" aria-hidden="true">
-                <span class="card-popover-body">
-                    <span class="card-popover-title">${escapeXml(r.title)}</span>
-                    <span class="card-popover-desc">${escapeXml(r.description)}</span>
-                    <span class="card-popover-tags">${tags}</span>
-                    <span class="card-popover-meta">${escapeXml(catName)}${metaStr ? ` · ${metaStr}` : ''}</span>
-                </span>
-            </span>
-        </a>`;
+      return renderCard({
+        kind: 'nook',
+        surface: 'list',
+        href: `${encodeURIComponent(r.id)}.html`,
+        title: r.title,
+        desc: r.description,
+        tags: r.tags,
+        /* 右上角只画分类图标 —— 语言 / 平台早先并排在这里，右上角是两个方块；
+           分类不是标签，所以标签一条不少。 */
+        attr: cardAttribute({ category: r.category, categoryName: catName, withLabel: false }),
+        pinned: r.pin,
+        /* 体积块只对「真的能下」的资源有意义：数据里链接型资源的 size 写的是
+           「外部链接」，分类却可能是 tool（比如「连点器」官网），
+           所以判据是「有没有 url / size 是不是占位文案」，而不是只看 category。 */
+        size: r.url || r.size === '外部链接' ? '' : r.size,
+        updated: r.updated || r.date,
+        data: {
+          'data-category': r.category,
+          'data-date': r.date,
+          'data-updated': r.updated,
+          'data-search': searchKey,
+        },
+      });
     })
     .join('');
 }
@@ -291,9 +258,7 @@ function renderResources(resources: ResourceData[]): string {
 function renderDetailPage(r: ResourceData): string {
   const catIcon = categoryIcon(r.category);
   const catName = CATEGORY_NAMES[r.category] || r.category;
-  const tags = r.tags
-    .map((t) => `<span style="--chip-cols:${chipCols(t)}">${escapeXml(t)}</span>`)
-    .join('');
+  const tags = r.tags.map((t) => `<span class="card-tag">${escapeXml(t)}</span>`).join('');
   const metaParts = [];
   if (r.size) metaParts.push(escapeXml(r.size));
   if (r.date) metaParts.push(escapeXml(r.date));

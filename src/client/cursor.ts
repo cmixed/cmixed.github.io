@@ -291,9 +291,7 @@
      只有约 10 万 px²，仍在 60fps 内。所以按面积设上限，只给小卡开追光 ——
      大卡保留 hover 的描边 / 玻璃反馈，不再每帧重画渐变。 */
   const GLARE_MAX_AREA = 160_000;
-  const GLARE_SEL =
-    '.about-card,.project-card,.blog-preview-card,.nook-preview-card,' +
-    '.contact-container,.blog-page-card,.nook-card,.blog-nav-post,.e404';
+  const GLARE_SEL = '.about-card,.card,.contact-container,.blog-nav-post,.e404';
   let lastCard: Element | null = null;
   let lastCandidate: Element | null = null;
   let px = 0;

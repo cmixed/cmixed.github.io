@@ -20,23 +20,33 @@
  */
 (() => {
   const CARD = '[data-card]';
-  const BODY =
-    '.blog-page-card-desc, .nook-card-desc, .blog-preview-card-desc, .nook-preview-card-desc, .project-desc';
-  const TITLE =
-    '.blog-page-card-title, .nook-card-title, .blog-preview-card-title, .nook-preview-card-title, .project-title';
-  const TAGS =
-    '.blog-page-card-tags, .nook-card-tags, .blog-preview-card-tags, .nook-preview-card-tags, .project-tech';
+  /* 2026-11-30：五类卡片收成一套结构（见 src/lib/card.ts），这里从「五种选择器各写一遍」
+     变成一条。CSS 侧同理，卡片只看 data-kind / data-surface。 */
+  const BODY = '.card-desc';
+  const TITLE = '.card-title';
+  const TAGS = '.card-tags';
+
+  /* 标签行里只有「内容标签」会被收起：`+N`、数据块（阅读 / 体积）、时间块
+     是这张卡的固定尾巴，一张卡少了它们就读不懂了，所以它们不参与压缩，
+     反而要先把宽度留出来。 */
+  const isTag = (el: Element): boolean =>
+    el.classList.contains('card-tag') &&
+    !el.classList.contains('card-tag--more') &&
+    !el.classList.contains('card-tag--data') &&
+    !el.classList.contains('card-tag--time');
 
   /* 标签只占一行：能放几个放几个，剩下的隐藏，行尾补「+N」。
      容器是 nowrap，换行检测（offsetTop）在这里没意义，所以逐项累加宽度。
      卡片高度因此与标签数量无关；被收起来的个数记在 data-more 上，供 measure 判断「有省略」。 */
   function clampTags(): void {
     document.querySelectorAll<HTMLElement>(TAGS).forEach((box) => {
-      const more = box.querySelector<HTMLElement>('.tag-more');
+      const more = box.querySelector<HTMLElement>('.card-tag--more');
       if (!more) return;
-      const tags = Array.from(box.children).filter(
-        (el): el is HTMLElement => el instanceof HTMLElement && el !== more
+      const children = Array.from(box.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement
       );
+      const tags = children.filter((el) => isTag(el));
+      const tail = children.filter((el) => el !== more && !isTag(el));
       delete box.dataset.more;
       if (tags.length === 0) return;
 
@@ -44,28 +54,60 @@
         tag.hidden = false;
       });
       more.hidden = true;
+      /* 上一次测量可能为了让标签有位置而把数据块收起来，重排前先恢复 */
+      const dataChip = box.querySelector<HTMLElement>('.card-tag--data');
+      if (dataChip) dataChip.hidden = false;
 
-      const limit = box.clientWidth;
       const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
-      let used = 0;
-      let fit = 0;
-      for (const tag of tags) {
-        const next = used + (fit ? gap : 0) + tag.getBoundingClientRect().width;
-        if (next > limit) break;
-        used = next;
-        fit += 1;
+      /* 固定尾巴（数据块 / 时间块）始终可见，先把它们连同间距从可用宽度里扣掉。
+         `+N` 也算在「必须留出来」的那一侧：它一旦出现就要占位，
+         否则量出来的 `limit` 是「没有 +N 时」的宽度，最后会被挤出去 ——
+         250px 的资源卡上正是因此连一颗标签都放不下。 */
+      const fitTags = (): { fit: number; used: number; tailWidth: number } => {
+        const tailWidth = tail.reduce(
+          (width, el) =>
+            width + (el.hidden ? 0 : (width ? gap : 0) + el.getBoundingClientRect().width),
+          0
+        );
+        more.hidden = false;
+        more.textContent = `+${tags.length}`;
+        const moreWidth = more.getBoundingClientRect().width;
+        more.hidden = true;
+        const limit = box.clientWidth - (tailWidth + (tailWidth ? gap : 0) + moreWidth + gap);
+        let used = 0;
+        let fit = 0;
+        for (const tag of tags) {
+          const next = used + (fit ? gap : 0) + tag.getBoundingClientRect().width;
+          if (next > limit) break;
+          used = next;
+          fit += 1;
+        }
+        return { fit, used, tailWidth };
+      };
+
+      let { fit, used, tailWidth } = fitTags();
+      /* 一颗标签都放不下时，先让数据块（体积 / 阅读时长）退场，再量一次：
+         标签是内容、数据块是度量，挤到只剩度量而内容为零，卡片就读不懂了。
+         时间块不退 —— 它是这张卡的时间戳，也是全列唯一会对齐的一格。 */
+      if (fit === 0 && dataChip) {
+        dataChip.hidden = true;
+        ({ fit, used, tailWidth } = fitTags());
       }
       if (fit >= tags.length) return;
 
-      /* 要给「+N」腾位置：放不下就再退一个标签，直到总数 + 计数不超宽 */
+      /* 剩下的收进「+N」。计数文字变长（9 → 10 个）时宽度会略变，
+         所以还要再校一次，直到标签 + 计数 + 尾巴确实不超宽。 */
       more.hidden = false;
       more.textContent = `+${tags.length - fit}`;
-      let moreWidth = more.getBoundingClientRect().width;
-      while (fit > 0 && used + gap + moreWidth > limit) {
+      let countWidth = more.getBoundingClientRect().width;
+      while (
+        fit > 0 &&
+        used + gap + countWidth > box.clientWidth - tailWidth - (tailWidth ? gap : 0)
+      ) {
         fit -= 1;
         used -= tags[fit].getBoundingClientRect().width + (fit ? gap : 0);
         more.textContent = `+${tags.length - fit}`;
-        moreWidth = more.getBoundingClientRect().width;
+        countWidth = more.getBoundingClientRect().width;
       }
       tags.forEach((tag, index) => {
         tag.hidden = index >= fit;

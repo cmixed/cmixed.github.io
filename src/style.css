@@ -166,7 +166,7 @@
        0.58 之后页面那条漂移的光能透上来，边框与受光负责维持它是「一块面」。 */
     --toc-surface: rgba(28, 42, 48, 0.58);
     /* --- 卡片圆角：写成一个 token，是因为卡片的 ::before（顶部色带）要比它小 1px
-           才能和 1px 边框的内弧同心（见 .project-card::before 的说明）。 --- */
+           才能和卡片圆角同心（见 .card::before 的说明）。 --- */
     --card-radius: 12px;
     /* --- 小标签尺寸：只读标签 6px 圆角方片，可点胶囊 999px；共用内边距与字号 --- */
     --chip-radius: 6px;
@@ -1164,7 +1164,7 @@ html[data-has-cards] .pin-toggle {
     transform: scale(0.97);
 }
 
-/* 键盘聚焦：与 skill-chip / project-card / fab-btn 同一套轮廓。
+/* 键盘聚焦：与 skill-chip / .card / fab-btn 同一套轮廓。
    之前 .btn 是唯一没有 focus-visible 的可点控件。 */
 .btn:focus-visible {
     outline: 2px solid var(--primary);
@@ -1689,7 +1689,7 @@ section {
 }
 
 /* grid item 的 `min-width` 默认是 `auto` —— 意思是「不许缩到内容的 min-content
-   以下」。卡片里有一行 `white-space: nowrap` 的技术标签（`.project-tech`
+   以下」。卡片里有一行 `white-space: nowrap` 的技术标签（`.card-tags`
    是 `flex-wrap: nowrap`），这几个 tag 的 min-content 累加约 253px，
    加上卡片 padding/border 后整条轨道被撑到 292px。320px 视口下 section 内宽
    只有 258px，于是一条本该贴满容器的单列轨道反而溢出 34px，文档 scrollWidth
@@ -1701,107 +1701,136 @@ section {
     min-width: 0;
 }
 
-.project-card {
-    background: var(--mica-surface);
-    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不再画 1px */
-    border: 0;
-    border-radius: var(--card-radius);
-    padding: 1.5rem;
+/* ===== 卡片：一套结构，三种枚举 =====
+   站内只剩一种卡片：`.card` + `data-kind` + `data-surface`。
+   - `data-kind="home|blog|nook"`：主页项目 / 博客 / 资源小窝，差异化只看这一个属性；
+   - `data-surface="preview|list"`：同一类卡片的两种尺寸（首页预览 / 列表页）。
+   结构由 src/lib/card.ts 一处渲染：head（标题 + 右上角唯一角标）→ desc →
+   foot（标签行：标签、+N、数据块、时间戳）→ 浮窗。
+   早先五类卡片各自一套 `-head / -title / -tags / -meta`，改一次标签行要改五处，
+   还漏过一次（预览卡与列表卡的元信息文案不一致）；现在只有一份实现。 */
+.card {
+    --card-radius: 10px;
     position: relative;
-    transition: background-color var(--transition-speed), border-color 0.3s, transform 0.3s, box-shadow 0.3s, --glare 0.28s ease;
-    box-shadow: var(--mica-elev-1);
+    /* 纵向 flex：foot 的 margin-top: auto 把标签行压到卡片底部，
+       同一行的卡片因此底边对齐，与摘要长短无关。 */
     display: flex;
     flex-direction: column;
-    text-decoration: none;
+    min-width: 0;
+    padding: 1.25rem 1.5rem;
+    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不画 1px */
+    border: 0;
+    border-radius: var(--card-radius);
+    background-color: var(--mica-surface);
     color: inherit;
+    text-decoration: none;
     cursor: pointer;
-    /* 不再用 overflow: hidden 裁圆角：内容本来就在 padding box 里，没有要裁的东西，
-       而「圆角裁切 + 1px 边框」在非整数缩放下会在弧线上留下一条毛边（见 .site-modal 的说明）。
-       ::before 的顶部色带是 inset 阴影，自带圆角，不靠父级裁。 */
+    /* 圆角不靠父级裁切（内容本来就在 padding box 里），
+       而「圆角裁切 + 1px 边框」在非整数缩放下会在弧线上留下一条毛边。 */
     overflow: visible;
+    transition: background-color var(--transition-speed), border-color 0.3s, transform 0.3s,
+        box-shadow 0.3s, --glare 0.28s ease;
 }
 
-/* 圆角半径留成变量：::before 缩在 padding box 里（四边各进 1px 的边框），
-   它的弧半径必须跟着减 1px 才能和边框内弧同心 —— 直接 inherit 的话，
-   内弧比外弧「更平」，两个弧之间会露出一块卡片自己的白色顶边，
-   就是浅色下置顶卡顶部那两个白角。 */
-.project-card::before {
-    content: ''; position: absolute; inset: 0;
-    /* 边框已经归零（见文件末尾的卡片块）：伪元素的 inset:0 现在等于边框盒，
-       圆角不再需要 -1px 补偿，写 inherit 的内外弧才真正同心。 */
-    border-radius: inherit; pointer-events: none;
-    /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
-       4px accent 带 + 向下淡出的薄雾，沿 12px 圆角裁切，永远在边框内侧。 */
+.card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* 边框已经归零：伪元素的 inset:0 就是边框盒，圆角写 inherit 才内外同心 */
+    border-radius: inherit;
+    pointer-events: none;
+    /* 顶部高亮不是一条独立的线：整张卡铺一层内嵌光，4px accent 带 + 向下淡出的薄雾，
+       沿圆角裁切，永远在边框内侧。 */
     box-shadow: inset 0 4px 0 0 var(--card-top-band);
     background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-    opacity: var(--card-band-rest); transition: opacity 0.3s;
+    opacity: var(--card-band-rest);
+    transition: opacity 0.3s;
 }
-.project-card:hover::before,
-.project-card:focus-visible::before { opacity: 1; }
-.project-card-pin::before { opacity: 0.55; }
 
-.project-card:hover {
+.card:hover::before,
+.card:focus-visible::before {
+    opacity: 1;
+}
+
+/* 置顶卡：色带常亮到 0.55，不必等 hover 才看得见 */
+.card.is-pinned::before {
+    opacity: 0.55;
+}
+
+.card.is-pinned {
+    --card-rim: var(--primary-dim);
+}
+
+.card:hover {
     --card-rim: var(--primary);
     --card-elev: var(--mica-elev-2);
-    transform: translateY(-4px) scale(1.01);
-    /* 抬一层：卡片各自 isolation: isolate，浮窗的 z-index 出不了这张卡的层叠上下文，
-       不把卡本身抬起来的话，浮窗会被同一行后面的卡片盖住。 */
+    transform: translateY(-2px);
+    /* 卡片各自 isolation: isolate，浮窗的 z-index 出不了这张卡的层叠上下文；
+       不把卡本身抬起来，浮窗会被同一行后面的卡片盖住。 */
     z-index: 20;
 }
 
-/* 项目卡本身也是链接：键盘 Tab 到它、或从技能胶囊跳过来把焦点交给它时，
-   给一圈和 is-target 同色的焦点环，不让焦点落在屏幕上看不见。 */
-.project-card:focus-visible {
+/* 卡片本身也是链接：键盘 Tab 或从技能胶囊跳过来时，焦点环不能落在屏幕上看不见。 */
+.card:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;
     z-index: 20;
 }
 
+/* 主页项目卡：只有它同时有副标题与版本角标，字号与内边距大一档；
+   圆角也回到 12px —— 它是首页最大的一块内容，10px 在大卡上显得尖。 */
+.card[data-kind='home'] {
+    --card-radius: 12px;
+    padding: 1.5rem;
+}
+
+.card[data-kind='home']:hover {
+    transform: translateY(-4px) scale(1.01);
+}
+
 /* 从技能胶囊跳过来时的一次性回执：只描边 + 抬升，不做位移，
    免得和 hover 的 translateY 叠在一起抖一下。 */
-.project-card.is-target {
-    border-color: var(--primary);
+.card.is-target {
     box-shadow:
         0 0 0 2px var(--primary-glow),
         var(--mica-elev-2);
 }
 
-.project-header {
+/* 标题行：左「标题（+ 副标题）」右「唯一角标」。
+   min-width: 0 必须有 —— 否则这一格按最长一行撑开，nowrap 的标题永远不出省略号。 */
+.card-head {
     display: flex;
-    justify-content: space-between;
-    align-items: start;
+    align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
 }
 
-/* 标题 + 副标题（项目名的中文翻译条）占满左半边，状态胶囊钉在右端。
-   min-width: 0 必须有：不然这一格按最长一行撑开，nowrap 的标题永远不出现省略号。 */
-.project-header > div {
+.card-headtext {
     flex: 1 1 auto;
     min-width: 0;
 }
 
-/* 五类卡片的标题都只有一行，超长交给省略号（完整标题在浮窗里） */
-.project-title {
+/* 所有卡片的标题都只有一行，超长交给省略号（完整标题在浮窗里） */
+.card-title {
     font-weight: 700;
+    font-size: 1.05rem;
     color: var(--text);
-    font-size: 1.1rem;
-    margin-bottom: 0.25rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-/* .project-status 已删：项目卡的语言改由 .card-attr 承担（图标 + 版本文字），
-   这个类不再由任何模板输出。 */
-
-.project-desc {
-    color: var(--text-dim);
-    font-size: 0.85rem;
-    line-height: 1.6;
+.card[data-kind='home'] .card-title,
+.card[data-surface='list'] .card-title {
+    font-size: 1.1rem;
 }
 
-.project-subtitle {
+.card[data-kind='home'] .card-title {
+    margin-bottom: 0.25rem;
+}
+
+/* 项目名的中文翻译条：单行，超长省略 */
+.card-subtitle {
     font-size: 0.8rem;
     color: var(--text-dim);
     white-space: nowrap;
@@ -1809,17 +1838,85 @@ section {
     text-overflow: ellipsis;
 }
 
-/* 五类卡片的正文统一成「最多三行 + 至少三行」：只 clamp 不固定高度，短摘要会留洞；
-   只固定高度不 clamp，长摘要会把卡撑高。两条一起，同一行的卡片等高，
-   标签行与元信息行也落在同一水平线上。被截掉的部分由 .card-popover 补。
-   （两个列表页的 .blog-page-card-desc / .nook-card-desc 在各自页面的内联样式里，
-   规则完全相同，只是不能跨文件共用一份选择器。） */
-:is(.blog-preview-card-desc, .nook-preview-card-desc, .project-desc) {
+/* 摘要统一「最多三行 + 至少三行」：只 clamp 不固定高度，短摘要会留洞；
+   只固定高度不 clamp，长摘要会把卡撑高。两条一起，同一行的卡片才等高，
+   标签行也落在同一水平线上。被截掉的部分由 .card-popover 补。 */
+.card-desc {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    line-height: 1.6;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
     min-height: calc(3 * 1.6 * 0.85rem);
+}
+
+/* 列表页的摘要被真正读到，字号与行高各提一档 */
+.card[data-surface='list'] .card-desc {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    min-height: calc(3 * 1.7 * 1em);
+}
+
+.card-foot {
+    margin-top: auto;
+    padding-top: var(--card-foot-gap);
+}
+
+/* 标签行只占一行：放不下的由 card-popover.ts 收进「+N」 */
+.card-tags {
+    display: flex;
+    gap: var(--card-tags-gap);
+    flex-wrap: nowrap;
+    overflow: hidden;
+    min-width: 0;
+}
+
+/* 列表页两种尺寸：卡片放大时字号跟着走，标签行不放大（标签是标注，不是正文） */
+@media (max-width: 480px) {
+    .card[data-surface='list'] .card-title {
+        font-size: 1rem;
+    }
+    .card[data-surface='list'] .card-desc {
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .card[data-surface='list'] .card-title {
+        font-size: 0.95rem;
+    }
+}
+
+@media (min-width: 1920px) {
+    .card[data-surface='list'] {
+        padding: 2rem;
+    }
+    .card[data-surface='list'] .card-title {
+        font-size: 1.2rem;
+    }
+}
+
+@media (min-width: 2560px) {
+    .card[data-surface='list'] {
+        padding: 2.5rem;
+    }
+    .card[data-surface='list'] .card-title {
+        font-size: 1.3rem;
+    }
+    .card[data-surface='list'] .card-desc {
+        font-size: 0.95rem;
+    }
+}
+
+/* 打印：卡片换回一条细线，颗粒与抬升阴影都不上纸 */
+@media print {
+    .card {
+        break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
 }
 
 .fade-in-item {
@@ -1833,22 +1930,6 @@ section {
     transform: translateY(0);
 }
 
-.project-tech {
-    display: flex;
-    gap: var(--card-tags-gap);
-    /* 与列表卡片同一套：只占一行，放不下的由 list.js 隐藏并补「+N」 */
-    flex-wrap: nowrap;
-    overflow: hidden;
-    min-width: 0;
-    /* 卡片是等高网格：描述长短不一，标签若跟着文字走就会各卡在各的高度上。
-       margin-top: auto 把它们压到卡片底部，一排卡片的标签块下缘就能对齐。
-       padding-top 与其余四类卡片的 footer 同源：内容刚好填满时也留出同一道间距。 */
-    margin-top: auto;
-    padding-top: var(--card-foot-gap);
-}
-
-/* .tech-tag 的材质与尺寸统一在文件末尾的「小标签」规则里（只读 = 6px 圆角方片） */
-
 /* ===== BLOG PREVIEW ===== */
 .blog-preview-grid {
     display: grid;
@@ -1856,195 +1937,22 @@ section {
     gap: 1rem;
 }
 
-.blog-preview-card {
-    --card-radius: 10px;
-    min-width: 0;
-    background: var(--mica-surface);
-    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不再画 1px */
-    border: 0;
-    border-radius: var(--card-radius);
-    padding: 1.25rem 1.5rem;
-    transition: background-color var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    /* 见 .project-card：圆角不再靠父级裁切；浮窗也要能溢出卡片下缘。 */
-    overflow: visible;
-}
-
-.blog-preview-card::before {
-    content: ''; position: absolute; inset: 0;
-    /* 边框已经归零（见文件末尾的卡片块）：伪元素的 inset:0 现在等于边框盒，
-       圆角不再需要 -1px 补偿，写 inherit 的内外弧才真正同心。 */
-    border-radius: inherit; pointer-events: none;
-    /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
-       4px accent 带 + 向下淡出的薄雾，沿圆角裁切，永远在边框内侧。 */
-    box-shadow: inset 0 4px 0 0 var(--card-top-band);
-    background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-    opacity: var(--card-band-rest); transition: opacity 0.3s;
-}
-.blog-preview-card:hover::before,
-.blog-preview-card:focus-visible::before { opacity: 1; }
-.blog-preview-card-pin::before { opacity: 0.55; }
-
-.blog-preview-card:hover {
-    --card-rim: var(--primary);
-    --card-elev: var(--mica-elev-2);
-    transform: translateY(-2px);
-}
-
-/* 悬停抬升时把卡片提到同排之上：卡片各自 isolation: isolate 成独立层叠上下文，
-   否则浮窗（z-index 30）会被后面那张卡整块盖住。 */
-.blog-preview-card:hover,
-.blog-preview-card:focus-visible { z-index: 20; }
-
-.blog-preview-card-pin { --card-rim: var(--primary-dim); }
-
-/* 标题 + 右上角置顶徽标：一行两块，标题吃掉剩余宽度并在末尾省略 */
-.blog-preview-card-head {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.3rem;
-}
-
-.blog-preview-card-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-weight: 700;
-    font-size: 1.05rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.blog-preview-card-footer {
-    margin-top: auto;
-    padding-top: var(--card-foot-gap);
-}
-
-.blog-preview-card-meta {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-.blog-preview-card-desc {
-    font-size: 0.85rem;
-    color: var(--text-dim);
-    line-height: 1.6;
-}
-
-.blog-preview-card-tags {
-    display: flex;
-    gap: var(--card-tags-gap);
-    flex-wrap: nowrap;
-    overflow: hidden;
-    min-width: 0;
-    margin-bottom: var(--card-tags-gap-y);
-}
-
-/* ===== NOOK PREVIEW ===== */
 /* 同 .projects-grid：下界写成 min(100%, 280px)，容器再窄也不会撑出容器。
    这里 ≤768px 本来就有 1fr 兜底，但那是断点式的 —— 断点之间（769～900px 的
-   窄桌面窗口、或者系统缩放）+ 侧栏展开时仍可能撞上，写成 min() 是彻底的办法。 */
+   窄桌面窗口、或者系统缩放）+ 侧栏展开时仍可能撞上，写成 min() 是彻底的办法。
+   卡片块统一到 .card 之后，这个网格是这类卡片唯一还需要单独写的地方。 */
 .nook-preview-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 1rem;
 }
 
-.nook-preview-card {
-    --card-radius: 10px;
-    min-width: 0;
-    background: var(--mica-surface);
-    /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不再画 1px */
-    border: 0;
-    border-radius: var(--card-radius);
-    padding: 1.25rem 1.5rem;
-    transition: background-color var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    overflow: visible;
-}
-
-.nook-preview-card::before {
-    content: ''; position: absolute; inset: 0;
-    /* 边框已经归零（见文件末尾的卡片块）：伪元素的 inset:0 现在等于边框盒，
-       圆角不再需要 -1px 补偿，写 inherit 的内外弧才真正同心。 */
-    border-radius: inherit; pointer-events: none;
-    /* 顶部高亮不再是一条独立的硬线：改成覆盖整张卡的内嵌光，
-       4px accent 带 + 向下淡出的薄雾，沿圆角裁切，永远在边框内侧。 */
-    box-shadow: inset 0 4px 0 0 var(--card-top-band);
-    background-image: linear-gradient(180deg, var(--card-top-glow), transparent 96px);
-    opacity: var(--card-band-rest); transition: opacity 0.3s;
-}
-.nook-preview-card:hover::before,
-.nook-preview-card:focus-visible::before { opacity: 1; }
-.nook-preview-card-pin::before { opacity: 0.55; }
-
-.nook-preview-card:hover {
-    --card-rim: var(--primary);
-    --card-elev: var(--mica-elev-2);
-    transform: translateY(-2px);
-    z-index: 20;
-}
-
-.nook-preview-card-pin { --card-rim: var(--primary-dim); }
-
-/* 标题 → 置顶徽标 → 分类：右上角是一簇，不是一枚孤零零的角标 */
-.nook-preview-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: 0.3rem;
-}
-
-.nook-preview-card-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-weight: 700;
-    font-size: 1.05rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* 详情页的分类仍是带文字的小标签（那里空间够、且只有它一个），
-   列表卡 / 预览卡的分类已改用 .card-attr--category。 */
+/* 详情页的分类仍是带文字的小标签（那里空间够、且只有它一个）；
+   列表卡 / 预览卡的分类已改用右上角角标。 */
 .nook-detail-category svg {
     width: 1em;
     height: 1em;
     flex: 0 0 auto;
-}
-
-.nook-preview-card-footer {
-    margin-top: auto;
-    padding-top: var(--card-foot-gap);
-}
-
-.nook-preview-card-meta {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-.nook-preview-card-desc {
-    font-size: 0.85rem;
-    color: var(--text-dim);
-    line-height: 1.6;
-}
-
-.nook-preview-card-tags {
-    display: flex;
-    gap: var(--card-tags-gap);
-    flex-wrap: nowrap;
-    overflow: hidden;
-    min-width: 0;
-    margin-bottom: var(--card-tags-gap-y);
 }
 
 @media (max-width: 768px) {
@@ -3079,7 +2987,7 @@ html.modal-open .page-scrollbar-thumb {
         min-height: 44px;
     }
 
-    .project-card:hover {
+    .card:hover {
         transform: none;
     }
 
@@ -3391,9 +3299,9 @@ html.modal-open .page-scrollbar-thumb {
     .about-grid { gap: 1.5rem; }
     .about-text { font-size: 0.9rem; }
 
-    .project-card { padding: 1.25rem; }
-    .project-title { font-size: 1rem; }
-    .project-desc { font-size: 0.8rem; }
+    .card[data-kind='home'] { padding: 1.25rem; }
+    .card[data-kind='home'] .card-title { font-size: 1rem; }
+    .card[data-kind='home'] .card-desc { font-size: 0.8rem; }
 
     .contact-container { padding: 2.25rem 1.25rem; }
     /* 窄屏两栏并成一列：渠道行跟在简介下面，宽度才够放完整的邮箱 */
@@ -3525,7 +3433,7 @@ html.modal-open .page-scrollbar-thumb {
         gap: 2rem;
     }
 
-    .project-card {
+    .card[data-kind='home'] {
         padding: 2rem;
     }
 
@@ -3580,7 +3488,7 @@ html.modal-open .page-scrollbar-thumb {
         gap: 2.5rem;
     }
 
-    .project-card {
+    .card[data-kind='home'] {
         padding: 2.5rem;
     }
 
@@ -4988,15 +4896,11 @@ html[data-pin-hidden] .pin-mark {
     opacity: 0.85;
 }
 
-.tech-tag,
-.blog-preview-card-tags span,
-.nook-preview-card-tags span,
-.blog-page-card-tags span,
-.nook-card-tags span,
+.card-tag,
 .card-popover-tags span,
-.nook-detail-tags span,
 .nook-detail-category,
-.blog-article-tags .tag {
+.blog-article-tags .tag,
+.tag {
     /* 只读标签不描边：改由「体 + 顶部受光」给出边界（与筛选胶囊同一套，见 --chip-plate）。
        12 颗标签各带一条 1px 描边时，浅色下那圈是整条 --primary、深色下是 28% 白，
        一屏 8 张卡片叠起来就是一层网格线 —— 标签是标注，不该跟标题抢硬度。
@@ -5009,17 +4913,46 @@ html[data-pin-hidden] .pin-mark {
     /* 少了 1px 描边，整高就从 26px 掉到 24px —— --chip-pad-y 当初是按 26px 对齐
        标题与元信息的行高调的，这里补回 1px 内边距把节奏还原，而不是把标签顺手做小。 */
     padding: calc(var(--chip-pad-y) + 1px) var(--chip-pad-x);
+    /* 全站标签统一等宽：卡片、浮窗、文章页、资源详情页都是同一支字。
+       C++ / 2611 / 1.4 KB 这些「技术名 + 数字」在等宽下字距一致，
+       横向扫一列卡片时能对齐，比例字体做不到。 */
+    font-family: var(--font-mono);
     font-size: var(--chip-font);
+    font-weight: 500;
     line-height: 1.45;
-    /* `--chip-cols` 由构建期算好（src/lib/chip-width.ts）：内容宽 + 内边距 + 一位数字，
-       按「2 个中文字 = 2em」向上取整，作为最小宽度。
-       用 min-width 而不是 width：超长标签（clang-format 这种 12 字符）压 width 会被省略号截断，
-       而短标签（C++ / Git / AI）已经能靠它对齐到同一档。 */
+    /* 2026-11-30：撤掉 `--chip-cols` 的最小步长。那套量化是给比例字体补「对齐感」的，
+       换成等宽之后每个字宽一致，宽度自然成档，不再需要把「AI」撑到两格、
+       把「clang-format」截到整档。标签宽度 = 内容宽 + 左右内边距。 */
     display: inline-flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    min-width: calc(var(--chip-cols, 1) * 1em);
+    white-space: nowrap;
+}
+
+/* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
+   它是这张卡的度量，不是它的标签，所以用抬升面而不是芯。
+   尾部三块（数据 / 计数 / 时间）都收一档字号与内边距：它们要和标签挤在同一行，
+   250px 的资源卡上每省 4px 就能多露出一颗标签。 */
+.card-tag--data {
+    padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.12rem);
+    background: var(--mica-raised);
+    color: var(--text-dim);
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    font-size: 0.75rem;
+}
+
+/* 时间块：标签行的最后一位，**唯一用实心 accent 的标签**。
+   卡片上只有它会跨卡片纵向对齐（同月的卡都是 2611），实心块比灰字更容易扫；
+   实心也把它和「内容标签」彻底分开：左边是可读的标签，右边是这页的时间戳。 */
+.card-tag--time {
+    padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.1rem);
+    background: var(--accent-fill);
+    color: var(--accent-ink);
+    box-shadow: inset 0 1px 0 var(--accent-sheen);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
 }
 
 /* 定长标签不参与量化：语言角标是 2–4 个字母，套 2em 阶梯会把内容挤出去。
@@ -5054,9 +4987,7 @@ html[data-pin-hidden] .pin-mark {
     cursor: pointer;
     text-decoration: none;
     transition: background 0.2s, border-color 0.2s, color 0.2s, transform 200ms var(--spring-press);
-    /* 与只读标签同一套量化（见下方「内容标签」选择器组）：保底对齐，内容宽可撑开 */
     box-sizing: border-box;
-    min-width: calc(var(--chip-cols, 1) * 1em);
 }
 
 .list-chip:hover {
@@ -5428,29 +5359,21 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
     }
 }
 
-/* 标签行尾的「+N」：不是标签，是「还有几个没显示」的计数。
-   与胶囊同字号，但不带底色与描边，避免被当成可点的筛选值。 */
-/* [hidden] 的 UA 规则是 display:none，但上面这些 span 都写了 display:inline-flex，
+/* [hidden] 的 UA 规则是 display:none，但标签块写了 display:inline-flex，
    作者样式优先级更高会把它盖掉 —— 这里显式补回来。 */
-.blog-page-card-tags span[hidden],
-.nook-card-tags span[hidden],
-.blog-preview-card-tags span[hidden],
-.nook-preview-card-tags span[hidden],
-.project-tech span[hidden],
-.tag-more[hidden],
+.card-tags span[hidden],
 .list-chip-more[hidden] {
     display: none;
 }
 
-.tag-more {
+/* 标签行尾的「+N」：不是标签，是「还有几个被收起」的计数。
+   同一副骨架（体 + 顶受光 + 等宽），但退一档颜色，避免被当成可点的筛选值。 */
+.card-tag--more {
     flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--chip-pad-y) var(--chip-pad-x);
-    font-size: var(--chip-font);
+    /* 与数据 / 时间块同一档缩小：尾部三块都要给标签让位 */
+    padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.14rem);
+    font-size: 0.75rem;
     color: var(--text-muted);
-    white-space: nowrap;
 }
 
 /* ===== 卡片浮窗（全站五类卡片共用一份）=====
@@ -5886,12 +5809,8 @@ body.reading .md-body hr {
 
 /* 卡片 / 面板：颗粒置于内容之下（不遮挡文字、不拦截点击） */
 .about-card,
-.project-card,
-.blog-preview-card,
-.nook-preview-card,
+.card,
 .contact-container,
-.blog-page-card,
-.nook-card,
 .blog-nav-post,
 .e404 {
     position: relative;
@@ -5899,12 +5818,8 @@ body.reading .md-body hr {
 }
 
 .about-card::after,
-.project-card::after,
-.blog-preview-card::after,
-.nook-preview-card::after,
+.card::after,
 .contact-container::after,
-.blog-page-card::after,
-.nook-card::after,
 .blog-nav-post::after,
 .site-modal::after,
 .e404::after {
@@ -5931,12 +5846,8 @@ body.reading .md-body hr {
    渐变按 px 收边而不是百分比：卡片从 100px 到 900px 都有，
    用百分比的话高卡片的渐变会拉成一整片洗色，不再像一块板。 */
 .about-card,
-.project-card,
-.blog-preview-card,
-.nook-preview-card,
+.card,
 .contact-container,
-.blog-page-card,
-.nook-card,
 .blog-nav-post,
 .site-modal,
 .e404 {
@@ -5982,11 +5893,7 @@ body.reading .md-body hr {
       所以色带不会被这条受光冲淡，fade 只是跟着变长。
    hover 不再改 border-color / box-shadow：rim 色与抬升档做成变量，hover 只改这两个变量。
    原先 hover 里那句 `box-shadow: var(--mica-elev-2)` 会把整圈 rim 冲掉，这次一并去掉。 */
-.project-card,
-.blog-page-card,
-.nook-card,
-.blog-preview-card,
-.nook-preview-card {
+.card {
     --card-rim: var(--card-rim-rest);
     --card-elev: var(--mica-elev-1);
     --mica-panel-top-fade: 56px;
@@ -6002,11 +5909,7 @@ body.reading .md-body hr {
    浅色下原本是 1px 纯白（实测 #fefefe）+ 16px 白柔光压在墨绿色带上，
    看起来就是「色带上沿漏一条白线」；换成同色后，上边线、亮边、柔光带、4px 色带
    连成一条连续的青线，置顶状态只靠粗细和颜色深浅表达。 */
-.project-card-pin,
-.blog-page-card-pin,
-.nook-card-pin,
-.blog-preview-card-pin,
-.nook-preview-card-pin {
+.card.is-pinned {
     --mica-panel-rim: var(--card-rim-pin);
     --mica-panel-edge: var(--card-edge-pin);
     --mica-panel-top: var(--card-top-pin);
@@ -6021,11 +5924,7 @@ body.reading .md-body hr {
    不透明度同步降到 --mica-surface-glass，否则 0.80 的膜把模糊挡住九成、等于白做。 */
 @media (hover: hover) and (pointer: fine) {
     @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .project-card:hover,
-        .blog-preview-card:hover,
-        .nook-preview-card:hover,
-        .blog-page-card:hover,
-        .nook-card:hover,
+        .card:hover,
         .blog-nav-post:hover,
         .e404:hover {
             background-color: var(--mica-surface-glass);
@@ -6117,12 +6016,8 @@ html.modal-open .fx-layer { visibility: hidden; }
     nav::after,
     .fx-layer,
         .about-card::after,
-    .project-card::after,
-    .blog-preview-card::after,
-    .nook-preview-card::after,
+    .card::after,
     .contact-container::after,
-    .blog-page-card::after,
-    .nook-card::after,
     .blog-nav-post::after,
     .e404::after {
         display: none !important;

@@ -37,7 +37,11 @@ describe('阅读进度指示', () => {
   });
 
   it('打印时仍要藏掉浮层滚动条（它不该印在纸上）', () => {
-    const print = read('src/style.css').slice(read('src/style.css').indexOf('@media print'));
-    expect(print.slice(0, 400)).toContain('.page-scrollbar');
+    /* 打印块不止一个（卡片、筛选栏、颗粒层各有一块），所以扫全部块，
+       而不是假定「第一个 @media print 就是它」。 */
+    const css = read('src/style.css');
+    const blocks = [...css.matchAll(/@media print \{[\s\S]*?\n\}/g)].map((m) => m[0]);
+    expect(blocks.length).toBeGreaterThan(1);
+    expect(blocks.some((block) => block.includes('.page-scrollbar'))).toBe(true);
   });
 });

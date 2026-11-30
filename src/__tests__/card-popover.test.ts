@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
 /**
- * 五类卡片（项目 / 博客列表 / 资源列表 / 两个首页预览卡）的「同一套卡片规格」。
+ * 卡片的「同一套规格」：标题一行、正文三行、标签一行（多的收成 +N），
+ * 被省略的内容全部由同一份浮窗补全。
  *
- * 这一版把它们统一成：标题一行、正文最多三行、标签一行（多的收成 +N），
- * 被省略的内容全部由同一份浮窗补全。浮窗不是每类卡片各写一份，而是：
- *   - 卡片根上打 `data-card`，被省略时由 card-popover.ts 加 `.is-clamped`；
- *   - CSS 只认 `[data-card].is-clamped` 这一个组合，新增卡片类型不用改样式。
- * 这里钉住的就是这几条约定 —— 它们一旦被拆开，界面会静默退回「每类卡片一种样子」。
+ * 2026-11-30 之前这里有五类卡片、五套浮窗模板；现在只有 `src/lib/card.ts` 一处渲染，
+ * 所以断言也跟着收敛成一份：卡片根上打 `data-card`，省略状态由 card-popover.ts
+ * 算出来并加到卡片自己身上（`.is-clamped`），CSS 只认 `[data-card].is-clamped`。
+ * 新增一类卡片只需要给 `data-kind` 一个新值，不碰样式、不碰浮窗。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf-8');
@@ -22,89 +22,49 @@ function rule(css: string, selector: string): string {
 }
 
 const css = read('src/style.css');
-const blogList = read('blog/index.html');
-const nookList = read('nook/index.html');
-const blogBuild = read('blog/build.ts');
-const nookBuild = read('nook/build.ts');
-const main = read('src/main.ts');
+const card = read('src/lib/card.ts');
 const popoverScript = read('src/client/card-popover.ts');
 
-describe('五类卡片都声明自己是卡片（data-card）', () => {
-  it('列表页（构建期生成）与首页（运行时生成）都带 data-card', () => {
+describe('卡片只有一个渲染入口', () => {
+  it('三个入口都用 renderCard，浮窗内容是渲染器给的', () => {
     for (const [name, source] of [
-      ['blog/build.ts', blogBuild],
-      ['nook/build.ts', nookBuild],
-      ['main.ts 项目卡', main.slice(main.indexOf('renderProjects'), main.indexOf('renderSkills'))],
-      [
-        'main.ts 博客预览',
-        main.slice(main.indexOf('loadBlogPreview'), main.indexOf('loadNookPreview')),
-      ],
-      [
-        'main.ts 资源预览',
-        main.slice(main.indexOf('loadNookPreview'), main.indexOf('observerOptions')),
-      ],
+      ['blog/build.ts', read('blog/build.ts')],
+      ['nook/build.ts', read('nook/build.ts')],
+      ['src/main.ts', read('src/main.ts')],
     ] as Array<[string, string]>) {
-      expect(source, name).toContain('data-card');
+      expect(source, name).toContain('renderCard(');
+      // 浮窗模板只剩渲染器里那一份
+      expect(source, name).not.toContain('card-popover-title');
     }
+    expect(card).toContain('class="card" data-card');
+    expect(card).toContain('card-popover-title');
+    expect(card).toContain('card-popover-desc');
+    expect(card).toContain('card-popover-tags');
   });
 
-  it('每类卡片都有一份完整的浮窗内容（标题 / 摘要 / 标签）', () => {
-    const bodies = [
-      ['blog', blogBuild],
-      ['nook', nookBuild],
-      ['preview', main],
-      ['project', main],
-    ] as Array<[string, string]>;
-    for (const [name, source] of bodies) {
-      expect(source.split('card-popover-body').length - 1, name).toBeGreaterThan(0);
-      expect(source, name).toContain('card-popover-title');
-      expect(source, name).toContain('card-popover-desc');
-      expect(source, name).toContain('card-popover-tags');
-    }
+  it('浮窗里的标签是完整一份（卡片上被角标借走的不算）', () => {
+    expect(card).toContain('const allTags = model.tags.map');
+    expect(card).toContain('<span class="card-popover-tags">${allTags}</span>');
   });
 });
 
 describe('标题一行、正文三行', () => {
-  it('四类正文都 clamp 到三行（项目卡与两张预览卡在 style.css，两张列表卡在页面内联）', () => {
-    const shared = rule(
-      css,
-      ':is(.blog-preview-card-desc, .nook-preview-card-desc, .project-desc)'
-    );
-    expect(shared).toContain('-webkit-line-clamp: 3');
-    expect(shared).toContain('min-height');
-
-    for (const [source, selector] of [
-      [blogList, '.blog-page-card-desc'],
-      [nookList, '.nook-card-desc'],
-    ] as Array<[string, string]>) {
-      const body = rule(source, selector);
-      expect(body, selector).toContain('-webkit-line-clamp: 3');
-      expect(body, selector).toContain('min-height');
-    }
+  it('正文 clamp 到三行并给足最小高度', () => {
+    const desc = rule(css, '.card-desc');
+    expect(desc).toContain('-webkit-line-clamp: 3');
+    expect(desc).toContain('min-height');
   });
 
-  it('项目卡标题也是单行省略，且头部左格可以压缩', () => {
-    const title = rule(css, '.project-title');
-    expect(title).toContain('white-space: nowrap');
-    expect(title).toContain('text-overflow: ellipsis');
-    expect(rule(css, '.project-header > div')).toContain('min-width: 0');
+  it('列表页的正文比预览卡大一档，但仍 clamp 三行', () => {
+    const list = rule(css, ".card[data-surface='list'] .card-desc");
+    expect(list).toContain('min-height');
+    expect(list).toContain('font-size: 0.9rem');
   });
 });
 
 describe('标签一行、多的收成 +N', () => {
-  it('项目卡的标签行也在 clampTags 的名单里', () => {
-    const tagsLine = popoverScript
-      .slice(popoverScript.indexOf('const TAGS'), popoverScript.indexOf('function clampTags'))
-      .replace(/\s+/g, ' ');
-    for (const row of [
-      '.blog-page-card-tags',
-      '.nook-card-tags',
-      '.blog-preview-card-tags',
-      '.nook-preview-card-tags',
-      '.project-tech',
-    ]) {
-      expect(tagsLine, row).toContain(row);
-    }
+  it('标签行只认一套选择器', () => {
+    expect(popoverScript).toContain("const TAGS = '.card-tags'");
   });
 
   it('收起多少个记在标签行的 data-more 上（省略是卡片自己的属性）', () => {
@@ -120,7 +80,6 @@ describe('浮窗是全站同一份', () => {
   it('卡片根上有 data-card 才触发，不再逐类列举', () => {
     expect(css).toContain('[data-card].is-clamped:hover .card-popover');
     expect(css).toContain('[data-card].is-clamped:focus-visible .card-popover');
-    // 翻到上方也是同一套
     expect(css).toContain('[data-card].popover-up .card-popover');
   });
 
@@ -141,14 +100,17 @@ describe('浮窗是全站同一份', () => {
     const pop = rule(css, '.card-popover');
     expect(pop).toContain('background-color: var(--popover-surface)');
     expect(pop).not.toContain('backdrop-filter');
-    // 两个主题都给了值，且不是半透明
     expect(css).toMatch(/--popover-surface: #[0-9a-f]{6};/g);
     expect(css).not.toMatch(/--popover-surface: rgba\(/);
   });
 });
 
-describe('有卡片的区块不再虚拟化', () => {
-  it('content-visibility 的 paint 裁切会切掉浮窗，三个区块都关掉', () => {
+describe('卡片不能被裁切', () => {
+  it('卡片本体不用 overflow: hidden（会裁掉浮窗）', () => {
+    expect(rule(css, '.card')).toContain('overflow: visible');
+  });
+
+  it('有卡片的区块不再虚拟化', () => {
     const block = css.slice(css.indexOf('#projects,'));
     expect(block).toContain('#blog-preview');
     expect(block).toContain('#nook-preview');

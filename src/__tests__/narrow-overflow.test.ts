@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vite-plus/test';
  * 320px 下主页文档 `scrollWidth` 比视口多 3px，来源是 `.projects-grid`：
  * 网格在 ≤768px 命中 `grid-template-columns: 1fr`，而 `1fr` 等价于
  * `minmax(auto, 1fr)` —— 这个 `auto` 下界的意思是「不许缩到内容的 min-content
- * 以下」。卡片里有一行 `white-space: nowrap` 的技术标签（`.project-tech` 是
+ * 以下」。卡片里有一行 `white-space: nowrap` 的技术标签（`.card-tags` 是
  * `flex-wrap: nowrap`），几个 tag 的 min-content 累加约 253px，加上卡片
  * padding/border，整条轨道被撑到 292px，而容器只有 258px。
  *
@@ -38,7 +38,7 @@ describe('极窄屏横向溢出', () => {
   });
 
   it('不能用 overflow: hidden 兜卡片（会裁掉浮窗）', () => {
-    const block = css.slice(css.indexOf('.project-card {'));
+    const block = css.slice(css.indexOf('.card {'));
     const body = block.slice(0, block.indexOf('}'));
     // 匹配属性声明本身（带分号）—— 注释里那句「不再用 overflow: hidden 裁圆角」不算
     expect(body).not.toMatch(/overflow:\s*hidden\s*;/);

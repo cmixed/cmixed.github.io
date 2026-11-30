@@ -16,7 +16,7 @@
  *     toggleId: 'searchToggle',
  *     panelId: 'navSearch',
  *     cancelId: 'searchCancel',
- *     cardSelector: '.blog-page-card',
+ *     cardSelector: '.card[data-kind="blog"]',
  *     countUnit: '篇文章',
  *     extraFilter: (card) => true
  *   });
