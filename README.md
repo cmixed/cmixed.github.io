@@ -44,14 +44,14 @@
 
 全站共用 `src/style.css` 里的一套 token 与材质；页面级内联样式只负责布局，颜色与材质都从 token 取。下面这些决定大多带「为什么」，改动前值得先读一遍。
 
-### 2026-11-29 统一后的当前规则（速查）
+### 当前规则（速查，截至 2026-11-30）
 
-设计说明正文保留了很多「当时为什么这么改」的历史段落；2026-11-29 晚间把全站的光影语言、导航簇与浮坞统一之后，**当前生效的规则集中在这里**，正文里的旧结论以本表为准。
+设计说明正文保留了很多「当时为什么这么改」的历史段落；2026-11-29 晚间统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，**当前生效的规则集中在这里**，正文里的旧结论以本表为准。
 
 | 部位 | 当前规则 | 关键 token / 阈值 |
 | --- | --- | --- |
 | 小标签、胶囊、按钮 | 「体 + 顶部 1px 受光」，**不画整圈描边**；边界靠明度差与间隙给出 | `--chip-plate` / `--chip-veil` / `--skill-fill` 与各自的 `*-sheen` |
-| 浅色受光 | 不再用高浓度纯白：静止 ≤ 0.66、hover ≤ 0.80，且带青调（浅底本来就亮，0.78 / 0.9 在 30–49px 的控件上会读成白胶带） | `--chip-plate-sheen` 0.66 / `--btn-sheen` 0.68 / `--chip-veil-sheen` 0.52 / `--dock-key-sheen` 0.42 |
+| 浅色受光 | 不再用高浓度纯白：静止 ≤ 0.66、hover ≤ 0.80，且带青调（浅底本来就亮，0.78 / 0.9 在 30–49px 的控件上会读成白胶带） | `--chip-plate-sheen` 0.66 / `--btn-sheen` 0.66 / `--chip-veil-sheen` 0.52 / `--skill-sheen` 0.66 / `--dock-key-sheen` 0.42 |
 | 选中 / 高亮态 | 轻微上下渐变的实心底 + 弱顶受光 + 米白字，不再是平涂青加 32% 白光 | `--accent-fill` / `--accent-ink` / `--accent-sheen`（暗色底 `#11665f`） |
 | 列表筛选栏 | ≥1280 左侧 240px 托盘（8px 方角键）；≤1279 列表上方横排（999px 胶囊、36px 视觉高 / 44px 点击热区） | `--filters-visible: 12 / 8 / 6`，CSS 先按断点收尾防首帧闪 |
 | 导航中段本页信息 | 能放下就放：博客文章页 ≥760、资源详情页 ≥640；详情页正文 byline 在 ≥640 同步隐藏，任一宽度只出现一处 | `.blog-nav .nav-meta` / `.nook-detail-nav .nav-meta` / `.nook-detail-meta` |
@@ -64,6 +64,7 @@
 | 卡片结构 | 只剩一套 `.card`：`data-kind`（home / blog / nook）× `data-surface`（preview / list）决定特化，由 `src/lib/card.ts` 一处渲染 | `.card` / `.card-head` / `.card-desc` / `.card-tags` |
 | 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、是唯一实心 accent、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列）；**资源卡的时间块兼作下载 / 访问入口**；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
 | 右上角角标 | 一张卡只有一枚：项目 = 语言 / 平台（带版本），资源 = 分类，博客 = 借首标签；**借了就从标签行摘掉** | `.card-attr` / `cardAttribute().fromTag` |
+| 页脚 | 状态条而不是第二个内容区：一行字左右分置，上内边距 1.15rem、下内边距 = 坞高 + 间隙 + 1rem；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `footer` 的 padding 公式 |
 
 回归断言分散在 `nav-meta-rss.test.ts`、`fab-dock.test.ts`、`changelog-layout.test.ts`、`list-filters.test.ts` 等文件。**改任何一处视觉，除了在末尾追加演进记录，还要回头修订「设计说明」正文里描述当前状态的段落** —— 只追加日志会让正文停留在旧版本，后来者照旧结论改代码就会踩坑。
 
@@ -305,7 +306,7 @@ hero 按钮的宽度不再跟着打字机走：`.hero` 是 flex 行容器，`.he
 
 面板内胶囊按内容宽度换行填充，不再是一行一颗：`.list-chip-label` 与 `.list-chip-count` 同在一颗胶囊里，宽度由等宽字体的字距自然对齐，右缘因此是整齐的；标签按使用次数降序（同次数按名称）排序。桌面托盘里是 8px 方角「键」、30px 高、行 5px / 列 4px 间距（见下一节）；≤1279 横排是 999px 胶囊、视觉高 36px，透明 `::after { inset: -4px 0 }` 把点击区补回 44px。博客与小窝的栏顶都是同一行统计（`共 N 篇 · X 个标签` / `共 N 个 · X 个分类`），首项默认激活、点它等于清空筛选，两页的容器都叫 `.list-filters`。标签仍是 `<a href="?tag=…">`（真链接，JS 只是接管了点击，`?tag=` 仍可分享），分类是 `<button data-category>`；两者的外观、尺寸、激活态与 44px 触控高度完全同一份规则。导航右端那颗 `.fab-btn` 只在桌面开关长尾，`aria-expanded` / `aria-controls` 与当前是否有筛选（`data-filtered` 小圆点）都会同步；≤1279 标签区常显，`#filterToggle` 直接隐藏。胶囊本身补了按压与选中反馈：`:active` 缩到 0.95、选中时播一次 `chip-pop`（0.94 → 1，`--spring-press`），`animation` 只在 class 切换时重播，静止的面板没有任何常驻动画。
 
-卡片内部顺序也统一了：**标题 → 摘要 → 标签 → 元信息**（小窝是标签 → 大小 / 日期 + 动作按钮）。卡片是纵向 flex、标签那一块用 `margin-top: auto` 压到底，同一行的卡片底边因此对齐。博客卡片之前是标题 → 标签 → 元信息 → 摘要，标签夹在标题和正文之间、摘要沉到卡片最底下，两页并排看是两种卡片。
+卡片内部顺序也统一了：**标题 → 摘要 → 标签行 → 元信息**（小窝的标签行多一颗体积块，日期块兼作下载 / 访问入口）。卡片是纵向 flex、标签那一块用 `margin-top: auto` 压到底，同一行的卡片底边因此对齐。博客卡片之前是标题 → 标签 → 元信息 → 摘要，标签夹在标题和正文之间、摘要沉到卡片最底下，两页并排看是两种卡片。
 
 **标签那一行的上下空隙现在由三个 token 统一给**：`--card-foot-gap`（正文 → 标签，挂在 footer 的 `padding-top` 上）、`--card-tags-gap`（标签之间）、`--card-tags-gap-y`（标签 → 元信息），`.card` 一族（三种 kind × 两种 surface）只读不改写。之前是各写一份：列表页正文 `margin-bottom: 1rem` + 标签行 `margin-bottom: 1rem`，标签上下各空 16px；预览卡却是 `padding-top: 0.6rem` + 标签 `0.4rem` —— 同一个标签行在两种卡里不是一个尺寸，卡片读起来就散。现在统一成 **12 / 4.8 / 8px**：上方略松、下方略紧，元信息贴着标签收尾，不在卡片底边留一片空地。正文自己不再带 `margin-bottom`，否则和 footer 的 `padding-top` 叠成双倍（`src/__tests__/card-system.test.ts` 钉住这三条）。
 
@@ -319,7 +320,7 @@ hero 按钮的宽度不再跟着打字机走：`.hero` 是 flex 行容器，`.he
 
 边界交给托盘之后，格子自己就不需要边界：`border: 0` + `--chip-veil`（5% 的体）+ 顶部 1px 受光、30px 高、13px（回到 `--chip-font`；此前写的 0.875rem 会把每颗放大约 7%，右缘因此参差）。**2026-11-29 又从胶囊改成 8px 的方角「键」**：12 颗 999px 各自一圈弧线挤在 240px 里，无论怎么加间距都还是一叠按钮；方角之后相邻两颗的左右边能对齐成列（`C++ / 工具`、`代码规范 / 底层`、`读书笔记 / 工程化`），参差的右缘退到背景里，整栏读起来是一张表。间距同时从 2px 松到**行 5px / 列 4px** —— 2px 是「只剩 5% 体」那一轮为了连成一片才收的，体与受光都上来之后，2px 反而把 12 颗压成一整块。这里换的不是语义而是**密度**：主按钮、导航胶囊、窄屏那条横排仍是 999px（触屏没有 hover，需要胶囊的可点暗示），托盘已经用一层「面」把整栏收成容器，容器里的每一项就不必自带按钮形状。窄屏那 44px 的触屏热区要单独写回来：桌面 `height: 30px` 那条没有断点保护，曾把手机上压成 30px（鼠标的高度，手指点不准），现在 `@media (max-width: 1279px)` 里用 `height: auto; min-height: 44px` 恢复。hover 只换底色、不做位移 —— 12 颗一起上浮会读成一整块在抖。选中是一块 `--accent-fill` 实心渐变 + `--accent-ink` 米白字（暗色 `#11665f`，白字 6.8:1）：一栏同一时刻只有一颗，它是整栏唯一的锚点。原来的 1px 下划线换成 600 字重，因为实心底已经是足够强的回执，而下划线在「可点」的容器里读起来像链接（`.list-chip.active:not(.list-chip-all) .list-chip-text` 这个选择器保留，`list-filters.test.ts` 按字符串断言它存在）。
 
-计数从正文色里分出来：10.5px 等宽 + `--text-muted`。试过再叠一层 `opacity: .65`，把 12 颗里 9 颗「1」压成纹理，但浅色下算出来只有 **2.8:1** —— 计数是信息，降噪只能靠字号和等宽，不能靠让它读不清。选中态的计数走高透明白（`rgba(255,255,255,.9)`，压在实心上才不会消失）—— 这是全站少数仍写死白值的地方，理由见「工程约定」。
+计数从正文色里分出来：10.5px 等宽 + `--text-muted`。试过再叠一层 `opacity: .65`，把 12 颗里 9 颗「1」压成纹理，但浅色下算出来只有 **2.8:1** —— 计数是信息，降噪只能靠字号和等宽，不能靠让它读不清。选中态的计数走 `--accent-ink`（米白，随主题微调）—— 早先这里写死 `rgba(255,255,255,.9)`，浅色主题下与「样式表里没有裸白」的约定矛盾，已收进 token，压在实心上对比 6.31:1（暗）/ 5.18:1（浅），均过 AA。
 
 `≤1279px` **同样不描边**：横排没有托盘那块面可以靠，就把体给足（`--chip-plate`，暗 10% / 浅 8%）+ 顶部 1px 受光，让胶囊自己立住边界；触屏没有 hover，胶囊形状就是「可点」的暗示。视觉高收到 36px、行距 0.55rem，另用透明伪元素把点击区补回 44px —— 原来 44px 胶囊里 13px 字上下各空 12px，才是「拥挤」的真正来源。
 
@@ -640,9 +641,9 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 
 主站的标签页标题是 `cmixed · 主页 · 博客 · 资源`（三个栏目名并列）；OG / twitter 标题仍是 `cmixed · 技术博客` —— 分享卡片上「这个站是干什么的」比罗列栏目更有用，两者受众不同，不强行统一。博客列表页的 `<title>` / OG / twitter 统一为 `个人博客 · cmixed` —— 这里用中文全称，和导航左组那个 `blog` slug 不是一回事：`<title>` 出现在标签页、搜索结果和分享卡片上，没有宽度压力，说全称更清楚。
 
-### 卡片：五类一种规格（标题一行 / 正文三行 / 标签一行 + N / 同一份浮窗）
+### 卡片：一套版式规格（标题一行 / 正文三行 / 标签一行 + N / 同一份浮窗）
 
-项目卡、博客列表、资源小窝列表、首页的两种预览卡，现在共用同一套规格。结构上只保留一处刻意的差别：**项目卡在标题下面多一条「名称翻译条」**（`.project-subtitle`）和右上角的状态胶囊，其余尺寸、行数、被省略后的补全方式全部一致。
+项目卡、博客列表、资源小窝列表、首页的两种预览卡，现在共用同一套规格。**结构与渲染入口见后面的「卡片：一套结构，三种枚举」**（`src/lib/card.ts` + `data-kind` × `data-surface`）；本节讲的是这套版式本身为什么长成这样。结构上只保留一处刻意的差别：**项目卡在标题下面多一条「名称翻译条」**（`.project-subtitle`）和右上角的状态胶囊，其余尺寸、行数、被省略后的补全方式全部一致。
 
 - **边换成 rim，受光加长（2026-11-29，方案 A + B）**：卡片原先压着 1px `--border`（实测深 1.35:1 / 浅 1.33:1），是内容区最后一批等亮的硬边。现在 `border: 0`，边界由两件事给出：顶边 1px 的 `--mica-panel-rim`（受光，本来就在）+ 一圈 `inset 0 0 0 1px` 的 `--card-rim-rest`（深 0.18 / 浅 0.22 —— 比导航的 `--chrome-edge` 略强，因为卡片面与页面底只差 1.15:1；但仍弱于旧描边的 0.26）。同一处把顶部受光带的衰减从 10/16px 拉到 **56px**：原来只在顶边一小段，读起来是「一条亮边」，拉长之后才是「光从上方落下来」。`rim` 色与抬升档做成 `--card-rim` / `--card-elev` 两个变量，hover 只改这两个变量 —— README 旧版那种 `box-shadow: var(--mica-elev-2)` 会把整圈 rim 冲掉，这次一并去掉。置顶卡的 `--mica-panel-top` 在卡片块之后覆盖，所以 4px 色带不会被这条受光冲淡。
 - **标签只占一行，多的收成「+N」**：卡片里的标签行是 `flex-wrap: nowrap`，`list.js` 逐项累加宽度，放不下的隐藏、行尾补「+N」（当前桌面显示 5 个 + 「+1」，390px 下 3 个 + 「+3」）。这条对三类卡片是同一份代码：`card-popover.ts` 只认 `.card-tags`，谁的标签放不下就收起谁（时间块与数据块是固定前导块，`+N` 是固定尾块，三者都不参与收缩，宽度先扣掉），收起几个记在标签行的 `data-more` 上。卡片高度因此与标签数量无关。注意卡片必须写 `min-width: 0` —— grid 项的默认 `min-width: auto` 会被 nowrap 标签的总宽顶开，窄屏整张卡会撑破视口。
@@ -658,7 +659,7 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 > 试过一版「高度随摘要行数分 1/2/3 档」（`align-items: start` + 不给 `min-height`），结果是卡片东缺一块西一块 —— 一行两张卡高度不同，底边对不齐。等高更耐看。
 **浮窗是全站一份，不是每类卡片各写一份。** 卡片根上打 `data-card`，被省略时由 `card-popover.ts` 加 `.is-clamped`，CSS 只认 `[data-card].is-clamped` 这一个组合 —— 省略是**卡片自己的状态**，样式侧不再列举「哪几类卡片有浮窗」，新增一类卡片只要补 `data-card` 和三个内容选择器。三条判据缺一不可：摘要的 `scrollHeight > clientHeight`、标题的 `scrollWidth > clientWidth`（标题没有「隐藏内容」可量，只能比宽度，留 1px 容差给小数宽度）、标签行的 `data-more > 0`。也就是说「标题被截」「摘要被截」「标签被收成 +N」任意一条成立，浮窗就出现 —— +N 本身就是「还有内容没显示」的凭据，浮窗负责把它展开。
 
-浮窗内容是卡片的完整一份，与卡片同源、不额外取数：标题、副标题（仅项目卡）、摘要全文、**全部**标签（这里 `flex-wrap: wrap`，不再是一条 nowrap）、元信息（项目卡没有元信息，列表页是「更新于 · 阅读时长」，小窝是「分类 · 大小 · 日期」）。三条尺寸/交互约束：
+浮窗内容是卡片的完整一份，与卡片同源、不额外取数：标题、副标题（仅项目卡）、摘要全文、**全部**标签（这里 `flex-wrap: wrap`，不再是一条 nowrap）、元信息（项目卡没有；博客卡是「阅读约 X 分钟 · 更新于 D」，资源卡是「体积 · 更新于 D」，由 `popoverMeta()` 一句话拼出来）。三条尺寸/交互约束：
 
 - **高度封顶**：`--popover-max-h: min(56vh, 360px)`，内容再多也不糊半屏；溢出交给 `.card-popover-body` 自己滚（`overflow: auto` 两个方向都开，长串撑宽了就横向滚）。滚动条沿用全站那份 `--scrollbar-*` 皮肤，和外框圆角一起被 `border-radius: inherit` 裁齐。
 - **只在溢出时接指针**：`.card-popover` 默认 `pointer-events: none` —— 它压在下一张卡上，一直可交互的话鼠标就「穿」不过去，想点下面那张得先绕开。内容真的超出 `--popover-max-h` 时，脚本把 `data-scrollable="true"` 写上去，CSS 才放开指针（那时也才需要 `::before` 那道 8px 的悬停桥：卡片与浮窗之间是空的，指针走过去会掉 hover）。
@@ -666,7 +667,7 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 
 配套的两件事：卡片自己不能 `overflow: hidden`（浮窗绝对定位在卡片下缘之外），圆角改由背景 / 边框自己画；`#projects` / `#blog-preview` / `#nook-preview` 三个区块不再 `content-visibility: auto` —— 它隐含 paint 裁切，最后一行的浮窗会被区块下缘整块切掉（之前预览卡只放得下标题，就是被这一条限住的）。下方放不下时由 `.popover-up` 翻到卡片上方；触屏不给（会盖住下一张卡）。
 
-**手机版没有 hover，浮窗被禁后内容看不全 —— 用一颗「卡片预览」按钮补上**（`src/client/card-preview.ts`，和浮窗同组进 `ui.js`）。它只在 `@media (hover: none)` 且页面真的有卡片（`html[data-has-cards]`，由 rAF / load / MutationObserver 三处检测，首页 fetch 的预览卡也算）时出现。**这颗按钮就在坞里**（和缩进 / 目录 / 筛选同类，都是「本页能做的一件事」）：脚本按 `.fab-group` 找到坞、插在最后一颗（帮助）之前，自身只保留 `display: none` 的显隐条件，外观全部继承 `.fab-dock-btn`。早先它是坞外的一颗独立浮层按钮，理由是「模式开关要和导航动作分开」，结果是手机上同时飘着两个控件、位置还要手工算在坞上方 —— 现在只剩一条坞。点开进入预览模式：卡片加虚线框提示「点开不会跳走」，捕获阶段拦下卡片跳转，把该卡已有的 `.card-popover-body` **整份搬进一个 `<dialog class="site-modal">`** —— 标题、副标题、摘要全文、全部标签、元信息一条不缺，内容同源，不为它另拼 HTML。模态交给原生 dialog：背景滚动锁、焦点陷阱、Esc / 点遮罩关闭、关闭后焦点归位全由浏览器给，和 `#siteModal` / 快捷键面板同构；不手写一套。再点按钮（或弹窗关闭）退出模式，卡片链接立即恢复。卡片里的小窝「下载」按钮在捕获阶段被放过，预览模式下仍能点。文章页 / 详情页没有 `data-card`，按钮不出现。
+**手机版没有 hover，浮窗被禁后内容看不全 —— 用一颗「卡片预览」按钮补上**（`src/client/card-preview.ts`，和浮窗同组进 `ui.js`）。它只在 `@media (hover: none)` 且页面真的有卡片（`html[data-has-cards]`，由 rAF / load / MutationObserver 三处检测，首页 fetch 的预览卡也算）时出现。**这颗按钮就在坞里**（和缩进 / 目录 / 筛选同类，都是「本页能做的一件事」）：脚本按 `.fab-group` 找到坞、插在最后一颗（帮助）之前，自身只保留 `display: none` 的显隐条件，外观全部继承 `.fab-dock-btn`。早先它是坞外的一颗独立浮层按钮，理由是「模式开关要和导航动作分开」，结果是手机上同时飘着两个控件、位置还要手工算在坞上方 —— 现在只剩一条坞。点开进入预览模式：卡片加虚线框提示「点开不会跳走」，捕获阶段拦下卡片跳转，把该卡已有的 `.card-popover-body` **整份搬进一个 `<dialog class="site-modal">`** —— 标题、副标题、摘要全文、全部标签、元信息一条不缺，内容同源，不为它另拼 HTML。模态交给原生 dialog：背景滚动锁、焦点陷阱、Esc / 点遮罩关闭、关闭后焦点归位全由浏览器给，和 `#siteModal` / 快捷键面板同构；不手写一套。再点按钮（或弹窗关闭）退出模式，卡片链接立即恢复。卡片里的日期动作块（`[data-card-action]`，资源卡的下载 / 访问入口）在捕获阶段被放过，预览模式下点日期仍能取文件 / 开新窗。文章页 / 详情页没有 `data-card`，按钮不出现。
 
 - **网格列数按内容密度定，不强行统一**：博客固定 2 列（元信息是「更新于 · 阅读时长」短句，再窄就换行）；资源小窝 `minmax(min(100%, 250px), 1fr)`，1120px 内容宽下 4 列（原来 320px 只有 3 列，卡大而空）；首页项目卡 `auto-fit minmax(min(100%, 280px), 1fr)`，中屏 3 列、大屏 4 列。列数不同的是**密度**，相同的才是**语言**：卡片内边距 1.25rem、圆角 12px、顶部 accent 条、浮窗、标签量化，三处同一套。
 - **`minmax` 的下界必须包一层 `min(100%, …)`**：`minmax(280px, 1fr)` 的 280px 是**硬下界**，容器比它窄时列宽仍取下界、直接溢出容器。写成 `minmax(min(100%, 280px), 1fr)` 后，宽容器行为不变、窄容器退化成 100%，不依赖断点也不会在非常规宽度（769～900px 的窄窗口、系统缩放）上翻车。
@@ -727,11 +728,11 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 ```text
 ├── src/
 │   ├── main.ts          # 主站交互：主题接线、导航、搜索、项目与技能渲染、悬浮框（页脚 + 首页入口）
-│   ├── client/          # 全站共用的经典脚本源码（TS）：theme / cursor / search / sort / filter-panel / fab / scrollbar / keys / caret / focus-scroll / card-popover / card-preview
+│   ├── client/          # 全站共用的经典脚本源码（TS）：theme / cursor / search / sort / filter-panel / fab / scrollbar / keys / caret / focus-scroll / card-popover / card-preview / card-action
 │   ├── style.css        # 全站样式、Mica Alt 材质与 Markdown 正文排版（.md-body，token 的唯一来源）
 │   ├── data/            # projects.json / skills.json（主页卡片的内容源）
 │   ├── __tests__/       # 单测：构建工具、图标、站点元数据、技能与项目 id 的一致性，以及导航 / 筛选 / 浮坞 / 弹窗材质的回归（nav-meta-rss.test.ts、fab-dock.test.ts、changelog-layout.test.ts 等）
-│   └── lib/             # 构建工具（front-matter / 模板 / 日期 / git）与图标单一来源 icons.ts
+│   └── lib/             # 卡片渲染 card.ts、构建工具（front-matter / 模板 / 日期 / git）与图标单一来源 icons.ts
 ├── blog/
 │   ├── post/            # Markdown 文章（可在同目录放 asset/ 图片）
 │   ├── template/        # 文章页、博客 404 模板
@@ -757,8 +758,13 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 │   ├── client-scripts.ts    # src/client/*.ts → dist/{theme,cursor,ui,list}.js（固定文件名，按共用场景分组）
 │   ├── icon-tokens.ts       # HTML 里的 {{icon:…}} → 内联 SVG（首页 Vite 入口）
 │   ├── site-meta.ts         # README + git log → dist/site-about.json / site-commits.json（页脚两个悬浮框）
+│   ├── build-color-docs.ts  # style.css 的颜色 token → docs/colors.md（新增 token 未归组会报错）
+│   ├── build-brand-icons.ts # 语言 / 平台品牌图标 → src/lib/brand-icons.ts
+│   ├── build-spring.ts      # 弹簧曲线采样成 CSS linear()，写回 style.css 标记区
+│   ├── quarter-summary.ts   # 季度总结缺口检查（只列素材，不生成正文）
+│   ├── check-markdown.ts    # markdownlint 包装（build 前跑一次 --strict）
 │   └── og-image.ts          # 生成分享卡 public/assets/og-image.png
-├── docs/                # colors.md 色板（脚本生成）+ 迁移计划与报告
+├── docs/                # colors.md 色板（脚本生成）+ compose/plans 与 compose/reports（迁移计划与报告）
 ├── index.html           # 主站入口
 ├── vite.config.ts       # 多页构建、HTML 入口、插件注册（client-scripts / site-meta）
 └── tsconfig.json        # 源码一律 TS：vp check / tsc 覆盖 src、blog、nook、scripts
@@ -773,7 +779,7 @@ dist/
 ├── site-commits.json     # 「更新日志」内容（git 提交记录，构建期生成）
 ├── theme.js              # 四个固定文件名的经典脚本（不进打包图）
 ├── cursor.js             # 仅 public/404.html 这个独立页用
-├── ui.js                 # cursor + fab + scrollbar + card-popover + card-preview + keys + caret + focus-scroll，全站主页面共用
+├── ui.js                 # cursor + fab + scrollbar + card-popover + card-preview + card-action + keys + caret + focus-scroll，全站主页面共用
 ├── list.js               # search + sort + filter-panel，博客 / 资源小窝列表页共用
 ├── assets/               # 打包后的 CSS / JS，外加 public/assets 原样拷来的图
 ├── blog/                 # 列表页、文章页、data.json、feed.xml、sitemap.xml、vendor/、mermaid/
@@ -895,11 +901,12 @@ tags: [标签1, 标签2]
 ## 工程约定
 
 - **源码一律用 TypeScript。** `src/`、`blog/build.ts`、`nook/build.ts`、`scripts/` 都在 `vp check` 的类型检查范围内；`blog/vendor/highlight.min.js` 是 `build-hljs.ts` 的产物，属于唯一例外。
-- **十二个源文件、四个产物，全是「固定文件名的经典脚本」。** `src/client/` 下的 `theme` / `cursor` / `search` / `sort` / `filter-panel` / `fab` / `scrollbar` / `card-popover` / `card-preview` / `keys` / `caret` / `focus-scroll` 不进 Vite 的打包图：进了会被加 hash、变成 module，而主题脚本必须在 `<head>` 里同步跑完（否则首帧闪）。所以由 `scripts/client-scripts.ts` 用 esbuild 单独编译，并按「总是一起加载」分组：`theme.js`（仅 theme）、`cursor.js`（仅独立 404 页）、`ui.js`（cursor + fab + scrollbar + card-popover + card-preview + keys + caret + focus-scroll，全站主页面）、`list.js`（search + sort + filter-panel，两个列表页）—— 少两个 `<script src>`、少两次请求。`vp build` 作为 asset 写出，`vp dev` 用中间件现编译现发，HTML 里的 `./ui.js` 这类引用因此保持稳定。
+- **十三个源文件、四个产物，全是「固定文件名的经典脚本」。** `src/client/` 下的 `theme` / `cursor` / `search` / `sort` / `filter-panel` / `fab` / `scrollbar` / `card-popover` / `card-preview` / `card-action` / `keys` / `caret` / `focus-scroll` 不进 Vite 的打包图：进了会被加 hash、变成 module，而主题脚本必须在 `<head>` 里同步跑完（否则首帧闪）。所以由 `scripts/client-scripts.ts` 用 esbuild 单独编译，并按「总是一起加载」分组：`theme.js`（仅 theme）、`cursor.js`（仅独立 404 页）、`ui.js`（cursor + fab + scrollbar + card-popover + card-preview + card-action + keys + caret + focus-scroll，全站主页面）、`list.js`（search + sort + filter-panel，两个列表页）—— 少两个 `<script src>`、少两次请求。`vp build` 作为 asset 写出，`vp dev` 用中间件现编译现发，HTML 里的 `./ui.js` 这类引用因此保持稳定。
 - **图标一律内联 SVG。** 规范来源 `src/lib/icons.ts`：24×24、`currentColor`、1.7px 描边、圆头圆角；`{{icon:name}}` / `{{icon:name:class}}` 令牌由 `scripts/icon-tokens.ts`（首页 Vite 入口）和 `replaceIcons()`（博客 / 小窝构建）展开。**三处硬编码副本是例外**（2026-11-22，之后又扩了几颗）：`fab.ts` 的 home / blog / nook / back / website / package / pin / up / down / help / dock 和 `card-preview.ts` 的 eye —— 客户端脚本走 esbuild transform 字符串拼接、不能 import 图标库，所以 `fab-dock.test.ts` 钉住它们与规范逐字一致，改一处必须同步全部。GitHub 官方 mark 是唯一品牌例外。不再用 emoji（置顶图钉 / 分类图标）或字体字符（RSS / 太阳 / 月亮 / 目录 / 缩进用的 `U+260D`、`U+263C`、`U+263E`、`U+2630`、`U+21E5`）：彩色字形跨平台不一致，也不跟主题色走。搜索也从实心 Material 路径改回描边，导航里不再有整颗填色的图标；但 **圆点类小图标仍走 `fill`**（`rss` 的 2.4 半径圆点、标签的 1.9 半径孔洞）—— 14–16px 下描边圆会糊成一团，实心点才读得出来。`rss` 图标定义仍在 `icons.ts`，只是导航入口已撤、改由页脚文字链接承担。12–14px 的小容器在 CSS 里把 `stroke-width` 补到 2–2.4，否则 1.8px 缩下去只剩半个像素、整颗发灰。
 - **图标只留有人用的尺寸。** favicon 只给一份 SVG（标签页就是它，几行路径不占流量），192 只写 `apple-touch-icon`：桌面 Chrome 看到一条没有 `sizes` 的 `rel="icon"` 会把它当候选去拉，位图时代实测白拉 38.4KB —— 换 SVG 后这个浪费消失。首页签名图补上 `width`，图片到达前后不跳行。
 - **材质与尺寸只有 `src/style.css` 一个来源**，页面内联样式只留布局（定位、间距、网格）。
-- **动界面必须同时验证深浅两套主题。** 颜色、边框、阴影、文字一律走 token，不在组件里写死色值；改完用 `data-theme="dark"` 与 `"light"` 各看一眼，确认对比度和层次都不塌。硬编码的 `#fff` / `rgba(255,255,255,…)` 只允许出现在「压在实心底上的文字」这类不随主题变化的场景，并且要注释说明理由。现在实心块统一 `--accent-fill`、其上文字统一 `--accent-ink`（米白，随主题微调），**样式表里已没有裸 `color: #fff`**；唯一留着的高透明白是筛选胶囊选中态的计数 `rgba(255,255,255,.9)` —— 早期选中态从实心 `--primary` 换成 `--primary-dim` 淡填时，压在上面的 `rgba(255,255,255,.82)` 在浅色主题下会直接消失，就是这一类坑。
+- **卡片只有 `src/lib/card.ts` 一个渲染入口。** 三处入口（`src/main.ts`、`blog/build.ts`、`nook/build.ts`）都调 `renderCard()`，差异交给根节点上的 `data-kind`（home / blog / nook）× `data-surface`（preview / list），不要再写第二套卡片 HTML；角标走 `cardAttribute()`，标签行顺序、日期块与 `+N` 都在这个文件里定。
+- **动界面必须同时验证深浅两套主题。** 颜色、边框、阴影、文字一律走 token，不在组件里写死色值；改完用 `data-theme="dark"` 与 `"light"` 各看一眼，确认对比度和层次都不塌。硬编码的 `#fff` / `rgba(255,255,255,…)` 只允许出现在「压在实心底上的文字」这类不随主题变化的场景，并且要注释说明理由。现在实心块统一 `--accent-fill`、其上文字统一 `--accent-ink`（米白，随主题微调），**样式表里已没有裸 `color: #fff`**，也不再有写死的 `rgba(255,255,255,…)` 文字色（筛选胶囊的选中计数已改 `--accent-ink`）；`--mica-wash-2` 是唯一保留的纯白 token，它是中性洗色、不是文字色。
 - **无头浏览器截图要显式模拟指针能力。** headless Chrome 恒报 `hover: none` / `pointer: none`：`@media (hover: hover) and (pointer: fine)` 的分支（卡片 hover 真玻璃）和 `@media (hover: none)` 的补丁（触屏标签填充）都会走错。视觉验收时要么注入样式压掉触屏那条，要么在真机上看 —— 否则会对着错的渲染结果调样式。
 
 ## 兼容性
@@ -908,9 +915,9 @@ tags: [标签1, 标签2]
 - 渐进增强：不支持 `startViewTransition` 时用导航掠光代替圆形揭示；不支持 `backdrop-filter` 时退回近似不透明面板
 - 系统偏好：`prefers-reduced-motion` 停掉漂移 / 掠光 / 指针特效；`prefers-reduced-transparency` 退回不透明表面并隐藏光效层
 
-## 2026-11-29 演进记录
+## 演进记录
 
-下面五段是 2026-11-29 晚间按时间顺序追加的**过程记录**，保留当时的判断与实测数据；同一处后来又被改过的，已在正文「设计说明」里写成当前状态。读的时候注意两处覆盖：21:30 段的「导航簇 ≥1280 才显示」已被 23:05 段改成**按可用空间**（博客 ≥760 / 详情页 ≥640），22:00 段的「选中滑块实心 `--primary` + 白字」已被 22:30 段换成 `--accent-fill` 磨砂青石。当前规则以开头的速查表与设计说明正文为准。
+下面是按时间顺序追加的**过程记录**，保留当时的判断与实测数据；同一处后来又被改过的，已在正文「设计说明」里写成当前状态，并由后面的条目覆盖前者。读的时候注意两处覆盖：21:30 段的「导航簇 ≥1280 才显示」已被 23:05 段改成**按可用空间**（博客 ≥760 / 详情页 ≥640），22:00 段的「选中滑块实心 `--primary` + 白字」已被 22:30 段换成 `--accent-fill` 磨砂青石；同理，11-30 14:30 段的标签行顺序（标签 → `+N` → 数据 → 时间）已被 15:05 段改成**时间 → 数据 → 标签 → `+N`**。当前规则以开头的速查表与设计说明正文为准。
 
 ### 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -1098,6 +1105,21 @@ tags: [标签1, 标签2]
   一眼先看到斜杠。三段不加 margin，日期块仍在各卡片上等宽（48px）。
 - 测试：`card-system.test.ts` 增「日期分三段」与 `cardDateParts`；`footer.test.ts` 更新留白断言
   并新增 `main > section:last-child` 一条。293 项全绿。
+
+### 2026-11-30 16:40 文档校准
+
+- **速查表**：标题从「2026-11-29 统一后的当前规则」改成「当前规则（速查，截至 2026-11-30）」，
+  并补一行**页脚**（状态条、1.15rem 上内边距、下内边距 = 坞高 + 间隙 + 1rem、渐变压痕而非 `border-top`）。
+- **卡片正文**：版式小节改名为「一套版式规格」并指向新的「卡片：一套结构，三种枚举」；浮窗元信息从
+  「小窝是分类 · 大小 · 日期」改成 `popoverMeta()` 的真实输出（阅读约 / 体积 · 更新于）；预览模式放行的
+  从「小窝下载按钮」改成 `[data-card-action]` 日期动作块；列表页小节的卡片内部顺序也按现状重写。
+- **工程约定**：源文件从「十二个」改「十三个」（补 `card-action`），`ui.js` 分组同步；撤掉「筛选计数
+  仍写死 `rgba(255,255,255,.9)`」的旧结论 —— 它已改 `--accent-ink`，纯白只剩 `--mica-wash-2`；
+  补「卡片只有 `renderCard()` 一个入口」「卡内动作必须 `data-card-action`」两条。
+- 项目结构补 `card-action.ts`、`lib/card.ts`、`build-color-docs` / `build-brand-icons` / `build-spring` /
+  `quarter-summary` / `check-markdown`，`docs/` 标明 `compose/plans` 与 `compose/reports`；
+  `AGENTS.md` 常用命令补 `pnpm color-docs`，约定补卡片入口与卡内动作两条。
+- 校验：`vp check`、293 项测试全绿；`pnpm color-docs` 重生成与现有 `docs/colors.md` 无差异。
 
 ## 部署
 
