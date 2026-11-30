@@ -79,7 +79,7 @@ describe('全站文本选中策略', () => {
     expect(css).not.toContain('.list-chip,\n.list-chip-more,');
     expect(declarations('.hero-title img')).not.toContain('user-select');
     expect(declarations('.about-name-tag')).not.toContain('user-select');
-    expect(declarations('.footer-dot')).not.toContain('user-select');
+    expect(declarations('.dot-sep')).not.toContain('user-select');
     expect(main).not.toContain("addEventListener('mousedown'");
   });
 

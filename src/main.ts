@@ -361,7 +361,7 @@ function renderSiteStats(): void {
   if (v.posts !== undefined) counts.push(`<b>${v.posts}</b> 博客文章`);
   if (v.resources !== undefined) counts.push(`<b>${v.resources}</b> 个人资源`);
   // 提交信息不放这里：完整记录在「更新日志」里，速览条只报内容规模。
-  const dot = ' <span class="footer-dot" aria-hidden="true">·</span> ';
+  const dot = ' <span class="dot-sep" aria-hidden="true">·</span> ';
   host.innerHTML = counts.join(dot);
   host.hidden = counts.length === 0;
 }
