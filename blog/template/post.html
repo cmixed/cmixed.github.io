@@ -80,6 +80,10 @@
             display: grid;
             grid-template-columns: 1fr;
             gap: 2rem;
+            /* body 是纵向 flex + 页脚 margin-top:auto；只写 margin:0 auto 时
+               栅格项会退化成 shrink-to-fit，短文章整页缩成一团。显式 width:100%
+               再让 max-width 收口，位置与宽度就只由视口决定。 */
+            width: 100%;
             max-width: 1100px;
             margin: 0 auto;
             padding: 3rem 2rem;

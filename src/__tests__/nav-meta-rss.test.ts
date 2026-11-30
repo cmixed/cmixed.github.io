@@ -61,6 +61,11 @@ describe('导航里的本页信息与 RSS 位置', () => {
     expect(block).toContain('display: flex');
     expect(block).toContain('background: var(--surface-nav-meta)');
     expect(block).toContain('flex: 0 1 auto');
+    // 与搜索框同一档：34px 高、999px 胶囊、左右留足内边距
+    expect(block).toContain('height: 34px');
+    expect(block).toContain('border-radius: 999px');
+    expect(block).toContain('padding: 0 clamp(0.7rem, 1vw, 0.95rem)');
+    expect(block).toContain('font-size: 0.75rem');
     const tagsBlock = css.slice(
       css.indexOf('.nav-meta-tags {'),
       css.indexOf('.nav-meta-tags span {')

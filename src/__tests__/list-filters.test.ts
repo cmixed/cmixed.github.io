@@ -105,4 +105,19 @@ describe('列表页栏顶：统计说明兼复位', () => {
     expect(tail).toBeGreaterThan(more);
     expect(script).toContain('visible.forEach((chip) => frag.appendChild(chip))');
   });
+
+  it('筛选只藏卡片，不改页面 / 卡片宽度：页容器显式 width:100%', () => {
+    // body 是纵向 flex；只写 margin:0 auto 时子项会退化成内容宽，
+    // 筛到只剩一张卡时整页跟着缩成一团。页容器必须显式撑满。
+    expect(blogList).toContain('max-width: var(--list-max); width: 100%; margin: 0 auto');
+    expect(nookList).toContain('max-width: var(--list-max); width: 100%; margin: 0 auto');
+    expect(read('blog/template/post.html')).toContain(
+      'width: 100%;\n            max-width: 1100px;'
+    );
+    expect(read('nook/template/detail.html')).toContain(
+      '.nook-detail-layout { display: block; width: 100%; }'
+    );
+    // 资源列表用 auto-fill：筛到一个分类时保留空轨道，卡片不被 1fr 拉宽
+    expect(read('nook/index.html')).toContain('repeat(auto-fill, minmax(min(100%, 250px), 1fr))');
+  });
 });

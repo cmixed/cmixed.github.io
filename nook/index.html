@@ -35,12 +35,15 @@
         .nook-page { --list-max: 800px; max-width: var(--list-max); width: 100%; margin: 0 auto; padding: 3rem 2rem; }
         /* 250px 一档：1120px 内容宽（减左右各 2rem 后 1056）正好排 4 列 ——
            320px 只能排 3 列，卡片大而空。卡片内容是「标题 2 行 + 摘要 3 行 +
-           标签 + 元信息」，250px 够放。auto-fit 自带退化：容器窄到放不下两列时
-           自然变单列，不需要再写断点。grid-auto-rows: 1fr 让同页卡片等高。 */
+           标签 + 元信息」，250px 够放。
+           **用 auto-fill 而不是 auto-fit**：筛选到 1 个分类时，auto-fit 会把
+           空轨道折叠掉、剩下那张卡被 1fr 拉成整行宽；auto-fill 保留空轨道，
+           卡片大小与位置都不变。容器窄到放不下两列时，min(100%, 250px) 仍让
+           它自然退成单列。grid-auto-rows: 1fr 让同页卡片等高。 */
         .nook-grid {
             display: grid;
             gap: 1rem;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
             grid-auto-rows: 1fr;
         }
 
