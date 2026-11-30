@@ -46,13 +46,13 @@ describe('导航里的本页信息与 RSS 位置', () => {
     }
     expect(read('blog/template/post.html')).toContain('{{navTags}}');
     expect(read('blog/template/post.html')).toContain('{{articleMeta}}');
-    expect(read('blog/template/post.html')).toContain('title="{{navTitle}}"');
+    expect(read('blog/template/post.html')).toContain('aria-label="本页信息：{{navTitle}}"');
     // 宽屏导航这份与正文头部二选一：≥768 正文撤掉，≤767 导航收起、正文接回
     expect(read('blog/template/post.html')).toMatch(
       /@media \(min-width: 768px\) \{\s*\.blog-article-meta \{\s*display: none/
     );
     expect(read('nook/template/detail.html')).toContain('{{navMeta}}');
-    expect(read('nook/template/detail.html')).toContain('title="{{navTitle}}"');
+    expect(read('nook/template/detail.html')).toContain('aria-label="本页信息：{{navTitle}}"');
     expect(read('blog/build.ts')).toContain('navTags:');
     expect(read('nook/build.ts')).toContain("'{{navMeta}}'");
     // 正文头部在宽屏撤掉，导航这簇必须连分类一起带上
@@ -80,6 +80,11 @@ describe('导航里的本页信息与 RSS 位置', () => {
     const script = read('src/client/nav-meta.ts');
     expect(script).toContain('scrollWidth > tags!.clientWidth + 1');
     expect(script).toContain('is-clipped');
+    // 溢出时悬停弹浮窗：克隆全部标签 + 元信息，位置贴在导航下缘
+    expect(script).toContain("className = 'nav-meta-pop'");
+    expect(script).toContain("querySelectorAll('span')");
+    expect(script).toContain('nav?.getBoundingClientRect().bottom');
+    expect(css).toContain('.nav-meta-pop {');
     expect(read('scripts/client-scripts.ts')).toContain("'nav-meta'");
     // 手机端回到正文：博客 ≤767、资源详情 ≤639 收起
     expect(css).toMatch(

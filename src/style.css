@@ -3951,7 +3951,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    字号 11px。
    2026-11-30：不再固定「前三颗 + 余数」，也不再按 760 一刀切 —— 标签全量输出，
    容器随导航剩余宽度伸缩；放不下时标签区右侧渐隐、阅读时长始终留着，
-   整簇带 title，鼠标悬停可直接预览完整标签。手机端（≤767）收起，正文那行始终在。 */
+   悬停整簇由 nav-meta.ts 弹出完整标签 + 元信息的浮窗。手机端（≤767）收起，
+   正文那行在 ≤767 接回。 */
 .nav-meta {
     display: flex;
     align-items: center;
@@ -4000,6 +4001,53 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 .nav-meta-tags .nav-meta-category {
     color: var(--ink-accent);
+}
+/* 溢出时的悬浮预览：标签全量 + 元信息，贴在导航下缘、水平居中。
+   实色面与卡片浮窗同源（--popover-surface），不透明反而读得干净；
+   指针事件关掉 —— 它是预览，不是可交互面板。 */
+.nav-meta-pop {
+    position: fixed;
+    z-index: 90;
+    max-width: min(560px, calc(100vw - 2rem));
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line);
+    border-top-color: var(--mica-panel-rim);
+    border-radius: 12px;
+    background: var(--surface-popover);
+    box-shadow: var(--mica-elev-2);
+    color: var(--ink-2);
+    pointer-events: none;
+}
+.nav-meta-pop[hidden] {
+    display: none;
+}
+.nav-meta-pop-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+.nav-meta-pop-tags span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.46rem;
+    border-radius: 6px;
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    color: var(--mica-chip-text);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+.nav-meta-pop-tags .nav-meta-category {
+    color: var(--ink-accent);
+}
+.nav-meta-pop-info {
+    margin-top: 0.55rem;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
 }
 .nav-meta-info {
     flex: 0 0 auto;
