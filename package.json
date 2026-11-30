@@ -30,6 +30,7 @@
     "optimize-images": "tsx scripts/optimize-images.ts",
     "icons": "tsx scripts/build-site-icons.ts",
     "brand-icons": "tsx scripts/build-brand-icons.ts",
+    "color-docs": "tsx scripts/build-color-docs.ts",
     "spring": "tsx scripts/build-spring.ts",
     "og-image": "tsx scripts/og-image.ts",
     "quarter-summary": "tsx scripts/quarter-summary.ts"

@@ -67,8 +67,6 @@
     --text-dim: #b0c4c4;
     --text-muted: #93a9aa;
     --border: rgba(120, 190, 180, 0.22);
-    --alert: #ef4444;
-    --warning: #f59e0b;
     --shadow: rgba(0, 0, 0, 0.35);
     --transition-speed: 0.3s;
     /* spring-ease:start */
@@ -234,7 +232,7 @@
     --mica-panel-top-fade: 10px; /* 柔光带长度：暗色只需要一小段，长了会糊 */
     --mica-panel-bevel: rgba(0, 0, 0, 0); /* 亮边下方的 1px 压线：暗色不需要（边框本身已经比面板亮） */
     --mica-panel-edge: rgba(210, 255, 245, 0.11); /* 顶部 1px 亮边（偏青的白：玻璃的边是被环境染色的，纯白反而不像） */
-    --mica-panel-sheen: rgba(255, 255, 255, 0.05); /* 上半受光（导航沿用） */
+    --mica-panel-sheen: rgba(210, 255, 245, 0.05); /* 上半受光（导航沿用） */
     --mica-panel-spec: rgba(95, 209, 181, 0.12); /* 左上镜面光池：光从上方来，面板像被打亮 */
     --mica-panel-inner: rgba(5, 18, 20, 0.13); /* 内侧玻璃厚边：四边比中心密一点，读起来是一块板 */
     --mica-panel-edge-b: rgba(190, 245, 235, 0.07); /* 底边 1px 反光：玻璃的下缘也会接光，一块板才有上下两条亮边 */
@@ -282,7 +280,7 @@
     --accent-solid: #0f766e;
     --accent-top: #128175;
     --accent-ink: #f4faf8;
-    --accent-sheen: rgba(255, 255, 255, 0.16);
+    --accent-sheen: rgba(246, 255, 252, 0.16);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
     --primary-dim: rgba(15, 118, 110, 0.12);
     --primary-dim-hover: rgba(15, 118, 110, 0.22);
@@ -359,7 +357,7 @@
     --btn-sheen: rgba(246, 255, 252, 0.66);
     --btn-sheen-hover: rgba(250, 255, 253, 0.80);
     /* 浅色下「受光」就是白：面板比底色亮，靠一条白边立起厚度（见暗色一节）。 */
-    --chrome-sheen: rgba(255, 255, 255, 0.85);
+    --chrome-sheen: rgba(246, 255, 252, 0.85);
     --chrome-edge: rgba(15, 118, 110, 0.13);
     /* 坞的顶光与坞内浅键：浅色底本来就亮，原先 0.85 / 0.60 的纯白压在
        49px 的胶囊和 38px 的小键上，读成「贴了一条白胶带」。收成 0.55 / 0.42
@@ -401,15 +399,15 @@
        浅色的同一条边框反而比面板暗 8 L*，只会读成描边。所以浅色把顶边框单独换成白色
        （--mica-panel-rim），再在它下面压 1px 冷调暗线（--mica-panel-bevel）把白边「立」起来，
        最后叠一条 16px 的白色柔光带补上衰减 —— 三者合起来才有「光」，单加白没有用。 */
-    --mica-panel-rim: rgba(255, 255, 255, 0.96); /* 顶边框色：浅色被照亮的主要来源 */
-    --mica-panel-top: rgba(255, 255, 255, 0.55); /* 顶部柔光带：从顶边向下衰减 */
+    --mica-panel-rim: rgba(246, 255, 252, 0.96); /* 顶边框色：浅色被照亮的主要来源 */
+    --mica-panel-top: rgba(246, 255, 252, 0.55); /* 顶部柔光带：从顶边向下衰减 */
     --mica-panel-top-fade: 16px; /* 柔光带长度：浅色要靠它补出「光」的衰减 */
     --mica-panel-bevel: rgba(60, 110, 105, 0.06); /* 亮边下方的 1px 压线：让白边有「厚度」 */
-    --mica-panel-edge: rgba(255, 255, 255, 0.90); /* 顶部 1px 亮边 */
-    --mica-panel-sheen: rgba(255, 255, 255, 0.18); /* 上半受光（导航沿用）：0.34 会把这层玻璃又糊回不透明 */
-    --mica-panel-spec: rgba(255, 255, 255, 0.80); /* 左上镜面光池 */
+    --mica-panel-edge: rgba(246, 255, 252, 0.90); /* 顶部 1px 亮边 */
+    --mica-panel-sheen: rgba(246, 255, 252, 0.18); /* 上半受光（导航沿用）：0.34 会把这层玻璃又糊回不透明 */
+    --mica-panel-spec: rgba(246, 255, 252, 0.80); /* 左上镜面光池 */
     --mica-panel-inner: rgba(88, 138, 138, 0.05); /* 内侧玻璃厚边（冷调，不是灰） */
-    --mica-panel-edge-b: rgba(255, 255, 255, 0.75); /* 底边 1px 反光（浅色下靠它把「板」立起来） */
+    --mica-panel-edge-b: rgba(246, 255, 252, 0.75); /* 底边 1px 反光（浅色下靠它把「板」立起来） */
     --mica-panel-shade: rgba(70, 110, 105, 0.05); /* 下缘厚度：浅色下靠它把板压出一点厚度 */
     --mica-glare-rgb: 15, 118, 110; /* 指针追光：浅底上用 accent 的深青才看得见 */
     --mica-glare-a: 0.05;
@@ -422,7 +420,7 @@
     --mica-wash-2: rgba(110, 140, 150, 0.03); /* 灰青 · 右下 */
     --mica-wash-3: rgba(150, 200, 200, 0.035); /* 浅冰青 · 右上 */
     /* 静态「受光」：浅色下"光从上方来"表现为顶部更亮 + 青灰暗角 */
-    --mica-light-top: rgba(255, 255, 255, 0.30);
+    --mica-light-top: rgba(246, 255, 252, 0.30);
     --mica-vignette: rgba(60, 100, 95, 0.10);
     /* 动态光源（浅色下色团更淡，否则噪点压不住色带） */
     --mica-glow-1: rgba(120, 180, 170, 0.06);
