@@ -333,3 +333,8 @@
 - **原生 title 不够用**：导航中段只裁标签区，被裁掉的标签只能靠浏览器原生 `title` 提示，延迟长、样式不可控。现在新增 `nav-meta.ts` 的浮窗：只有 `.nav-meta-tags.is-clipped` 时，鼠标悬停整簇才把 DOM 里的全部标签 + 元信息克隆进 `.nav-meta-pop`，贴在导航下缘、水平居中并夹在视口内；实色面与卡片浮窗同源（`--surface-popover` + `--mica-elev-2`），`pointer-events: none`，纯预览不抢指针。
 - 模板把原来的 `title="{{navTitle}}"` 换成 `aria-label="本页信息：{{navTitle}}"`：读屏仍拿到完整信息，视觉提示交给浮窗，不再出现原生 title 与自绘浮窗双重弹出。
 - 测试：`nav-meta-rss.test.ts` 增加 `aria-label`、`nav-meta-pop`、克隆全部标签与导航下缘定位断言。`vp check`、334 项测试、`npm run build` 全绿。
+
+## 2026-11-30 22:45 导航本页信息在浅色下改回近白底盘
+
+- 浅色模式原先给 `--surface-nav-meta` 用 `rgba(8,28,26,.16)` 的深青薄纱，压在浅色导航上读成一块灰绿暗块，和「浅色 = 面板比底色亮」的层级相反。现在浅色改成 `rgba(246,255,252,.55)` 的近白薄荷玻璃，与搜索框 / 抬升面同族；暗色仍是 `rgba(2,8,8,.34)` 的深底。
+- `docs/colors.md` 重新生成，README / design 中的色值说明同步。`vp check`、334 项测试、`npm run build` 全绿；1440 / 1000 浅色与 1440 暗色截图复核。
