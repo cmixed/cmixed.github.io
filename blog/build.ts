@@ -529,14 +529,16 @@ async function build(): Promise<void> {
         `${post.wordCount}\u00a0字`,
       ].join('\u00a0· '),
       tags: post.tags.map((t) => `<span class="tag">${escapeXml(t)}</span>`).join(' '),
-      /* 导航里的那一簇只放前三颗标签 + 余数：宽屏导航栏再宽也放不下六颗，
-         头部保留完整标签行，导航里这簇是「这是什么文章」的速览，不是筛选器。 */
-      navTags: [
-        ...post.tags.slice(0, 3).map((t) => `<span>${escapeXml(t)}</span>`),
-        ...(post.tags.length > 3
-          ? [`<span class="nav-meta-more">+${post.tags.length - 3}</span>`]
-          : []),
-      ].join(''),
+      /* 导航里这一簇是速览，但宽度不再写死「前三颗」：标签全量输出，
+         容器随导航剩余宽度伸缩；放不下时 CSS 裁掉尾部并渐隐，title 里带完整信息。
+         头部标签行仍是权威来源，导航这份只负责滚到文章底部时不用回顶。 */
+      navTags: post.tags.map((t) => `<span>${escapeXml(t)}</span>`).join(''),
+      navTitle: [
+        post.tags.join(' · '),
+        `更新于 ${post.updated}`,
+        `阅读约 ${post.readTime} 分钟`,
+        `${post.wordCount} 字`,
+      ].join(' · '),
       keywords: escapeXml(post.tags.join(', ')),
       articleTags: post.tags
         .map((t) => `<meta property="article:tag" content="${escapeXml(t)}">`)

@@ -144,6 +144,7 @@ const GROUPS: Group[] = [
       ['--chrome-sheen', '导航顶受光'],
       ['--dock-sheen', '浮坞托盘顶受光'],
       ['--dock-key-sheen', '浮坞浅键顶受光'],
+      ['--nav-meta-bg', '导航本页信息速览底（深色、半透明）'],
       ['--chip-fill', '遗留：列表筛选旧基线（新组件不用）'],
       ['--chip-fill-hover', '遗留：列表筛选 hover'],
       ['--chip-border', '遗留：列表筛选旧描边'],

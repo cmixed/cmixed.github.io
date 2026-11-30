@@ -46,16 +46,30 @@ describe('导航里的本页信息与 RSS 位置', () => {
     }
     expect(read('blog/template/post.html')).toContain('{{navTags}}');
     expect(read('blog/template/post.html')).toContain('{{articleMeta}}');
+    expect(read('blog/template/post.html')).toContain('title="{{navTitle}}"');
     expect(read('nook/template/detail.html')).toContain('{{navMeta}}');
+    expect(read('nook/template/detail.html')).toContain('title="{{navTitle}}"');
     expect(read('blog/build.ts')).toContain('navTags:');
     expect(read('nook/build.ts')).toContain("'{{navMeta}}'");
     // 正文头部在宽屏撤掉，导航这簇必须连分类一起带上
     expect(read('nook/build.ts')).toContain('nav-meta-category');
+    // 标签全量输出：不再固定前三颗 + 余数；宽度交给容器自由伸缩
+    expect(read('blog/build.ts')).not.toContain('post.tags.slice(0, 3)');
+    expect(read('nook/build.ts')).not.toContain('r.tags.slice(0, 3)');
+    expect(read('blog/build.ts')).toContain('navTitle:');
     const block = css.slice(css.indexOf('.nav-meta {'), css.indexOf('.nav-meta-tags {'));
     expect(block).toContain('display: flex');
-    // 不是一刀切 ≥1280：按页面右组实际占用的工具数设阈值
+    expect(block).toContain('background: var(--surface-nav-meta)');
+    expect(block).toContain('flex: 0 1 auto');
+    const tagsBlock = css.slice(
+      css.indexOf('.nav-meta-tags {'),
+      css.indexOf('.nav-meta-tags span {')
+    );
+    expect(tagsBlock).toContain('overflow: hidden');
+    expect(tagsBlock).toContain('mask-image');
+    // 手机端回到正文：博客 ≤767、资源详情 ≤639 收起
     expect(css).toMatch(
-      /@media \(max-width: 759px\) \{\s*\.blog-nav \.nav-meta \{\s*display: none/
+      /@media \(max-width: 767px\) \{\s*\.blog-nav \.nav-meta \{\s*display: none/
     );
     expect(css).toMatch(
       /@media \(max-width: 639px\) \{\s*\.nook-detail-nav \.nav-meta \{\s*display: none/

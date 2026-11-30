@@ -119,6 +119,9 @@
        层次来自「色相 + 明度」双差，而不是像旧版那样让冷蓝底和橄榄面板互相对撞。
        浅色用同一条公式的高曝光档，所以两套主题是"同一关系的两个曝光"。 */
     --mica-chrome: rgba(28, 42, 48, 0.90); /* 导航 / 抽屉：面板色，比卡片更实（标题栏层） */
+    /* 导航里「本页信息」速览的底盘：比导航更深、更透，让标签与阅读时长
+       从玻璃上浮出来，而不是散在一条半透明横带里。 */
+    --nav-meta-bg: rgba(2, 8, 8, 0.34);
     --mica-surface: rgba(28, 42, 48, 0.80); /* 卡片：面板色，比导航更透（正文层） */
     /* 指针停在卡片上时：面板再降一档不透明度，让 backdrop-filter 真的透出来
        （本体 0.80 时模糊只透 20%，等于看不见；降到 0.62 才像一块玻璃） */
@@ -374,6 +377,8 @@
        下面滚过的卡片、标题边缘会化成一层淡淡的青影，导航仍然读得清。
        代价是文字可能压在深色内容上，所以顶部受光（--mica-panel-sheen）也跟着减弱。 */
     --mica-chrome: rgba(231, 240, 242, 0.66); /* 导航 / 抽屉：面板色，比卡片更实（标题栏层） */
+    /* 浅色同样取一档深青薄纱：不是深色主题那种黑，只把这一簇从导航上压出来 */
+    --nav-meta-bg: rgba(8, 28, 26, 0.16);
     --popover-surface: #f3f9fa; /* 浮窗：压在卡片上，不能跟着导航一起透 */
     /* 卡片比暗色再降一档：浅色面板本来就接近白，只有让底色的绿透进来，
        面板才会从「一张白卡」变成「一层薄荷玻璃膜」，这是浅色唯一看得出通透的办法。
@@ -524,6 +529,7 @@
     --surface-card-solid: var(--bg-card);
     --surface-raised: var(--mica-raised);
     --surface-chrome: var(--mica-chrome);
+    --surface-nav-meta: var(--nav-meta-bg);
     --surface-popover: var(--popover-surface);
     --surface-code: var(--code-surface);
     /* 玻璃面板：阅读正文与 404 面板共用；只换曝光，不换形制 */
@@ -3942,16 +3948,24 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    读者滚到文章底部时不用回顶也能知道「这是哪一篇 / 多长」。
    这里刻意不做第二套语义 —— 标签是 span（不可点）、元信息是纯文本，
    点按仍然到头部那份标签去筛选。视觉沿用只读标签的「体 + 顶受光」，
-   字号 11px、删到 3 颗 + 余数。
-   2026-11-29：原来一刀切 ≥1280 才显示，实测太保守 —— 强制显示后
-   博客文章页到 760px 仍有 15px 间距、资源详情页到 640px 仍有 13px。
-   改成按页面内容设阈值（博客右组多三颗阅读工具，所以门槛更高），
-   能放下就放，充分利用导航中段原本空着的宽度。 */
+   字号 11px。
+   2026-11-30：不再固定「前三颗 + 余数」，也不再按 760 一刀切 —— 标签全量输出，
+   容器随导航剩余宽度伸缩；放不下时标签区右侧渐隐、阅读时长始终留着，
+   整簇带 title，鼠标悬停可直接预览完整标签。手机端（≤767）收起，正文那行始终在。 */
 .nav-meta {
     display: flex;
     align-items: center;
     gap: 0.55rem;
     min-width: 0;
+    /* 宽度不再按「前三颗标签」写死：有多少标签就排多少，容器随导航剩余宽度
+       伸缩，放不下时只裁标签区（阅读时长始终留着）。max-width 只防它把
+       左右两组挤走，不是内容上限。 */
+    flex: 0 1 auto;
+    max-width: min(52vw, 760px);
+    padding: 0.2rem 0.55rem;
+    border-radius: 9px;
+    background: var(--surface-nav-meta);
+    box-shadow: inset 0 1px 0 var(--chrome-sheen);
     font-size: 11px;
     color: var(--ink-3);
 }
@@ -3960,8 +3974,14 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     align-items: center;
     gap: 0.25rem;
     min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    /* 标签先让位：右侧 18px 渐隐，提示「后面还有」，鼠标悬停整簇看 title。 */
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
 }
 .nav-meta-tags span {
+    flex: 0 0 auto;
     padding: 0.16rem 0.42rem;
     background: var(--chip-plate);
     box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
@@ -3971,26 +3991,24 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     line-height: 1.5;
     white-space: nowrap;
 }
-.nav-meta-tags .nav-meta-more {
-    background: none;
-    box-shadow: none;
-    color: var(--ink-3);
-}
 .nav-meta-tags .nav-meta-category {
     color: var(--ink-accent);
 }
 .nav-meta-info {
+    flex: 0 0 auto;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
-/* 阈值来自实测量：博客正文页右组还带缩进 / 目录 / 行宽三颗工具，
-   760px 以下两组会贴住；资源详情右组只有双格胶囊，640px 仍有余缝。 */
-@media (max-width: 759px) {
+/* 手机端回到正文：博客正文头部那行始终在，导航这一簇收起。
+   768 起导航左 / 右组已经收窄，剩余宽度足够让这簇自己伸缩。 */
+@media (max-width: 767px) {
     .blog-nav .nav-meta {
         display: none;
     }
 }
 
+/* 资源详情窄屏的正文 meta 在 <640 才出现，导航簇同步收在 639 —— 
+   中间不能留「两处都没有」的缝。 */
 @media (max-width: 639px) {
     .nook-detail-nav .nav-meta {
         display: none;
