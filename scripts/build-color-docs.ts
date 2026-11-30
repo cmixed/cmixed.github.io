@@ -144,6 +144,8 @@ const GROUPS: Group[] = [
       ['--mica-chip', '只读标签底'],
       ['--chip-plate', '只读小片体（标签 / 统计 / 状态）'],
       ['--chip-plate-sheen', '只读小片顶受光'],
+      ['--matte-sheen', '哑光受光（更新日志的 hash / 分类 / 季度小牌）'],
+      ['--hash-chip', '提交 hash 的中性薄芯（更新日志行首）'],
       ['--chip-veil', '可点控件体（5%）'],
       ['--chip-veil-sheen', '可点控件顶受光'],
       ['--chip-veil-hover', '可点控件 hover 体'],

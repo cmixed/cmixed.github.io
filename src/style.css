@@ -160,6 +160,13 @@
        不再配底部阴影：暗色下那就是一道污渍（卡片自带 mica 注释里同一条结论）。 */
     --chip-plate: rgba(95, 209, 181, 0.10);
     --chip-plate-sheen: rgba(210, 255, 245, 0.085);
+    /* 哑光受光：只给更新日志里那种 7 位 hash / 分类 / 标题季度的小牌。
+       它们面积只有十几像素高，一条接近白的镜面高光会读成塑料膜；
+       把受光降到 0.06，色相仍跟青绿同族，只是「纸被灯照到」，不是「糖片」。 */
+    --matte-sheen: rgba(210, 245, 235, 0.06);
+    /* 提交 hash 的中性薄芯：它只说明「指向哪次提交」，不该跟分类标签一样
+       染青绿。冷灰青比 chip-plate 更接近一张编号贴纸。 */
+    --hash-chip: rgba(150, 185, 182, 0.08);
     /* 按钮的受光边：面积比标签大一个量级，同样的 0.085 在按钮上几乎看不见 ——
        大面的 1px 边缘会被周围更亮的填充「吃掉」，所以单独取一档。
        hover 跟着填充加深再提一点，保证「没有描边」之后仍有第二重反馈。 */
@@ -184,10 +191,12 @@
        正文 = 纸面」靠明度就能分开，不靠边框。边缘不发光、不描边，
        只保留从顶部受光向下淡出的纵向过渡。
        --read-paper 只留「不透明等效色」，供对比度核算与色板文档使用；
-       真正的填充是 --glass-fill，组件通过 --surface-glass 读它。 */
-    --read-paper: #091210;
-    --glass-fill: rgba(8, 16, 15, 0.78);
-    --glass-fill-toc: rgba(30, 44, 50, 0.64);
+       真正的填充是 --glass-fill，组件通过 --surface-glass 读它。
+       2026-11-30：正文 0.78 → 0.64、目录 0.64 → 0.56，让底色的绿和漂移光
+       真正透上来 —— 原来的浓度叠在深底上读成一层「脏玻璃」，不是厚度。 */
+    --read-paper: #0a1513;
+    --glass-fill: rgba(8, 16, 15, 0.64);
+    --glass-fill-toc: rgba(30, 44, 50, 0.56);
     --glass-rim: rgba(210, 255, 245, 0.20);
     --glass-sheen: rgba(210, 255, 245, 0.06);
     --glass-glow: rgba(95, 209, 181, 0.12);
@@ -320,7 +329,7 @@
     --accent-solid: #0f766e;
     --accent-top: #128175;
     --accent-ink: #f4faf8;
-    --accent-sheen: rgba(246, 255, 252, 0.16);
+    --accent-sheen: rgba(204, 250, 238, 0.24);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
     /* 第二强调（冷蓝）：浅色用深蓝当字（面板上 7.2:1），实心块压近白字；
        不要拿浅蓝当正文色，浅底上会读不出来。 */
@@ -412,27 +421,35 @@
     /* 2026-11-30：浅色受光整体收敛一档（0.78 → 0.55）。
        浅底本来就亮，纯白 0.78 在 30px 的小牌上读成「贴了一条白胶带」；
        0.55 的带青白仍能立起厚度，但不再是白纸边。深色不动（0.085 的青白更弱）。 */
-    --chip-plate-sheen: rgba(246, 255, 252, 0.66);
+    --chip-plate-sheen: rgba(224, 255, 248, 0.52);
+    /* 哑光受光（更新日志的 hash / 分类 / 季度小牌）：0.52 的带青白在
+       十几像素高的小牌上是一条硬亮边，正对光时读成塑料；收到 0.22，
+       仍是同色相的浅青，但只像纸面被照到，不再反光。 */
+    --matte-sheen: rgba(198, 236, 228, 0.22);
+    /* 浅色同步：冷灰青薄芯，比青绿标签更沉、更「技术元信息」 */
+    --hash-chip: rgba(74, 104, 102, 0.07);
     /* 按钮的受光边（见暗色一节）：浅色不再用 0.9 的纯白 ——
        大面积按钮上那是一条白线，0.58 的带青白才读成「受光」。 */
-    --btn-sheen: rgba(246, 255, 252, 0.66);
-    --btn-sheen-hover: rgba(250, 255, 253, 0.80);
+    --btn-sheen: rgba(224, 255, 248, 0.50);
+    --btn-sheen-hover: rgba(232, 255, 250, 0.66);
     /* 浅色下「受光」就是白：面板比底色亮，靠一条白边立起厚度（见暗色一节）。 */
     --chrome-sheen: rgba(246, 255, 252, 0.85);
     --chrome-edge: rgba(15, 118, 110, 0.13);
     /* 坞的顶光与坞内浅键：浅色底本来就亮，原先 0.85 / 0.60 的纯白压在
        49px 的胶囊和 38px 的小键上，读成「贴了一条白胶带」。收成 0.55 / 0.42
        并带一点青调 —— 仍然是受光，但不再是白纸。 */
-    --dock-sheen: rgba(240, 255, 251, 0.58);
-    --dock-key-sheen: rgba(240, 255, 251, 0.42);
+    --dock-sheen: rgba(228, 255, 249, 0.52);
+    --dock-key-sheen: rgba(228, 255, 249, 0.38);
     /* 浅色必须比深色多给一档：卡片面（0.78 白）与页面底的明度差比暗色更小，
        实测同样 0.13 的 rim 在浅色下几乎看不见。0.22 仍低于旧描边的 0.26。 */
     --card-rim-rest: rgba(15, 118, 110, 0.22);
     /* 浅色是同一块玻璃的高曝光档：正文略压深一档（让绿底透一点上来），
-       目录回到更接近白的浅档 —— 两块的明度差仍按「目录浅、正文深」。 */
-    --read-paper: #dbe9e7;
-    --glass-fill: rgba(226, 238, 239, 0.62);
-    --glass-fill-toc: rgba(248, 252, 253, 0.72);
+       目录回到更接近白的浅档 —— 两块的明度差仍按「目录浅、正文深」。
+       正文 0.62 → 0.46、目录 0.72 → 0.64：同一屏里往上提一档通透感，
+       正文仍比目录深，只是不再像一层刷在页面上的奶白膜。 */
+    --read-paper: #e1efed;
+    --glass-fill: rgba(226, 238, 239, 0.46);
+    --glass-fill-toc: rgba(250, 253, 254, 0.64);
     --glass-rim: rgba(15, 118, 110, 0.18);
     --glass-sheen: rgba(246, 255, 252, 0.32);
     --glass-glow: rgba(15, 118, 110, 0.09);
@@ -455,15 +472,15 @@
        等于没有；受光反过来用白，因为浅色面板靠一条白边立起厚度（与卡片同一条逻辑）。
        hover 一档必须比 idle 明显：--chip-fill-hover 在浅色是近白，压不住 5% 的青。 */
     --chip-veil: rgba(15, 118, 110, 0.05);
-    --chip-veil-sheen: rgba(246, 255, 252, 0.52);
+    --chip-veil-sheen: rgba(224, 255, 248, 0.42);
     --chip-veil-hover: rgba(15, 118, 110, 0.13);
     /* 技能胶囊：白卡上不能再用近白芯，否则中间是空的，所以体仍是青；
        受光反过来用白（浅色面板靠白边立起厚度，与卡片 / 按钮同一条逻辑），
        0.85 比暗色的 0.14 高一档 —— 浅色底吃对比。 */
     --skill-fill: rgba(15, 118, 110, 0.10);
     --skill-fill-hover: rgba(15, 118, 110, 0.16);
-    --skill-sheen: rgba(246, 255, 252, 0.66);
-    --skill-sheen-hover: rgba(250, 255, 253, 0.80);
+    --skill-sheen: rgba(224, 255, 248, 0.52);
+    --skill-sheen-hover: rgba(232, 255, 250, 0.66);
     /* --- 面板的「面」（与暗色同一套逻辑，只换过曝光档）---
        浅色面板已经接近白（L*96），纯白最多只能再给 +7 L*，所以「受光」不能靠加白：
        暗色那张卡之所以看起来被照亮，是因为它的 1px 边框比面板亮 14~16 L*；
@@ -551,17 +568,27 @@
     --scrim-page: var(--page-scrim);
     --wash-page: var(--page-wash);
 
-    /* 印章 = 时间块 / 动作块：默认走主强调；带下载动作时才换冷蓝 */
+    /* 印章 = 时间块 / 动作块：默认走主强调。
+       日期是纯信息，用淡青芯一档（soft），只有兼动作时才升到实心（fill）。 */
     --stamp-fill: var(--accent-fill);
     --stamp-ink: var(--accent-ink);
     --stamp-sheen: var(--accent-sheen);
     --stamp-solid: var(--accent-solid);
     --stamp-top: var(--accent-top);
+    --stamp-soft-fill: var(--primary-dim);
+    --stamp-soft-ink: var(--primary-text);
+    --stamp-soft-sheen: var(--accent-sheen);
 
     /* 角标 = 卡片右上角的属性：一律中性，颜色不携带「分类」语义 */
     --badge-body: var(--chip-plate);
     --badge-ink: var(--text-muted);
     --badge-sheen: var(--chip-plate-sheen);
+
+    /* 哑光受光：给更新日志里的小牌（hash / 分类 / 季度 / 标题跳转），
+       替代 --chip-plate-sheen / --accent-sheen 那档镜面高光 */
+    --sheen-matte: var(--matte-sheen);
+    /* 提交编号：中性冷灰青薄芯，和青绿的分类标签分开 */
+    --hash-body: var(--hash-chip);
 }
 
 
@@ -2163,6 +2190,10 @@ section {
 
 /* 渠道卡 = 「小标签 + 一颗动作」一行，值在第二行。值是链接（点邮箱发信、
    点 GitHub 跳转），动作只给重复次数最高的那件事（复制 / 打开），不做两套等价按钮。 */
+/* 渠道卡是「被照亮的一片」而不是一只描边盒：底取薄青芯，边界由顶部受光
+   和一级抬升投影给出；hover 只把投影加深、面抬一档，不画线。
+   原来那圈 1px --mica-chip-border 在浅色下是实青、深色下是 28% 白，
+   三张并排读成一排硬框，和全站「体 + 受光」的语言脱节。 */
 .contact-row {
     display: flex;
     flex-direction: column;
@@ -2170,9 +2201,13 @@ section {
     min-width: 0;
     padding: 0.85rem 0.95rem;
     background: var(--mica-chip);
-    border: 1px solid var(--mica-chip-border);
+    border: 0;
     border-radius: 12px;
-    transition: border-color var(--transition-speed);
+    box-shadow: var(--mica-elev-1), inset 0 1px 0 var(--chip-plate-sheen);
+    transition:
+        background var(--transition-speed),
+        box-shadow var(--transition-speed),
+        transform var(--transition-speed);
 }
 
 /* 邮箱值最长，独占整行；GitHub / Gitee 的值短，并排放两栏 */
@@ -2181,7 +2216,18 @@ section {
 }
 
 .contact-row:hover {
-    border-color: var(--line-accent);
+    background: var(--surface-raised);
+    box-shadow:
+        var(--mica-elev-2),
+        inset 0 1px 0 var(--chip-plate-sheen),
+        0 0 24px -12px var(--glow-accent);
+    transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .contact-row:hover {
+        transform: none;
+    }
 }
 
 .contact-row-head {
@@ -2705,10 +2751,11 @@ html.modal-open {
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--ink-2);
-    /* 2026-11-29：标题栏胶囊也进「体 + 顶部受光」这一族：
-       未选中是薄芯，选中是实心青 + 白字 + 一条受光，重点靠厚度而不是整圈描边。 */
+    /* 标题栏胶囊也进「体 + 顶部受光」这一族：
+       未选中是薄芯，选中是实心青 + 白字，重点靠厚度而不是整圈描边。
+       2026-11-30：这一族太小，白亮顶边会读成塑料，统一换成哑光受光。 */
     background: var(--chip-plate);
-    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
     border: 0;
     border-radius: 999px;
     cursor: pointer;
@@ -2725,13 +2772,13 @@ html.modal-open {
 .meta-chip:hover {
     color: var(--ink-accent);
     background: var(--chip-veil-hover);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
 }
 
 .meta-chip.active {
     color: var(--accent-ink);
     background: var(--accent-fill);
-    box-shadow: inset 0 1px 0 var(--accent-sheen);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
 }
 
 /* 跳转落点要避开 sticky 的导航条。
@@ -2769,9 +2816,11 @@ html.modal-open {
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.04em;
-    color: var(--accent-ink);
-    background: var(--accent-fill);
-    box-shadow: inset 0 1px 0 var(--accent-sheen);
+    /* 季度是「章节」而不是一枚按到底的按钮：淡青芯 + accent 字，
+       不再用实心青压白字。实心留给真正被选中的那颗 meta-chip。 */
+    color: var(--ink-accent);
+    background: var(--wash-accent);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
     border: 0;
     border-radius: 999px;
 }
@@ -2949,11 +2998,12 @@ a.changelog-item:hover {
     padding: 0.16rem 0.5rem;
     border: 0;
     border-radius: 5px;
-    /* 分类是「这一行是什么」的重点：实心底 + 顶受光，与选中胶囊同族，
-       不再靠一圈 accent 描边去喊话。 */
-    background: var(--accent-fill);
-    box-shadow: inset 0 1px 0 var(--accent-sheen);
-    color: var(--accent-ink);
+    /* 分类是「这一行是什么」：淡青芯 + accent 字。实心青留给了标题栏里
+       真正被选中的季度 —— 一行一条的记录如果每行都压一块实心，
+       整份日志会变成一排发亮的塑料签。淡底 + 受光更安静，也仍然扫得到。 */
+    background: var(--wash-accent);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+    color: var(--ink-accent);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.4;
@@ -2971,9 +3021,11 @@ a.changelog-item:hover {
     padding: 0.12rem 0.35rem;
     border: 0;
     border-radius: 4px;
-    /* hash 是技术元信息：中性薄芯 + 顶受光，和右侧实心的分类标签形成主次。 */
-    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-    background: var(--chip-plate);
+    /* hash 是技术元信息：中性薄芯 + 哑光受光，和右侧分类标签形成主次。
+       这枚只有 7 位数字宽，镜面高光会被读成一粒亮塑料；底色也不跟分类染青，
+       用一档冷灰青，读起来是一张贴在行首的编号贴纸。 */
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+    background: var(--hash-body);
     /* 不用 --text-muted：那档灰在暗色底上偏淡，编号读起来像被擦掉一层。
        提到 --text-dim 并把等宽数字加粗，编号才立得住，但仍比正文弱一档。 */
     color: var(--ink-2);
@@ -2987,10 +3039,10 @@ a.changelog-item:hover {
         color var(--transition-speed);
 }
 
-/* 整行可点时才给编号一点反馈：边框亮 accent，数字提一档中性亮度，
-   不跟着染成青色，免得 hover 时又和行尾的分类标签撞色 */
+/* 整行可点时才给编号一点反馈：只提一档中性亮度，不跟着染成青色，
+   免得 hover 时又和行尾的分类标签撞色。编号没有边框，别写 border-color
+   这种空转声明。 */
 a.changelog-item:hover .changelog-hash {
-    border-color: var(--line-accent);
     color: var(--ink-1);
 }
 
@@ -4263,8 +4315,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 
 .list-filters-head {
-    /* 整行放一条居中的统计说明（共 N 篇 · X 个标签），两侧各一段线；
-       移动端面板横排时它也顺理成章成了这一片胶囊的抬头 */
+    /* 居中放一颗统计小牌（共 N 篇 · X 个标签），它就是这一片胶囊的抬头；
+       移动端面板横排时，右侧再让出一颗关闭键 */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -4334,9 +4386,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 
 /* 栏顶那行「共 N 篇 · X 个标签」也是 .list-chip，但它是「说明 + 复位」，
-   不是托盘里的一格：不带体、不带受光，仍是一条压线。
-   完整重置在文件后段（胶囊全部规则之后）—— 这里只清填充与受光，
-   圆角与 active 态的实心底由那条高的特异性规则一并压掉。 */
+   不是普通筛选值：完整样式写在文件后段（胶囊规则之后），
+   与栏内胶囊同族，只是颜色退一档、不做选中弹跳。 */
 
 /* hover 只换底色，不做位移：栏内 12 颗同时上浮会读成一整块在抖。
    不写 border-color —— 桌面这儿的描边宽度是 0，写了也是空转；
@@ -5232,30 +5283,32 @@ html[data-pin-hidden] .pin-mark {
     font-size: 0.75rem;
 }
 
-/* 时间块：标签行的**第一位**，也是**唯一用实心 accent 的标签**。
-   位置从行尾挪到行首是刻意的：卡片在网格里左缘对齐，行尾会随标签数量左右浮动，
-   同月的卡显示同一个 2611 却排在不同横坐标上，读不成一列。放到最左之后，
-   一排卡片的时间戳竖向对齐，形成一条可以竖着读的时间轴。
-   实心块比灰字更容易扫，也就把「这是时间戳，不是内容标签」这层区分做了出来。 */
-/* 冷蓝只跟「取走」这个动作走，不跟页面走：带下载的文件型资源才把印章换成冷蓝，
-   网站型仍是青绿（去访问）。角标是信息，不参与换色 —— 一屏冷蓝因此稳定在
-   「每张卡最多一枚」，不会出现「冷蓝日期 + 中性角标 + 青标签」的三段色。 */
-.card-tag--action[data-download='1'] {
-    --stamp-fill: var(--cool-fill);
-    --stamp-ink: var(--cool-ink);
-    --stamp-sheen: var(--cool-sheen);
-    --stamp-solid: var(--cool-solid);
-    --stamp-top: var(--cool-top);
-}
-
+/* 时间块：标签行的**第一位**。位置从行尾挪到行首是刻意的：卡片在网格里左缘对齐，
+   行尾会随标签数量左右浮动，同月的卡显示同一个 2611 却排在不同横坐标上，读不成一列。
+   放到最左之后，一排卡片的时间戳竖向对齐，形成一条可以竖着读的时间轴。
+   信息型日期用淡青芯，动作型日期用实心青 —— 同色相、两档深度，读出「时间」与
+   「这里能点」的差别，又不会让一屏出现第二套颜色。 */
+/* 日期只有一个色相：青绿。深浅只分两层 ——
+   ① 纯信息的日期（博客卡）用淡青芯 + accent 字，读起来是时间标记；
+   ② 兼动作的日期（资源卡，点它下载 / 访问）才用实心青。
+   下载型与网站型不再换色相：色相统一之后，日期列跨卡片是一整条时间轴，
+   动作与否由实心 / 指针 / hover 表达，不再让「蓝日期 + 青标签」把一屏切成两段。 */
 .card-tag--time {
     flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.1rem);
+    background: var(--stamp-soft-fill);
+    color: var(--stamp-soft-ink);
+    box-shadow: inset 0 1px 0 var(--stamp-soft-sheen);
+    font-size: 0.75rem;
+    letter-spacing: 0.01em;
+}
+
+/* 资源卡的日期兼动作：同一色相压深一档，做成实心印章 —— 它是这一列里
+   唯一可点的日期，实心 + 顶部受光就够说明「这格能按」，不需要第二种颜色。 */
+.card-tag--time.card-tag--action {
     background: var(--stamp-fill);
     color: var(--stamp-ink);
     box-shadow: inset 0 1px 0 var(--stamp-sheen);
-    font-size: 0.75rem;
-    letter-spacing: 0.01em;
 }
 
 /* 日期内部再分三格：年 / 中点 / 月。
@@ -5312,8 +5365,7 @@ html[data-pin-hidden] .pin-mark {
     outline-offset: 1px;
 }
 
-/* 文件型资源的日期块兼「下载」入口：实心冷蓝块；网站型仍是青绿实心 ——
-   冷蓝 = 取走，青 = 去访问。hover 同样反转渐变，与青绿动作的手感一致。 */
+/* 动作日期的按下位只反转渐变，不换色相：整列时间戳的颜色关系保持不变。 */
 /* 定长标签不参与量化：语言角标是 2–4 个字母，套 2em 阶梯会把内容挤出去。
    更新日志的 type / hash 已各自拆出独立规则（见上方），不再共享这份材质。 */
 .code-block-lang {
@@ -5431,85 +5483,67 @@ html[data-pin-hidden] .pin-mark {
    整行一条细线、文字压在线上（两侧各留一段线），和胶囊区自然分开。
    触屏要 44px 的点击高度 —— 线只有 1px，靠 min-height 撑出热区。 */
 /* 栏顶这一行是「统计说明 + 复位」：共 8 篇 · 23 个标签。
-   统计原先挂在页头副标题前面，隔着半个屏幕去描述这一栏；搬上来之后数字和
-   胶囊第一次挨在一起，页头也就只剩标语。
-   它仍然是复位动作（空 data-*，筛选脚本按它同步「当前是否全选」），所以不能
-   退化成纯说明文字 —— 可点性靠反馈：hover 提色、两侧的线加深。
-   居中压线，和底部「—— 其他 N 个 ——」成对：两颗同字号（--chip-font）、
-   同 44px 热区、同一套灰阶，中间夹着整片胶囊区。 */
+   它已经是托盘里的一颗安静小牌：与栏内胶囊同一层「薄芯 + 顶受光」，
+   30px 高、8px 圆角，不再用两侧压线把说明包成标题。
+   托盘本身已经是容器，里面再画两条线等于套了两层框；小牌只在顶部
+   留一条受光，既有收口，又不和下面的胶囊抢结构。
+   它仍然是复位动作（空 data-*，筛选脚本按它同步「当前是否全选」）：
+   hover 提色、加深一档体，但不位移、不变形。 */
 .list-chip.list-chip-all {
-    /* 写成双类：`.list-filters-panel .list-chip`（0,2,0）会给栏内胶囊定 0.875rem，
-       单类选择器压不住，复位按钮必须用同一档特异性才能拿到自己的字号 */
-    display: flex;
-    flex: 1 1 auto;
+    display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0;
+    gap: 0.45rem;
+    min-height: 30px;
+    padding: 0 0.85rem;
     font-size: var(--chip-font);
     font-weight: 400;
     line-height: 1.45;
     color: var(--ink-3);
-    /* 数字等宽：篇数从 8 变成 18 时这一行不会整体挪位，两侧的线也不会跟着抖 */
+    /* 数字等宽：篇数从 8 变成 18 时这颗牌不会整体挪位 */
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    background: none;
+    background: var(--chip-plate);
     border: 0;
-    border-radius: 0;
-    transition: color 0.2s;
-}
-
-/* 两侧各一段线、文字压在中间（最窄留 1rem，免得被挤成一个点）。
-   和底部的「其他 N 个」用同一套画法，只是这里两侧对称、居中。 */
-.list-chip.list-chip-all::before,
-.list-chip.list-chip-all::after {
-    content: '';
-    flex: 1 1 auto;
-    min-width: 1rem;
-    height: 1px;
-    background: var(--line);
-    transition: background 0.2s;
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    transition: background 0.2s, box-shadow 0.2s, color 0.2s;
 }
 
 .list-chip.list-chip-all:hover {
-    background: none;
-    border: 0;
+    background: var(--chip-veil-hover);
     color: var(--ink-accent);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
 
-.list-chip.list-chip-all:hover::before,
-.list-chip.list-chip-all:hover::after {
-    background: var(--chip-border);
-}
-
-/* 全选时只提一档灰阶：它是说明行，不该像被选中的标签那样抢眼 */
+/* 全选时只提一档灰阶：它是说明 + 复位，不该像被选中的标签那样抢眼 */
 .list-chip.list-chip-all.active {
-    background: none;
-    border: 0;
+    background: var(--chip-plate);
     color: var(--ink-2);
     font-weight: 400;
 }
 
-/* 统计行 = 「说明 + 复位」，不是托盘里的一格：把它从胶囊的所有状态里摘干净。
-   这一条必须写在**所有**胶囊规则之后、且特异性压得住，否则会漏两层：
-   ① `.list-filters-panel .list-chip.active`（0,3,0，写在上面那条重置之后）会塞给它
-      实心底 + 一条白受光 —— 它自己就带 .active（复位态默认就是「全部」）；
-   ② `html.filters-open .list-filters-panel .list-chip`（含 html，0,3,1）会给它 8px 圆角。
-   漏掉的结果是一整行全透明的元素上只剩一条带圆角的白受光边 ——
-   这就是「托盘顶部那条缝」，桌面端一直都在，只是被顶部柔光带衬得更明显。
-   显式写回 radius / border，是因为这两个属性没有别的重置兜底。 */
+/* 托盘内的胶囊状态特异性更高（`.list-filters-panel .list-chip.active`），
+   这里用带 html 的整组选择器把统计牌从「实心底 + 8px 圆角」的通用态里摘出来，
+   但保持它自己也是一颗键：薄芯 + 顶受光 + 8px 圆角。 */
 html.filters-open .list-filters-panel .list-chip.list-chip-all,
-html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
 html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 .list-filters-panel .list-chip.list-chip-all,
-.list-filters-panel .list-chip.list-chip-all:hover,
 .list-filters-panel .list-chip.list-chip-all.active {
-    background: none;
-    box-shadow: none;
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     border: 0;
-    border-radius: 0;
+    border-radius: 8px;
+    color: var(--ink-2);
+    font-weight: 400;
+}
+
+html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
+.list-filters-panel .list-chip.list-chip-all:hover {
+    background: var(--chip-veil-hover);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    color: var(--ink-accent);
 }
 
 /* 选中的「强调」只落在文字上：实心底已经把整颗胶囊点亮，再画下划线就是同义重复 ——
@@ -5523,47 +5557,59 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 .list-chip-more {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    justify-content: center;
+    gap: 0.45rem;
     width: 100%;
     min-height: 44px;
-    padding: 0;
+    padding: 0 0.85rem;
     font-family: inherit;
     /* 与胶囊里的标签字同号（--chip-font = 13px）：它夹在胶囊之间，比它们大一号
-       会显得像另一个层级的标题。与栏顶那行统计因此也是同一号字 —— 上下两颗
-       压线标题把整片胶囊夹住，主次靠位置和颜色，不靠字号。 */
+       会显得像另一个层级的标题。 */
     font-size: var(--chip-font);
     font-weight: 400;
     color: var(--ink-2);
-    background: transparent;
+    /* 「其他 N 个」也是一颗键，不是一条压线：薄芯 + 顶受光，和栏内胶囊同族。
+       触屏 44px 热区靠 min-height 撑住，桌面托盘里收到 30px。 */
+    background: var(--chip-veil);
     border: 0;
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     cursor: pointer;
-    transition: color 0.2s;
-}
-
-.list-chip-more::before,
-.list-chip-more::after {
-    content: '';
-    flex: 1 1 auto;
-    height: 1px;
-    background: var(--line);
-    transition: background 0.2s;
+    transition: background 0.2s, box-shadow 0.2s, color 0.2s;
 }
 
 .list-chip-more:hover {
+    background: var(--chip-veil-hover);
     color: var(--ink-accent);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
 
-.list-chip-more:hover::before,
-.list-chip-more:hover::after {
-    background: var(--chip-border);
+/* 折叠指示：5px 方角旋转成 v，不引图标字体、不占额外节点。
+   aria-expanded 由 filter-panel.ts 维护，直接拿它翻转。 */
+.list-chip-more::after {
+    content: '';
+    flex: 0 0 auto;
+    width: 5px;
+    height: 5px;
+    border: 0;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    background: none;
+    transform: rotate(45deg) translate(-1px, -1px);
+    opacity: 0.7;
+    transition: transform 0.2s var(--spring-press), opacity 0.2s;
+}
+
+.list-chip-more[aria-expanded='true']::after {
+    transform: rotate(-135deg) translate(-1px, -1px);
 }
 
 /* 托盘里的收尾行是一块**真的控件**，不是一条压线。
    它原来是「细线 + 居中文字」的 44px 行：文字 18px，上下各空 13px，加上托盘内边距，
    最后一行胶囊底下留下 52px 的低墨区 —— 12 颗胶囊全都透明，静止时那一带几乎没有东西，
    整栏就显「底部空」。
-   改成通栏胶囊之后，那 52px 里 30px 是有填充的控件，真正的空只剩 8px；
-   同时与栏顶「共 N 篇 · X 个标签」那行凑成一对：**顶是线、底是面**，一栏有了起收。
+   改成通栏键之后，那 52px 里 30px 是有填充的控件，真正的空只剩 8px；
+   同时与栏顶「共 N 篇 · X 个标签」那颗小牌凑成一对：上下都是键，一栏有了起收。
    填充取 --mica-raised（它本来就是「面板上的可交互元素」那一档）：
    --chip-fill 在浅色下是近白，压在同样是近白的托盘上等于没有。
    基础规则的 44px 不动（触屏热区，测试也钉着它），只在托盘里收到 30px。 */
@@ -5579,33 +5625,6 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         color: var(--ink-2);
         /* 与托盘里的胶囊同一条受光边：它是同一材质上的一个键，只是更靠下 */
         box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    }
-
-    /* 左压线撤掉：胶囊自己就是边界，再画线会读成「胶囊被切开」 */
-    html.filters-open .list-chip-more::before {
-        display: none;
-    }
-
-    /* 右压线改成折叠指示：这只手是「还有 12 个没露出来」，箭头比一条线说得清。
-       用一个 5px 的方角旋转成 v 形，不引图标字体、不占额外节点；
-       aria-expanded 已经由 filter-panel.ts 维护，直接拿它翻转即可。 */
-    html.filters-open .list-chip-more::after {
-        content: '';
-        flex: 0 0 auto;
-        min-width: 0;
-        width: 5px;
-        height: 5px;
-        border: 0;
-        border-right: 1.5px solid currentColor;
-        border-bottom: 1.5px solid currentColor;
-        background: none;
-        transform: rotate(45deg) translate(-1px, -1px);
-        opacity: 0.7;
-        transition: transform 0.2s var(--spring-press), opacity 0.2s;
-    }
-
-    html.filters-open .list-chip-more[aria-expanded='true']::after {
-        transform: rotate(-135deg) translate(-1px, -1px);
     }
 
     html.filters-open .list-chip-more:hover {
@@ -5651,30 +5670,6 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         inset: -4px 0;
     }
 
-    /* 统计行不再是「—— 共 N 篇 ——」：这一片本身已经是一个容器，
-       两侧再画压线等于在容器里又套了一层框，是这段最挤的地方。
-       改成一颗安静的小牌，保留复位动作与 30px 热区。 */
-    html.filters-open .list-filters-panel .list-chip.list-chip-all,
-    html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
-    html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
-    .list-filters-panel .list-chip.list-chip-all,
-    .list-filters-panel .list-chip.list-chip-all:hover,
-    .list-filters-panel .list-chip.list-chip-all.active {
-        flex: 0 0 auto;
-        margin-inline: auto;
-        min-height: 30px;
-        padding: 0 0.8rem;
-        background: var(--chip-plate);
-        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-        border-radius: 8px;
-        color: var(--ink-3);
-    }
-
-    .list-filters-panel .list-chip.list-chip-all::before,
-    .list-filters-panel .list-chip.list-chip-all::after {
-        display: none;
-    }
-
     /* 展开 / 收起做成和筛选片同族的一颗小键，排在最后一颗标签之后：
        原来它是通栏 44px 大块、还夹在可见标签与长尾中间 —— 展开后整片被
        劈成两段，手机上像一条横幅压在标签堆里。现在只占一颗标签的宽度。 */
@@ -5698,25 +5693,6 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         overscroll-behavior: contain;
     }
 
-    .list-filters-panel .list-chip-more::before {
-        display: none;
-    }
-
-    /* 右压线换成折叠箭头：与桌面托盘同一写法，但这里保持 44px 热区 */
-    .list-filters-panel .list-chip-more::after {
-        content: '';
-        display: inline-block;
-        width: 5px;
-        height: 5px;
-        border-right: 1.5px solid currentColor;
-        border-bottom: 1.5px solid currentColor;
-        transform: rotate(45deg) translate(-1px, -1px);
-        transition: transform 0.2s;
-    }
-
-    .list-filters-panel .list-chip-more[aria-expanded='true']::after {
-        transform: rotate(-135deg) translate(-1px, -1px);
-    }
 }
 
 /* [hidden] 的 UA 规则是 display:none，但标签块写了 display:inline-flex，
@@ -6009,9 +5985,7 @@ body.reading :is(.blog-article, .nook-detail)::before {
     inset: var(--panel-inset, 0);
     z-index: -1;
     background-color: var(--surface-glass);
-    background-image:
-        linear-gradient(180deg, var(--sheen-glass), transparent 140px),
-        radial-gradient(120% 80% at 18% -12%, var(--sheen-glass), transparent 62%);
+    background-image: linear-gradient(180deg, var(--sheen-glass), transparent 140px);
     border: 0;
     border-radius: 14px;
     box-shadow: none;

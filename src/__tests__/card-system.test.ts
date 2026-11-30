@@ -203,9 +203,12 @@ describe('标签行：时间 → 数据块 → 标签 → +N', () => {
     expect(rule(css, '.card-tag-m')).toContain('font-weight: 600');
   });
 
-  it('时间块是标签行里唯一实心的块，颜色只读角色 token', () => {
+  it('时间块只有一个色相：信息型淡青、动作型实心青', () => {
     const css = read('src/style.css');
-    expect(rule(css, '.card-tag--time')).toContain('background: var(--stamp-fill)');
+    expect(rule(css, '.card-tag--time')).toContain('background: var(--stamp-soft-fill)');
+    expect(rule(css, '.card-tag--time.card-tag--action')).toContain(
+      'background: var(--stamp-fill)'
+    );
     expect(css).toContain('--stamp-fill: var(--accent-fill)');
     expect(rule(css, '.card-tag--data')).toContain('background: var(--surface-raised)');
     expect(tagGroup(css)).toContain('background: var(--chip-plate)');
@@ -391,7 +394,10 @@ describe('资源卡的时间块兼作动作入口', () => {
   });
 
   it('按下位只反转渐变、不换色相，也不加图标（列要等宽对齐）', () => {
-    expect(rule(css, '.card-tag--action')).toContain('cursor: pointer');
+    // 注意取独立的 `.card-tag--action {`（行首），不要命中 `.card-tag--time.card-tag--action`
+    const actionStart = css.indexOf('\n.card-tag--action {');
+    expect(actionStart).toBeGreaterThan(-1);
+    expect(css.slice(actionStart, css.indexOf('}', actionStart))).toContain('cursor: pointer');
     const hover = css.slice(css.indexOf('.card-tag--action:hover'));
     expect(hover.slice(0, 220)).toContain(
       'linear-gradient(180deg, var(--stamp-solid), var(--stamp-top))'

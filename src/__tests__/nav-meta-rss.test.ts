@@ -132,8 +132,8 @@ describe('移动端筛选片与首帧折叠', () => {
     expect(block).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
     expect(block).toContain('min-height: 36px');
     expect(block).toContain('inset: -4px 0');
-    expect(block).toContain('.list-chip.list-chip-all::before');
-    expect(block).toContain('display: none');
+    // 统计牌不再用两侧压线：它和胶囊一样是「体 + 受光」
+    expect(css).not.toContain('.list-chip.list-chip-all::before');
   });
 
   it('手机上展开按钮排在长尾之后，展开区限高', () => {
@@ -167,11 +167,12 @@ describe('移动端筛选片与首帧折叠', () => {
   it('关于 / 更新日志的胶囊与标签同一套光影重点', () => {
     const metaChip = css.slice(css.indexOf('.meta-chip {'), css.indexOf('.meta-chip[data-target]'));
     expect(metaChip).toContain('background: var(--chip-plate)');
-    expect(metaChip).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
+    expect(metaChip).toContain('box-shadow: inset 0 1px 0 var(--sheen-matte)');
     expect(css).toMatch(/\.meta-chip\.active \{[^}]*background: var\(--accent-fill\)/);
     expect(css).toMatch(/\.changelog-quarter-chip \{[^}]*box-shadow: inset 0 1px 0/);
     const type = css.slice(css.indexOf('.changelog-type {'), css.indexOf('.changelog-hash'));
-    expect(type).toContain('background: var(--accent-fill)');
+    // 分类是淡青芯 + accent 字：实心留给标题栏里真正选中的季度
+    expect(type).toContain('background: var(--wash-accent)');
     expect(type).toContain('box-shadow: inset 0 1px 0');
     expect(type).not.toContain('border: 1px solid');
   });

@@ -69,6 +69,19 @@ describe('联系卡', () => {
     expect(rule('.contact-action:hover')).toContain('var(--ink-accent)');
   });
 
+  it('渠道卡用光影而不是描边强调：体 + 顶受光 + 抬升投影，hover 只加深光', () => {
+    const row = rule('.contact-row');
+    expect(row).toContain('border: 0');
+    expect(row).toContain('background: var(--mica-chip)');
+    expect(row).toContain('box-shadow: var(--mica-elev-1)');
+    expect(row).toContain('inset 0 1px 0 var(--chip-plate-sheen)');
+    const hover = rule('.contact-row:hover');
+    expect(hover).toContain('var(--mica-elev-2)');
+    expect(hover).toContain('var(--glow-accent)');
+    // 旧的整圈描边反馈已撤：不再靠 border-color 提亮
+    expect(hover).not.toContain('border-color');
+  });
+
   it('没有内联样式，元信息一行把「何时找、找得到吗」说清', () => {
     expect(section).not.toContain('style="');
     for (const item of ['UTC+8', '邮件为主', '欢迎工作机会']) {

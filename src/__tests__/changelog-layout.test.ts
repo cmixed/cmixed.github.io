@@ -54,14 +54,16 @@ describe('更新日志条目的布局与标签分工', () => {
     const hash = rule('.changelog-hash');
     expect(hash).toContain('min-width: 4.6rem');
     // 2026-11-29：编号改中性薄芯 + 顶受光，不再用 mica-chip + 整圈描边
-    expect(hash).toContain('background: var(--chip-plate)');
-    expect(hash).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
+    // 2026-11-30：小牌换成哑光受光，白亮顶边在 7 位数字宽上是塑料感来源
+    expect(hash).toContain('background: var(--hash-body)');
+    expect(hash).toContain('box-shadow: inset 0 1px 0 var(--sheen-matte)');
     expect(hash).toContain('border: 0');
     const type = rule('.changelog-type');
     expect(type).toContain('margin-left: auto');
-    // 分类是重点：实心底 + 顶受光，主次靠厚度而不是一圈 accent 线
-    expect(type).toContain('background: var(--accent-fill)');
-    expect(type).toContain('box-shadow: inset 0 1px 0 var(--accent-sheen)');
+    // 分类是淡青芯 + accent 字：实心留给标题栏里真正选中的季度
+    expect(type).toContain('background: var(--wash-accent)');
+    expect(type).toContain('color: var(--ink-accent)');
+    expect(type).toContain('box-shadow: inset 0 1px 0 var(--sheen-matte)');
     // 共享的定长标签材质里只剩语言角标
     const shared = css.slice(
       css.indexOf('.code-block-lang {') - 120,

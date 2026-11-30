@@ -55,24 +55,23 @@ describe('列表页栏顶：统计说明兼复位', () => {
     expect(nookBuild).not.toContain('listStat');
   });
 
-  it('栏顶居中压线：文字居中、两侧各一段线，字号取 --chip-font', () => {
+  it('栏顶是一颗统计小牌：居中、与胶囊同字号、不再压线', () => {
     const block = css.slice(
       css.indexOf('.list-chip.list-chip-all {'),
-      css.indexOf('.list-chip.list-chip-all::before')
+      css.indexOf('.list-chip.list-chip-all:hover')
     );
     expect(block).toContain('justify-content: center');
-    expect(block).toContain('min-width: 0');
     // 字号不写死：栏顶这行和胶囊里的标签是同一号字（--chip-font = 13px）
     expect(block).toContain('font-size: var(--chip-font)');
-    expect(css).toContain('.list-chip.list-chip-all::before');
-    expect(css).toContain('.list-chip.list-chip-all::after');
+    // 容器本身已经收口，里面不再画两条线把说明包成标题
+    expect(block).toContain('min-height: 30px');
+    expect(block).toContain('border-radius: 8px');
+    expect(css).not.toContain('.list-chip.list-chip-all::before');
+    expect(css).not.toContain('.list-chip.list-chip-all::after');
   });
 
   it('底部「其他 N 个」与胶囊里的标签字同号', () => {
-    const block = css.slice(
-      css.indexOf('.list-chip-more {'),
-      css.indexOf('.list-chip-more::before')
-    );
+    const block = css.slice(css.indexOf('.list-chip-more {'), css.indexOf('.list-chip-more:hover'));
     expect(block).toContain('font-size: var(--chip-font)');
     // 字小了，触屏 44px 的热区要靠 min-height 撑住
     expect(block).toContain('min-height: 44px');

@@ -172,6 +172,15 @@ describe('阅读页的玻璃面板', () => {
     }
   });
 
+  it('玻璃保持通透：正文 alpha 暗 ≤ 0.66、浅 ≤ 0.50，且不再叠径向光池', () => {
+    expect(rgba(token(':root', '--glass-fill'))[3]).toBeLessThanOrEqual(0.66);
+    expect(rgba(token('[data-theme="light"]', '--glass-fill'))[3]).toBeLessThanOrEqual(0.5);
+    // 顶部受光只留一条纵向渐变，避免再叠一层把面板糊回「脏」
+    const paper = rule(`${HOST}::before`);
+    expect(paper).toContain('linear-gradient(180deg, var(--sheen-glass), transparent 140px)');
+    expect(paper).not.toContain('radial-gradient(120% 80%');
+  });
+
   it('域只覆盖角色，不改色板；链接 / 当前项仍青绿指路', () => {
     const host = rule(HOST);
     for (const name of ['--ink-1', '--ink-2', '--ink-3', '--line', '--surface-code']) {

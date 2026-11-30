@@ -73,13 +73,13 @@ describe('第二强调（冷蓝）的 token', () => {
 });
 
 describe('冷蓝的使用边界', () => {
-  it('冷蓝跟「取走」的动作走，不跟页面走：只有下载型时间块换冷蓝', () => {
-    expect(rule(".card-tag--action[data-download='1']")).toContain(
-      '--stamp-fill: var(--cool-fill)'
-    );
-    expect(rule(".card-tag--action[data-download='1']")).toContain('--stamp-ink: var(--cool-ink)');
-    expect(rule('.card-tag--time')).toContain('var(--stamp-fill)');
-    // 不再按 data-kind 整体换色：同一页里网站型资源的时间块仍是青绿
+  it('日期不换色相：信息型淡青、动作型实心青，下载/网站同一支', () => {
+    // 日期是时间轴，不再做第二强调：两档深度都由青绿系承担
+    expect(rule('.card-tag--time')).toContain('background: var(--stamp-soft-fill)');
+    expect(rule('.card-tag--time')).toContain('color: var(--stamp-soft-ink)');
+    expect(rule('.card-tag--time.card-tag--action')).toContain('background: var(--stamp-fill)');
+    // 旧的「下载日期换冷蓝」覆盖块已删除
+    expect(flat).not.toContain(".card-tag--action[data-download='1']");
     expect(flat).not.toContain(".card[data-kind='nook']");
   });
 
@@ -104,9 +104,7 @@ describe('冷蓝的使用边界', () => {
       expect(body, selector).not.toContain('var(--cool-');
       expect(body, selector).not.toContain('var(--accent-');
     }
-    expect(rule(".card-tag--action[data-download='1']")).toContain(
-      '--stamp-fill: var(--cool-fill)'
-    );
+    expect(rule('.card-tag--time.card-tag--action')).toContain('background: var(--stamp-fill)');
   });
 
   it('复制按钮用冷蓝，「打开」仍走青绿 hover', () => {
