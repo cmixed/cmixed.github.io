@@ -4030,10 +4030,10 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    上一版把填充和描边一起收掉（全透明），静止时整栏读成散落的文字、底部尤其空；
    可每颗再画一条 1px 描边又是 12 条线叠在 240px 里 —— 那正是这一栏最初显吵的原因。
    所以分割感改由**明度差 + 2px 间隙 + 受光边**承担：看得见形状，但读不出线条。
-   字号回到 --chip-font（13px）：--chip-cols 的量化宽度本来就是按 13px 算的，
+   字号取 --chip-font（13px）：栏内 12 颗按同一字号排，右缘才会对齐到同一列；
    这里写 0.875rem 会把每颗胶囊再放大约 7%，右缘因此参差。 */
 .list-filters-panel .list-chip {
-    /* 不要写 width: auto —— 那会盖掉 --chip-cols 的量化宽度，宽度退回内容自然值 */
+    /* 宽度交给内容：量化那套（--chip-cols）已撤，等宽字体自带对齐感 */
     height: 30px;
     padding: 0 0.5rem;
     font-size: var(--chip-font);
