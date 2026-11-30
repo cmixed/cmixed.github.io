@@ -30,17 +30,6 @@
     --accent-ink: #f1f8f5;
     --accent-sheen: rgba(210, 245, 235, 0.12);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
-    /* 第二强调（冷蓝）：只用于「取走」—— 文件型资源下载、复制。
-       橙色是青绿的互补色，压在整页青绿材质里太抢；冷蓝与主色同属冷色系，
-       靠更低的彩度和一档明度差区分动作。深色用亮灰蓝做字、蓝灰做体。 */
-    --cool-text: #9ec5e8;
-    --cool-dim: rgba(126, 170, 210, 0.14);
-    --cool-dim-hover: rgba(126, 170, 210, 0.24);
-    --cool-solid: #2d4d68;
-    --cool-top: #385d7c;
-    --cool-ink: #f2f8ff;
-    --cool-sheen: rgba(214, 236, 255, 0.22);
-    --cool-fill: linear-gradient(180deg, var(--cool-top), var(--cool-solid));
     --primary-dim: rgba(15, 118, 110, 0.18);
     /* 主按钮 hover 的填充：只加深一档，不做实心跳变 */
     --primary-dim-hover: rgba(15, 118, 110, 0.30);
@@ -331,16 +320,6 @@
     --accent-ink: #f4faf8;
     --accent-sheen: rgba(204, 250, 238, 0.24);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
-    /* 第二强调（冷蓝）：浅色用深蓝当字（面板上 7.2:1），实心块压近白字；
-       不要拿浅蓝当正文色，浅底上会读不出来。 */
-    --cool-text: #2d567a;
-    --cool-dim: rgba(45, 86, 122, 0.1);
-    --cool-dim-hover: rgba(45, 86, 122, 0.18);
-    --cool-solid: #3f6b8e;
-    --cool-top: #47759a;
-    --cool-ink: #f5faff;
-    --cool-sheen: rgba(240, 249, 255, 0.55);
-    --cool-fill: linear-gradient(180deg, var(--cool-top), var(--cool-solid));
     --primary-dim: rgba(15, 118, 110, 0.12);
     --primary-dim-hover: rgba(15, 118, 110, 0.22);
     --primary-glow: rgba(15, 118, 110, 0.18);
@@ -532,9 +511,6 @@
     --ink-2: var(--text-dim);
     --ink-3: var(--text-muted);
     --ink-accent: var(--primary-text);
-    --ink-cool: var(--cool-text);
-    --wash-cool: var(--cool-dim);
-    --wash-cool-hover: var(--cool-dim-hover);
     --ink-on-solid: var(--accent-ink);
     --ink-on-photo: var(--photo-ink);
 
@@ -1915,13 +1891,10 @@ section {
     opacity: 1;
 }
 
-/* 置顶卡：色带常亮到 0.55，不必等 hover 才看得见 */
+/* 置顶卡：色带常亮到 0.72，不必等 hover 才看得见；整卡的 rim / 辉光
+   在文件后段的 .card.is-pinned 里补齐。 */
 .card.is-pinned::before {
-    opacity: 0.55;
-}
-
-.card.is-pinned {
-    --card-rim: var(--wash-accent);
+    opacity: 0.72;
 }
 
 .card:hover {
@@ -2332,22 +2305,8 @@ section {
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
 
-/* 复制 = 本地取走，用第二强调；「打开」仍是导航，保持中性 / 青绿 hover。
-   静息共用同一层薄芯，冷蓝只落在字与图标上；hover / 已复制才给冷蓝底。 */
-.contact-action[data-copy] {
-    color: var(--ink-cool);
-}
-
-.contact-action[data-copy]:hover {
-    color: var(--ink-cool);
-    background: var(--wash-cool);
-}
-
-.contact-action[data-copy].is-copied {
-    color: var(--ink-cool);
-    background: var(--cool-dim-hover);
-    box-shadow: inset 0 1px 0 var(--cool-sheen);
-}
+/* 复制与打开共用同一套静息 / hover：动作由图标与文字区分，不再换色相。
+   全站只保留一套青绿强调。 */
 
 /* 元信息压在左栏底部（margin-top: auto 把剩余空间推到胶囊下方）：
    「什么时候找、找得到吗」一行说清，同时填掉左栏原本的空脚 */
@@ -4408,6 +4367,50 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     box-shadow: inset 0 1px 0 var(--accent-sheen);
 }
 
+/* ≥1280：把 12 颗胶囊收成一列「目录行」。
+   这一栏是导航，不是一排按钮 —— 整行可点、左标签右计数、行间只留 2px；
+   hover / 选中用淡青底 + 左侧 2px 青条，不再每颗都套一个 999px 胶囊。
+   行高仍是 30px，点击区反而比原来的胶囊更宽（整行 100%）。
+   选中不再压实心：一列实心块连起来比一排胶囊更吵，青条 + 淡底已经够指路。 */
+@media (min-width: 1280px) {
+    .list-filters-panel .list-filters {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 2px;
+    }
+
+    .list-filters-panel .list-filters .list-chip {
+        width: 100%;
+        height: 30px;
+        padding: 0 0.55rem 0 0.6rem;
+        justify-content: space-between;
+        border-radius: 7px;
+        background: transparent;
+        box-shadow: none;
+        color: var(--ink-2);
+    }
+
+    .list-filters-panel .list-filters .list-chip:hover {
+        background: var(--chip-veil);
+        color: var(--ink-accent);
+    }
+
+    .list-filters-panel .list-filters .list-chip.active,
+    .list-filters-panel .list-filters .list-chip.active:hover {
+        background: var(--wash-accent);
+        color: var(--ink-accent);
+        box-shadow: inset 2px 0 0 var(--ink-accent);
+    }
+
+    .list-filters-panel .list-filters .list-chip.active .list-chip-count {
+        color: var(--ink-accent);
+    }
+
+    .list-filters.expanded .list-chip.is-tail {
+        display: flex;
+    }
+}
+
 .list-chip-label {
     display: flex;
     align-items: center;
@@ -5299,7 +5302,7 @@ html[data-pin-hidden] .pin-mark {
     background: var(--stamp-soft-fill);
     color: var(--stamp-soft-ink);
     box-shadow: inset 0 1px 0 var(--stamp-soft-sheen);
-    font-size: 0.75rem;
+    font-size: var(--chip-font);
     letter-spacing: 0.01em;
 }
 
@@ -5326,12 +5329,15 @@ html[data-pin-hidden] .pin-mark {
     font-variant-numeric: tabular-nums;
 }
 
+/* 年和月都带着信息：年份给跨度、月份给位置，不能把年份压成背景。
+   两段同字重，只让中点退一档；字号与标签同档（13px），扫一列卡时
+   年月和小标签一样清楚，仍然靠位置与色块区分「这是时间」。 */
 .card-tag-y {
-    opacity: 0.72;
+    font-weight: 600;
 }
 
 .card-tag-s {
-    opacity: 0.5;
+    opacity: 0.55;
 }
 
 .card-tag-m {
@@ -6028,7 +6034,7 @@ body.reading .nook-detail-meta {
 /* 目录是比正文更浅的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。
    不画边框、不发光：模板内联的 1px 整圈 border 用透明色抵消（保留占位，
    免得面板宽度和目录文字行宽跳动），边缘交给明度差和顶部受光。 */
-body.reading .blog-toc {
+body.reading :is(.blog-toc, .nook-related) {
     color: var(--ink-2);
     --ink-1: var(--read-ink);
     --ink-2: var(--read-ink-dim);
@@ -6038,6 +6044,18 @@ body.reading .blog-toc {
     background-color: var(--surface-glass-toc);
     background-image: linear-gradient(180deg, var(--sheen-glass), transparent 56px);
     box-shadow: none;
+}
+
+/* 资源详情页多了一块左侧「相关资源」：它和博客目录共用同一层玻璃，
+   只是条目从标题换成资源。窄屏整块收起，详情仍保持原来的单栏；
+   只有宽屏进了两栏才把详情的自动居中与最大宽度让给栅格。 */
+@media (min-width: 1180px) {
+    body.reading .nook-detail-layout .nook-detail {
+        margin: 0;
+        width: 100%;
+        max-width: none;
+        padding: 2rem;
+    }
 }
 
 body.reading .blog-article > h1 {
@@ -6401,11 +6419,13 @@ body.reading .md-body tr:nth-child(even) {
 .card {
     --card-rim: var(--card-rim-rest);
     --card-elev: var(--mica-elev-1);
+    --card-glow: 0 0 0 0 transparent;
     --mica-panel-top-fade: 56px;
     box-shadow:
         inset 0 1px 0 var(--mica-panel-rim),
         inset 0 0 0 1px var(--card-rim),
-        var(--card-elev);
+        var(--card-elev),
+        var(--card-glow);
 }
 
 /* 置顶卡：顶部的三处「受光」全部换成本色。
@@ -6418,6 +6438,10 @@ body.reading .md-body tr:nth-child(even) {
     --mica-panel-rim: var(--card-rim-pin);
     --mica-panel-edge: var(--card-edge-pin);
     --mica-panel-top: var(--card-top-pin);
+    /* 置顶还要在「一圈」上看得出来：内缘提一档青，
+       外面加一层很淡的 accent 辉光；hover 仍只改 rim / elev，辉光不跳。 */
+    --card-rim: var(--line-accent);
+    --card-glow: 0 0 26px -14px var(--glow-accent);
 }
 
 /* 卡片 hover = 真玻璃：只有指针下的小卡加 backdrop-filter。
@@ -6821,23 +6845,8 @@ footer.edge-bounce {
     transform: scale(0.9);
 }
 
-/* 资源详情页的「下载」是本地取走动作：第二强调冷蓝；
-   「访问网站」仍按普通坞动作走青绿 hover。 */
-.fab-dock-btn[download] {
-    color: var(--ink-cool);
-}
-
-.fab-dock-btn[download]:hover,
-.fab-dock-btn[download]:focus-visible {
-    background: var(--cool-dim-hover);
-    box-shadow: inset 0 1px 0 var(--dock-key-sheen);
-    color: var(--ink-cool);
-}
-
-.fab-dock-btn[download]:focus-visible {
-    outline-color: var(--ink-cool);
-}
-
+/* 下载与访问网站共用普通坞键的 hover：动作语义交给图标与 aria-label，
+   不再用第二种颜色区分「取走」。 */
 @media (prefers-reduced-motion: reduce) {
     .fab-dock-btn { transition: background var(--transition-speed), color var(--transition-speed); }
     .fab-dock-btn:active { transform: none; }

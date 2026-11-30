@@ -136,8 +136,12 @@ describe('移动端筛选片与首帧折叠', () => {
     expect(css).not.toContain('.list-chip.list-chip-all::before');
   });
 
-  it('手机上展开按钮排在长尾之后，展开区限高', () => {
-    expect(read('src/client/filter-panel.ts')).toContain('filtersBox.appendChild(moreBtn)');
+  it('展开键停在可见标签之后，长尾在它下面，展开区限高', () => {
+    const script = read('src/client/filter-panel.ts');
+    expect(script).toContain('frag.appendChild(moreBtn)');
+    expect(script.indexOf('frag.appendChild(moreBtn)')).toBeLessThan(
+      script.indexOf('tail.forEach((chip) => frag.appendChild(chip))')
+    );
     expect(css).toContain('.list-filters-panel .list-filters.expanded');
     expect(css).toMatch(/\.list-filters\.expanded \{[^}]*max-height: 52vh/);
   });

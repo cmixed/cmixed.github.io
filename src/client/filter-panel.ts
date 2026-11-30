@@ -155,20 +155,22 @@
       const limit = Number.parseInt(raw, 10);
       if (!Number.isFinite(limit)) return;
 
+      /* 顺序固定为「可见标签 → 展开/收起键 → 长尾」：
+         键停在可见区的收口处，展开时长尾从它**下面**长出来，键本身不挪位，
+         指针不用追着按钮走就能再收起。之前把长尾排在键前面，展开后键被推到
+         长尾末尾，每次收起都要重新找一次。 */
       allChips.forEach((chip, index) => {
-        if (index >= limit) {
-          chip.classList.add('is-tail');
-          filtersBox.appendChild(chip);
-        } else {
-          chip.classList.remove('is-tail');
-          filtersBox.insertBefore(chip, moreBtn);
-        }
+        chip.classList.toggle('is-tail', index >= limit);
       });
+      const visible = allChips.slice(0, limit);
+      const tail = allChips.slice(limit);
+      const frag = document.createDocumentFragment();
+      visible.forEach((chip) => frag.appendChild(chip));
+      frag.appendChild(moreBtn);
+      tail.forEach((chip) => frag.appendChild(chip));
+      filtersBox.appendChild(frag);
 
-      // 折叠开关永远排在最后：展开后长尾接在可见标签后面，不会把它夹在中间。
-      filtersBox.appendChild(moreBtn);
-
-      const hidden = Math.max(0, allChips.length - limit);
+      const hidden = tail.length;
       moreBtn.hidden = hidden === 0;
       moreBtn.textContent = `其他 ${hidden} 个`;
       moreBtn.setAttribute('aria-expanded', 'false');

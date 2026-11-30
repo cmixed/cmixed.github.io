@@ -83,4 +83,26 @@ describe('列表页栏顶：统计说明兼复位', () => {
     expect(css).toContain('.list-chip.active:not(.list-chip-all) .list-chip-text');
     expect(css).not.toContain('.list-chip-all.active .list-chip-text');
   });
+
+  it('≥1280 的标签栏是一列行，不再是 12 颗胶囊', () => {
+    const block = css.slice(
+      css.indexOf('@media (min-width: 1280px) {\n    .list-filters-panel .list-filters {'),
+      css.indexOf('.list-chip-label {')
+    );
+    expect(block).toContain('flex-direction: column');
+    expect(block).toContain('width: 100%');
+    expect(block).toContain('background: transparent');
+    // 选中是淡青底 + 左侧 2px 青条，不再铺实心胶囊
+    expect(block).toContain('background: var(--wash-accent)');
+    expect(block).toContain('box-shadow: inset 2px 0 0 var(--ink-accent)');
+  });
+
+  it('展开键停在可见标签之后，长尾从它下面长出来（键不挪位）', () => {
+    const script = read('src/client/filter-panel.ts');
+    const more = script.indexOf('frag.appendChild(moreBtn)');
+    const tail = script.indexOf('tail.forEach((chip) => frag.appendChild(chip))');
+    expect(more).toBeGreaterThan(-1);
+    expect(tail).toBeGreaterThan(more);
+    expect(script).toContain('visible.forEach((chip) => frag.appendChild(chip))');
+  });
 });

@@ -267,7 +267,7 @@ function renderResources(resources: ResourceData[]): string {
     .join('');
 }
 
-function renderDetailPage(r: ResourceData): string {
+function renderDetailPage(r: ResourceData, all: ResourceData[]): string {
   const catIcon = categoryIcon(r.category);
   const catName = CATEGORY_NAMES[r.category] || r.category;
   const tags = r.tags.map((t) => `<span class="card-tag">${escapeXml(t)}</span>`).join('');
@@ -287,6 +287,30 @@ function renderDetailPage(r: ResourceData): string {
   const descriptionHtml = r.description
     ? `<p class="nook-detail-desc">${escapeXml(r.description)}</p>`
     : '';
+
+  /* 左侧「相关资源」：当前这条排最前并标成当前页，其次是同分类，再按更新时间倒序。
+     它复用博客文章页的目录托盘，只是条目从「正文标题」换成「资源名称 + 分类 / 体积」，
+     读者在详情页里仍能横向切换其余资源，不再只能退回列表。 */
+  const relatedOrder = [...all].sort((a, b) => {
+    const rank = (item: ResourceData): number =>
+      item.id === r.id ? 0 : item.category === r.category ? 1 : 2;
+    const diff = rank(a) - rank(b);
+    if (diff !== 0) return diff;
+    return (b.updated || b.date).localeCompare(a.updated || a.date);
+  });
+  const relatedHtml = relatedOrder
+    .map((item) => {
+      const isCurrent = item.id === r.id;
+      const cat = CATEGORY_NAMES[item.category] || item.category;
+      const size = item.url ? '链接' : item.size;
+      const meta = size ? `${escapeXml(cat)} · ${escapeXml(size)}` : escapeXml(cat);
+      const body = `<span class="nook-related-icon">${categoryIcon(item.category)}</span>
+                <span class="nook-related-body"><span class="nook-related-name">${escapeXml(item.title)}</span><span class="nook-related-meta">${meta}</span></span>`;
+      return isCurrent
+        ? `<span class="nook-related-item is-current" aria-current="page">${body}</span>`
+        : `<a class="nook-related-item" href="${encodeURIComponent(item.id)}.html">${body}</a>`;
+    })
+    .join('');
 
   const tpl = withScriptVersions(readFileSync(join(__dirname, 'template', 'detail.html'), 'utf-8'));
   const pinMark = r.pin ? pinBadge() : '';
@@ -312,11 +336,11 @@ function renderDetailPage(r: ResourceData): string {
             : []),
         ].join('')
       )
-      .replace('{{date}}', '')
       .replace('{{tags}}', tags)
       .replace('{{downloadBtn}}', downloadBtn)
       .replace('{{descriptionHtml}}', descriptionHtml)
       .replace('{{content}}', content)
+      .replace('{{related}}', relatedHtml)
   );
 }
 
@@ -342,7 +366,7 @@ async function build(): Promise<void> {
 
   // Generate detail pages
   for (const r of resources) {
-    const detailHtml = renderDetailPage(r);
+    const detailHtml = renderDetailPage(r, resources);
     writeFileSync(join(outDir, `${r.id}.html`), detailHtml);
   }
 

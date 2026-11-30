@@ -199,8 +199,11 @@ describe('标签行：时间 → 数据块 → 标签 → +N', () => {
     const css = read('src/style.css');
     expect(rule(css, '.card-tag-date')).toContain('inline-flex');
     expect(rule(css, '.card-tag-s')).not.toContain('margin');
-    expect(rule(css, '.card-tag-y')).toContain('opacity');
+    // 年与月同等重要：两段都 600，只让中点退一档；字号跟标签同档
+    expect(rule(css, '.card-tag-y')).toContain('font-weight: 600');
+    expect(rule(css, '.card-tag-y')).not.toContain('opacity');
     expect(rule(css, '.card-tag-m')).toContain('font-weight: 600');
+    expect(rule(css, '.card-tag--time')).toContain('font-size: var(--chip-font)');
   });
 
   it('时间块只有一个色相：信息型淡青、动作型实心青', () => {

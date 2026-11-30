@@ -36,7 +36,7 @@ describe('卡片只有一个渲染入口', () => {
       // 浮窗模板只剩渲染器里那一份
       expect(source, name).not.toContain('card-popover-title');
     }
-    expect(card).toContain('class="card" data-card');
+    expect(card).toContain("class=\"card${model.pinned ? ' is-pinned' : ''}\" data-card");
     expect(card).toContain('card-popover-title');
     expect(card).toContain('card-popover-desc');
     expect(card).toContain('card-popover-tags');

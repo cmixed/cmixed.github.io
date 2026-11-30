@@ -192,7 +192,7 @@ describe('阅读页的玻璃面板', () => {
     // 详情页正文仍读角色，不直读色板
     const content = rule('body.reading .nook-detail-content');
     expect(content).toContain('var(--ink-2)');
-    const toc = rule('body.reading .blog-toc');
+    const toc = rule('body.reading :is(.blog-toc, .nook-related)');
     expect(toc).toContain('background-color: var(--surface-glass-toc)');
     expect(toc).toContain('box-shadow: none');
     expect(toc, '目录不再发光').not.toContain('var(--glow-glass)');

@@ -66,6 +66,16 @@ describe('置顶标记：emoji，排在标题最前面', () => {
       "replace('{{titleHtml}}', pinMark + escapeXml(r.title))"
     );
   });
+
+  it('置顶卡带 is-pinned 类，顶部色带 / 青缘 / 辉光才吃得到', () => {
+    expect(read('src/lib/card.ts')).toContain("class=\"card${model.pinned ? ' is-pinned' : ''}\"");
+    const css = read('src/style.css');
+    expect(css).toMatch(/\.card\.is-pinned::before \{[^}]*opacity: 0\.72/);
+    expect(css).toMatch(/\.card\.is-pinned \{[^}]*--card-rim: var\(--line-accent\)/);
+    expect(css).toMatch(
+      /\.card\.is-pinned \{[^}]*--card-glow: 0 0 26px -14px var\(--glow-accent\)/
+    );
+  });
 });
 
 describe('顶部色带的圆角与卡片同心', () => {
