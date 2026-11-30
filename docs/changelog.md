@@ -308,3 +308,10 @@
 - **深色半透明底盘**：新增 `--nav-meta-bg`（暗 `rgba(2,8,8,.34)` / 浅 `rgba(8,28,26,.16)`）与角色 `--surface-nav-meta`，这一簇不再散在导航玻璃上，而是从一条更深的透明薄板上浮出来；板内仍用只读标签的「体 + 顶受光」。
 - **正文不删**：博客文章头部那行标签 + 元信息**始终保留**（权威来源），导航这份只服务滚动途中；手机 ≤767 收起导航簇，正文仍在。资源详情维持 ≥640 导航 / <640 正文的互补，中间不漏一段。
 - 测试：`nav-meta-rss.test.ts` 增加「不再 slice 前三颗 / 容器 flex + overflow + mask / `title` 占位 / 767 断点」断言；`color-docs` 重新生成（105 token）。`vp check`、332 项测试、`npm run build` 全绿；1440 / 1000 / 820 / 760 与深浅两主题截图复核。
+
+## 2026-11-30 21:50 筛选不再改版式 / 导航本页信息改成搜索框同档胶囊
+
+- **筛选只藏卡片，不改页面宽度**：根因是 `body` 为纵向 flex 时，带 `margin: 0 auto` 的页面容器会退化成 shrink-to-fit —— 博客筛到只剩「联系人」1 张卡时，`.blog-page` 从 1392 缩到 1014、列表区从 1056 缩到 678、卡片从 518 缩到 329；资源详情也会随正文长短变化（LDTools 1002 / Can I Use 1166）。现在 `.blog-page`、`.blog-article-layout`、`.nook-detail-layout` 都显式 `width: 100%`，宽度只由视口与 max-width 决定。
+- **资源网格保留空轨道**：`.nook-grid` 从 `auto-fit` 改成 `auto-fill`。auto-fit 在筛到 1 个分类时会把空轨道折掉，剩下那张卡被 `1fr` 拉成整行宽；auto-fill 保留空轨道，卡片的 252×189 与 x 位置不变。首页资源预览不参与筛选，仍用 auto-fit，避免大屏多出空列。
+- **导航本页信息与搜索框同档**：`.nav-meta` 改成 34px 高、999px 胶囊、左右 `clamp(.7rem, 1vw, .95rem)` 内边距 —— 之前 0.2rem 内边距让标签几乎贴着暗底边缘。标签 0.72rem、元信息 0.75rem，34px 高度下上下留白约 6px；暗底仍是 `--surface-nav-meta`（暗 0.34 / 浅 0.16），深色更暗、浅色用一档深青薄纱。
+- 测试：`list-filters.test.ts` 增加页容器 `width:100%` / 资源网格 auto-fill 断言，`narrow-overflow.test.ts` 同步 auto-fill，`nav-meta-rss.test.ts` 钉住 34px / 999px / 内边距与字号。`vp check`、333 项测试、`npm run build` 全绿；1440 / 1000 / 820 / 768 与深浅两主题截图复核。
