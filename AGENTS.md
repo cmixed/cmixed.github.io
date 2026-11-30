@@ -56,5 +56,6 @@ npm run build
 
 - `MAX_COMMITS` 目前 800。仓库总提交接近上限时调大 `scripts/site-meta.ts` 里的常量并同步 README，避免早期季度被截断导致指纹变化。
 - 改视觉 / 结构时，除了在 README 末尾追加当轮演进记录，**还要同步修订「设计说明」正文里描述当前状态的段落**（材质 token、断点阈值、入口位置、脚本清单等）。只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。当前规则以 README 开头的「2026-11-29 统一后的当前规则（速查）」表为准。
+- 颜色只有一个来源：`src/style.css` 的 `:root` / `[data-theme="light"]`。改 token 后跑 `pnpm run color-docs` 重新生成 `docs/colors.md`，再跑 `pnpm test`；`public/404.html` 手抄的暗色子集也必须同步（测试会逐条比对）。新增颜色 token 要先进 `scripts/build-color-docs.ts` 的 `GROUPS`，否则生成脚本会报「未归组」。
 - 季度总结（`src/data/quarter-summaries.json`）是一季一次的人工存档，构建期**只读不生成**；指纹变化只提醒人工复核，不要自动改写总结正文。
 - 推送前确认工作区干净；本仓库已发布为 GitHub Pages，`main` 的历史重写需要 `git push --force-with-lease` 并事先做 `git bundle` 全量备份。
