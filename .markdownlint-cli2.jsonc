@@ -24,7 +24,16 @@
     "MD060": true, // 表格管道风格（any：对齐 / 紧凑 / 紧贴皆可，但每张表要自洽）
   },
 
-  // 检查范围：参与构建的文章 + 仓库首页 README
-  "globs": ["blog/post/**/*.md", "nook/file/**/index.md", "README.md"],
+  // 检查范围：参与构建的文章 + README + AI 入口与长期维护的标准 / 设计 / 历史文档。
+  // 生成物（docs/colors.md）与归档（docs/compose/**）不在此列。
+  "globs": [
+    "blog/post/**/*.md",
+    "nook/file/**/index.md",
+    "README.md",
+    "AGENTS.md",
+    "docs/standards.md",
+    "docs/design.md",
+    "docs/changelog.md",
+  ],
   "ignores": ["nook/file/_template/**"],
 }

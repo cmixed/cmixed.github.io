@@ -1,6 +1,26 @@
-# 项目规范
+# 项目规范（AI 必读）
 
-本仓库是嘉哥的个人站点（Vite+ / TypeScript，无运行时框架）。任何 AI 助手在本仓库工作前先读本文件，尤其是提交信息一节。
+本仓库是嘉哥的个人站点（Vite+ / TypeScript，零运行时框架），构建产物直接部署到 GitHub Pages。
+任何 AI 在本仓库工作前按下面的顺序读，不要跳：
+
+1. **本文件** —— 硬规则、命令、提交格式。
+2. **[`docs/standards.md`](docs/standards.md)** —— 工程、视觉、内容、文档与交付标准。
+3. **[README 的「设计说明」速查表](README.md#设计说明)** 与 **[`docs/design.md`](docs/design.md)** —— 当前设计决策。
+4. **[`docs/changelog.md`](docs/changelog.md)** —— 只用于查历史，**不作当前依据**。
+
+## 文档地图
+
+| 文件 | 提供什么 | 更新时机 |
+| --- | --- | --- |
+| `AGENTS.md` | AI / 协作者的硬规则与入口 | 规则本身变化时 |
+| [`docs/standards.md`](docs/standards.md) | 工程标准：单一来源、代码 / 视觉 / 内容 / 文档 / 交付 | 标准变化时 |
+| `README.md` | 仓库首页 + 站点「关于本站」内容源；当前规则速查表 | 项目介绍 / 命令 / 速查表变化时 |
+| [`docs/design.md`](docs/design.md) | 当前设计说明：每条规则的现状、理由、实测 | 视觉 / 交互行为变化时 |
+| [`docs/changelog.md`](docs/changelog.md) | 按时间追加的演进记录（历史） | 每轮改动追加，不改旧条目 |
+| [`docs/colors.md`](docs/colors.md) | 颜色 token 色板（脚本生成，勿手改） | 改颜色后由 `pnpm color-docs` 生成 |
+| `docs/compose/**` | 一次性计划与报告（归档） | 不再更新 |
+
+**优先级**：`AGENTS.md` > `docs/standards.md` > `docs/design.md` > `docs/changelog.md` > `docs/compose/**`。
 
 ## 提交信息（强制）
 
@@ -40,6 +60,59 @@ npm run build
 
 **不要**为不合规标题加兜底、白名单、覆盖表、豁免基线或展示层归一化。历史已于 2026-11-15 全量重写为合规；新提交不合规就改提交信息（未推送时用 `git commit --amend`），不要改解析规则。
 
+## 交付流程（强制）
+
+1. **改在单一来源上**（见 `docs/standards.md` 第 2 节）：卡片走 `src/lib/card.ts`、图标走
+   `src/lib/icons.ts`、颜色 / 尺寸走 `src/style.css`、客户端逻辑走 `src/client/*.ts`。
+2. **同步文档**（矩阵见 `docs/standards.md` 第 6 节）：
+   - 视觉 / 交互行为 → 修订 `docs/design.md` 当前段落 + 在 `docs/changelog.md` 追加一条；
+     README 速查表只在规则本身变化时改。
+   - 工程规则 → 本文件与/或 `docs/standards.md`。
+   - 新增长期文档 → 更新 `docs/standards.md` 文档地图，并加进 `.markdownlint-cli2.jsonc` 的 `globs`。
+3. **补测试**：每个不变量至少一条源码级断言（`src/__tests__/`），与实现同一次提交。
+4. **跑通交付链**：
+
+   ```bash
+   npx vp check
+   npx vp test run
+   npm run build
+   ```
+
+   `npm run build` 是全量构建；`vp build` 只建主站，**会清空 `dist/` 里的博客 / 小窝**，不要当全量用。
+5. **分提交**：代码一条、`docs:` 一条；不要跳过钩子或 `--no-verify`。
+
+## 不可破坏的约束
+
+- **单一来源**：卡片 `renderCard()`、图标 `icons.ts`、颜色 / 材质 `style.css`、提交解析
+  `COMMIT_TITLE`、站点「关于本站」`README.md`。不要新增第二套 HTML / 类名 / 色值。
+- **卡片根是 `<a>`**，卡内动作只能是 `role="link"` + `tabindex="0"` + `data-card-action` 的
+  span，由 `card-action.ts` 接管；`card-preview.ts` 捕获阶段必须放行 `[data-card-action]`。
+- **按钮不画整圈颜色边框**：统一「体 + 顶部 1px 受光」，层级靠体实度 + 字亮 + 尺寸，
+  hover 只加深体；颜色边框只留给输入框 / 焦点环 / 代码语言角标。见 `docs/design.md`「按钮」一节。
+- **页脚 / 坞 / 卡片浮窗**：`body` 纵向 flex + 页脚 `margin-top: auto` 保证短页面也贴底；
+  宽屏（≥769）不预留坞的占位，≤768 才按 `--dock-h` / `--dock-gap` + 1rem 让位；坞收起时
+  `html[data-dock-hidden]` 收回。五个页面模板不写页脚尺寸。隐藏的卡片浮窗必须是
+  `display: none`（`transition` 带 `allow-discrete`），不能改回 `visibility: hidden`。
+- **颜色只有一个来源**：`src/style.css` 的 `:root` / `[data-theme="light"]`。改 token 后跑
+  `pnpm color-docs` 重新生成 `docs/colors.md`，再跑 `pnpm test`；`public/404.html` 手抄的
+  暗色子集必须同步（测试逐条比对）。新增 token 要先进 `scripts/build-color-docs.ts` 的 `GROUPS`。
+  第二强调（暖）只表达「取走 / 分类」（下载、复制、资源分类），选中 / 导航仍青绿；
+  文章阅读页的暖纸面是 `body.reading` 独立 scope，只包文章本体，纸外仍是青绿。
+- **客户端脚本不能有顶层 `import` / `export`**：`src/client/*.ts` 由 `scripts/client-scripts.ts`
+  编成固定文件名的经典脚本（`theme.js` / `cursor.js` / `ui.js` / `list.js`）。
+- **生成物不手改**：`docs/colors.md`、`src/lib/brand-icons.ts`、`dist/**`、
+  `blog/vendor/highlight.min.js`。改源头再重新生成。
+- **README 是站点内容**：它会被渲染进页脚的「关于本站」弹窗，按 h1/h2 分节；`##` 标题
+  同时被 `scripts/site-meta.ts` 的 `ABOUT_NAV` 使用，改名要同步脚本与测试。
+- **历史只追加**：`docs/changelog.md` 不改写旧条目；旧结论被取代时，在新条目里写明，
+  当前状态以 `docs/design.md` 与 README 速查表为准。
+- `MAX_COMMITS` 目前 800。仓库总提交接近上限时调大 `scripts/site-meta.ts` 的常量并同步 README，
+  避免早期季度被截断导致指纹变化。
+- 季度总结（`src/data/quarter-summaries.json`）是一季一次的人工存档，构建期**只读不生成**；
+  指纹变化只提醒人工复核，不要自动改写总结正文。
+- 推送前确认工作区干净；已发布为 GitHub Pages，`main` 的历史重写需要
+  `git push --force-with-lease` 并事先做 `git bundle` 全量备份（高风险操作，先确认）。
+
 ## 常用命令
 
 | 命令 | 用途 |
@@ -51,14 +124,4 @@ npm run build
 | `pnpm brand-icons` | 重新生成语言 / 平台的品牌图标（`src/lib/brand-icons.ts`）。加语言 / 平台时改 `scripts/build-brand-icons.ts` 的 `SOURCES` 再跑。生成文件不要手改 |
 | `pnpm color-docs` | 从 `src/style.css` 重新生成 `docs/colors.md`。改任何颜色 token 后必跑，新增 token 要先归组 |
 
-交付前依次跑通 `vp check` → `vp test run` → `npm run build`，并按上面的格式分提交（代码一条、`docs:` 一条）。
-
-## 其它约定
-
-- `MAX_COMMITS` 目前 800。仓库总提交接近上限时调大 `scripts/site-meta.ts` 里的常量并同步 README，避免早期季度被截断导致指纹变化。
-- 改视觉 / 结构时，除了在 README 末尾追加当轮演进记录，**还要同步修订「设计说明」正文里描述当前状态的段落**（材质 token、断点阈值、入口位置、脚本清单等）。只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。当前规则以 README 开头的「2026-11-29 统一后的当前规则（速查）」表为准。
-- 卡片只有一个渲染入口：`src/lib/card.ts` 的 `renderCard()`。`src/main.ts`、`blog/build.ts`、`nook/build.ts` 三处都调它，差异只用根节点的 `data-kind`（home / blog / nook）× `data-surface`（preview / list），不要再新增卡片 HTML 或根类名。标签行顺序（时间块 → 数据块 → 标签 → `+N`）、日期块（`26·11`，`cardDateParts()` 拆三段）、`+N` 收起、右上角角标（`cardAttribute()` 的 `fromTag`）都在这个文件里定。
-- 卡片根是 `<a>`，HTML 不允许链接套链接：卡内任何动作都写成 `role="link"` + `tabindex="0"` + `data-card-action` 的 span，由 `src/client/card-action.ts`（编进 `ui.js`）接管点击与 Enter / Space；`card-preview.ts` 在捕获阶段必须放行 `[data-card-action]`，否则手机预览模式下日期块点不动。
-- 颜色只有一个来源：`src/style.css` 的 `:root` / `[data-theme="light"]`。改 token 后跑 `pnpm run color-docs` 重新生成 `docs/colors.md`，再跑 `pnpm test`；`public/404.html` 手抄的暗色子集也必须同步（测试会逐条比对）。新增颜色 token 要先进 `scripts/build-color-docs.ts` 的 `GROUPS`，否则生成脚本会报「未归组」。
-- 季度总结（`src/data/quarter-summaries.json`）是一季一次的人工存档，构建期**只读不生成**；指纹变化只提醒人工复核，不要自动改写总结正文。
-- 推送前确认工作区干净；本仓库已发布为 GitHub Pages，`main` 的历史重写需要 `git push --force-with-lease` 并事先做 `git bundle` 全量备份。
+交付前依次跑通 `npx vp check` → `npx vp test run` → `npm run build`，并按上面的格式分提交（代码一条、`docs:` 一条）。

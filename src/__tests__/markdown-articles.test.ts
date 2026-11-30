@@ -12,9 +12,16 @@ import {
 const root = process.cwd();
 
 describe('仓库内的 Markdown 文章', () => {
-  it('检查范围覆盖博客、资源小窝与 README', () => {
+  it('检查范围覆盖博客、资源小窝、README、AGENTS 与长期维护文档', () => {
     const files = selectRepositoryFiles(loadConfig());
     expect(files).toContain('README.md');
+    expect(files).toContain('AGENTS.md');
+    expect(files).toContain('docs/standards.md');
+    expect(files).toContain('docs/design.md');
+    expect(files).toContain('docs/changelog.md');
+    // 生成物与归档不参与：改了源头再生成，不靠手写合规
+    expect(files).not.toContain('docs/colors.md');
+    expect(files.some((file) => file.startsWith('docs/compose/'))).toBe(false);
     expect(files.some((file) => /^blog\/post\/.+\.md$/.test(file))).toBe(true);
     expect(files.some((file) => /^nook\/file\/.+\/index\.md$/.test(file))).toBe(true);
     expect(files.some((file) => file.startsWith('nook/file/_template/'))).toBe(false);
