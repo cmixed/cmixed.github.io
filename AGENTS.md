@@ -93,9 +93,13 @@ npm run build
   宽屏（≥769）不预留坞的占位，≤768 才按 `--dock-h` / `--dock-gap` + 1rem 让位；坞收起时
   `html[data-dock-hidden]` 收回。五个页面模板不写页脚尺寸。隐藏的卡片浮窗必须是
   `display: none`（`transition` 带 `allow-discrete`），不能改回 `visibility: hidden`。
-- **颜色只有一个来源**：`src/style.css` 的 `:root` / `[data-theme="light"]`。改 token 后跑
-  `pnpm color-docs` 重新生成 `docs/colors.md`，再跑 `pnpm test`；`public/404.html` 手抄的
-  暗色子集必须同步（测试逐条比对）。新增 token 要先进 `scripts/build-color-docs.ts` 的 `GROUPS`。
+- **颜色只有一个来源，且分三层**：色板在 `src/style.css` 的 `:root` / `[data-theme="light"]`，
+  角色在紧随其后的「角色层」块（`--ink-*` / `--line` / `--surface-*` / `--stamp-*` / `--badge-*`
+  / `--scrim*`），组件只读角色。改色板后跑 `pnpm color-docs` 重新生成 `docs/colors.md`，再跑
+  `pnpm test`；新增 token 要先进 `scripts/build-color-docs.ts` 的 `GROUPS`。
+  `public/404.html` 不再手抄色号 —— 它由 `scripts/inline-tokens.ts` 在构建期注入同一份暗色 token；
+  `cursor.ts` 的颜色也改成读 `--fx-*`。`color-architecture.test.ts` 会拒绝组件区的裸色值
+  与对纯色板的直接引用。
   第二强调（暖）只表达「取走 / 分类」（下载、复制、资源分类），选中 / 导航仍青绿；
   文章阅读页是 `body.reading` 的木质 scope：纸面 / 文内标签 / 目录木搁板走暖木，
   不画边框硬影、顶边与目录对齐；scope 外导航 / 坞 / 页脚与链接、目录当前项仍青绿。

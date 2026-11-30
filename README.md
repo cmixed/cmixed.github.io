@@ -107,6 +107,7 @@
 │   ├── icon-tokens.ts       # HTML 里的 {{icon:…}} → 内联 SVG（首页 Vite 入口）
 │   ├── site-meta.ts         # README + git log → dist/site-about.json / site-commits.json（页脚两个悬浮框）
 │   ├── build-color-docs.ts  # style.css 的颜色 token → docs/colors.md（新增 token 未归组会报错）
+│   ├── inline-tokens.ts     # 把暗色 token 注入 public/404.html（那一页不加载 style.css）
 │   ├── build-brand-icons.ts # 语言 / 平台品牌图标 → src/lib/brand-icons.ts
 │   ├── build-spring.ts      # 弹簧曲线采样成 CSS linear()，写回 style.css 标记区
 │   ├── quarter-summary.ts   # 季度总结缺口检查（只列素材，不生成正文）

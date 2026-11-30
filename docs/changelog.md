@@ -210,3 +210,31 @@
 - 测试：`read-paper.test.ts` 增柔和边缘、顶边对齐、木片标签、木搁板目录断言。
 - 文档：design 阅读一节、standards、AGENTS、README 速查表同步为「森林木质 scope」。
 
+## 2026-11-30 19:00 颜色架构：色板 → 角色 → 组件
+
+- **问题**：站点已经有 98 个颜色 token，但它们是「颜料」不是「用途」—— 组件直接写
+  `var(--text-dim)` / `var(--primary)` / `var(--border)`，同一用途在不同组件可能挑到不同色号；
+  404 手抄 30 多个 token、`cursor.ts` 里留了两套 RGB 常量、两个模板各有一处内联色，
+  这三处旁路不跟色板走，「改一处全变」只对引用同一 token 的地方成立。
+- **三层**：色板（色号）→ 角色（`--ink-1/2/3`、`--ink-accent`、`--ink-warm`、`--line`、
+  `--surface-*`、`--wash-*`、`--stamp-*`、`--badge-*`、`--scrim*`，共 33 个）→ 组件。
+  角色只写一次、值指向色板，主题切换靠 `var()` 惰性求值自动跟随；域与动作只覆盖角色。
+  组件区 269 处直读色板全部改读角色，`body` 的底色也从 `--bg` 改 `--surface-page`。
+- **暖色收窄为「取走」**：原先资源卡按 `data-kind='nook'` 整体暖化，每张卡「分类角标 +
+  下载日期块」两枚暖色，页内出现「暖、暖、青、青」四段。现在角标与详情页分类标签回中性
+  （分类是属性，区分靠图标），只有 `.card-tag--action[data-download='1']` 覆盖 `--stamp-*`：
+  **一张卡最多一枚暖色，且它一定是可以点的那一枚**。
+- **旁路收口**：新增 `scripts/inline-tokens.ts`，构建期把 `:root` 的暗色 token 与四条
+  时段柔光注入 `public/404.html`（只留 `:root` + 占位标记，不再手抄）；`cursor.ts` 改读
+  `--fx-*` 六个 token，并在 `data-theme` 变化时失效缓存；`post.html` 的目录遮罩改
+  `var(--scrim)`，`detail.html` 只剩打印样式的固定浅灰（已注释说明）。
+- **守卫**：新增 `color-architecture.test.ts`（6 条）—— 组件区不许有裸色值（mask / 阴影 /
+  图片压字渐变 / 打印除外）、不许直接引用纯色板、角色值必须来自色板、组件引用的角色必须
+  已定义、指针颜色必须读 token、模板与 404 不许手写颜色。`color-docs.test.ts` 的 404 一组
+  改成「占位 + 注入结果与 `:root` 一致」。
+- 色板新增 `--photo-ink`、`--page-scrim`、`--page-wash`、`--fx-*` 六条，`docs/colors.md`
+  从 98 个 token / 12 组变成 107 个 / 13 组。
+- 校验：`vp check`（86 文件格式 / 74 文件 lint+类型）、326 项测试、`pnpm run build` 全绿；
+  五页 × 深浅两主题截图复核：资源页暖色只出现在文件型下载卡上，网站型与博客卡全青。
+
+

@@ -77,6 +77,11 @@
 - **不引入运行时依赖 / 框架**；需要交互能力时先看现有 `src/client` 有没有可复用件。
 - **HTML 转义在边界做**：用户可见文本经 `esc()` / `escapeHtml()` 再拼进 HTML；
   卡片内动作必须是 `role="link"` + `tabindex="0"` + `data-card-action` 的 span（根节点是 `<a>`，链接不能套链接）。
+- **颜色分三层，组件只读角色**：色板（`:root` 的色号）→ 角色（`--ink-*` / `--line` /
+  `--surface-*` / `--stamp-*` / `--badge-*` / `--scrim*`）→ 组件。组件里**不要**出现
+  `#rrggbb` / `rgba()`，也**不要**直接读 `var(--text)` / `var(--primary)` / `var(--border)`
+  这类纯色板 —— 用对应角色。域（nook 下载、`body.reading`）只覆盖角色，不改色板。
+  `color-architecture.test.ts` 会扫描组件区，两条都会失败。
 - **样式只用 token**：颜色、边框、阴影、圆角、间距都从 `src/style.css` 取；面板改底色用
   `background-color`，**不要用 `background:` 简写**（会把共享的受光 `background-image` 重置成 `none`）。
 - **动效只碰 `transform` / `opacity`**；静止时零每帧开销；系统 `prefers-reduced-motion` 下停掉
@@ -140,12 +145,12 @@
 ### 主题与验收
 
 - 颜色只来自 token；改完同时看 `data-theme="dark"` 与 `"light"`，对比度和层次都不能塌。
-- 实心块：青绿用 `--accent-fill` / `--accent-ink`，暖色用 `--warm-fill` / `--warm-ink`；
-  裸 `#fff` 只允许出现在「压在实心底上的文字」且要注释；`--mica-wash-2` 是唯一保留的
-  纯白 token（中性洗色）。
-- **第二强调（暖）只表达「取走 / 分类」**：文件型资源下载、复制、资源分类角标 / 标签；
-  选中、导航当前页、网站型与非下载时间块仍用青绿。深棕 / 赭石做体，亮琥珀 / 深赭做字 ——
-  不要拿深棕 / 米黄当正文色。`warm-accent.test.ts` 钉住使用边界与 AA 对比度。
+- 实心块：青绿走 `--stamp-fill` / `--stamp-ink`（默认角色，指向 `--accent-*`），
+  暖色走 `--warm-fill` / `--warm-ink`；裸 `#fff` 只允许出现在「压在实心底上的文字」且要注释；
+  `--mica-wash-2` 是唯一保留的纯白 token（中性洗色）。
+- **第二强调（暖）只表达「取走」**：文件型资源下载、复制邮箱、详情页下载坞键；
+  分类是「属性」用中性，选中、导航当前页、网站型与非下载时间块仍用青绿。深棕 / 赭石做体，
+  亮琥珀 / 深赭做字 —— 不要拿深棕 / 米黄当正文色。`warm-accent.test.ts` 钉住使用边界与 AA 对比度。
 - **文章阅读页是独立的木质 scope**：`body.reading` 内的纸面 / 暖墨 / 文内木片标签 /
   代码表格 / 目录木搁板同族走暖木；纸面不画边框与硬影、顶边与目录对齐、正文列宽不变。
   scope 外的导航 / 坞 / 页脚保持青绿，链接与目录当前项仍用 `--primary-text`。
