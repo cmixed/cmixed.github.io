@@ -48,6 +48,8 @@ const LIGHT_PROPS = new Set([
   '-webkit-backdrop-filter',
   'mask-image',
   '-webkit-mask-image',
+  'mask',
+  '-webkit-mask',
   'background-image',
 ]);
 
@@ -141,6 +143,10 @@ const ROLE_NAMES = [
   '--surface-chrome',
   '--surface-popover',
   '--surface-code',
+  '--surface-glass',
+  '--rim-glass',
+  '--sheen-glass',
+  '--glow-glass',
   '--wash-accent',
   '--wash-accent-hover',
   '--glow-accent',

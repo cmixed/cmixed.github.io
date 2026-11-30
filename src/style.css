@@ -178,20 +178,22 @@
     /* 卡片的 rim 单独一档：卡片面与页面底只差 1.15:1，用导航那种 0.16 会「散」；
        但也不回到 --border 的 0.22 —— 那正好是刚去掉的那条线。 */
     --card-rim-rest: rgba(150, 220, 205, 0.18);
-    /* --- 阅读版式（只作用于 body.reading，即博客文章页）---
-       文章本体是一张暖纸面：深色深棕、浅色米黄，字用暖墨。
-       纸面之外（导航 / 目录 / 坞 / 页脚）仍是青绿 Mica，不跟着暖。
-       暗色 ink / dim / muted 对纸面约 14.1 / 10.0 / 6.2:1。 */
-    --read-paper: #241b16;
-    --read-paper-rim: rgba(224, 176, 108, 0.16);
-    --read-paper-sheen: rgba(255, 236, 204, 0.06);
-    --read-ink: #f2e9dc;
-    --read-ink-dim: #d3c5b3;
-    --read-muted: #a99a86;
-    --read-rule: rgba(224, 200, 168, 0.16);
-    --read-zebra: rgba(224, 200, 168, 0.06);
-    --read-code-surface: #1a130f;
-    --read-raised: #2e231b;
+    /* --- 阅读 / 玻璃面板（body.reading 与 404 共用同一套材质）---
+       半透明深青底 + 顶部受光 + 四周渐变柔光边框，不再是一张暖色纸。
+       --read-paper 只留「不透明等效色」，供对比度核算与色板文档使用；
+       真正的填充是 --glass-fill，组件通过 --surface-glass 读它。 */
+    --read-paper: #101b19;
+    --glass-fill: rgba(10, 22, 20, 0.72);
+    --glass-rim: rgba(210, 255, 245, 0.30);
+    --glass-sheen: rgba(210, 255, 245, 0.12);
+    --glass-glow: rgba(95, 209, 181, 0.18);
+    --read-ink: #e8eded;
+    --read-ink-dim: #b0c4c4;
+    --read-muted: #93a9aa;
+    --read-rule: rgba(120, 190, 180, 0.22);
+    --read-zebra: rgba(95, 209, 181, 0.06);
+    --read-code-surface: #14201f;
+    --read-raised: #1c2a30;
     /* 目录托盘滚到边界时的内阴影：暗色下用一层黑压出「还有内容」，
        不用 mask 渐隐 —— 那会把托盘自己的上下边缘一起淡掉。 */
     --toc-fade: rgba(0, 0, 0, 0.45);
@@ -422,18 +424,19 @@
     /* 浅色必须比深色多给一档：卡片面（0.78 白）与页面底的明度差比暗色更小，
        实测同样 0.13 的 rim 在浅色下几乎看不见。0.22 仍低于旧描边的 0.26。 */
     --card-rim-rest: rgba(15, 118, 110, 0.22);
-    /* 阅读版式（见暗色一节）：米黄纸面 + 暖墨；
-       ink / dim / muted 对 #f6ecd8 约 13.0 / 7.3 / 5.1:1。 */
-    --read-paper: #f6ecd8;
-    --read-paper-rim: rgba(138, 90, 26, 0.16);
-    --read-paper-sheen: rgba(255, 252, 244, 0.5);
-    --read-ink: #2c241b;
-    --read-ink-dim: #5a4a38;
-    --read-muted: #766049;
-    --read-rule: rgba(138, 90, 26, 0.18);
-    --read-zebra: rgba(138, 90, 26, 0.05);
-    --read-code-surface: #ece0c9;
-    --read-raised: #efe3cc;
+    /* 浅色是同一块玻璃的高曝光档：形制不变，只换曝光 */
+    --read-paper: #f2f8f9;
+    --glass-fill: rgba(242, 248, 249, 0.62);
+    --glass-rim: rgba(15, 118, 110, 0.26);
+    --glass-sheen: rgba(246, 255, 252, 0.55);
+    --glass-glow: rgba(15, 118, 110, 0.14);
+    --read-ink: #162221;
+    --read-ink-dim: #3f5656;
+    --read-muted: #465a5a;
+    --read-rule: rgba(90, 140, 130, 0.26);
+    --read-zebra: rgba(15, 118, 110, 0.05);
+    --read-code-surface: #e4edee;
+    --read-raised: #eaf3f4;
     --toc-fade: rgba(15, 40, 33, 0.10);
     /* 浅色同样要比 0.78 更透一档：0.78 的白压在 #d0e2db 上几乎是纯白板 */
     --toc-surface: rgba(242, 248, 249, 0.62);
@@ -524,6 +527,11 @@
     --surface-chrome: var(--mica-chrome);
     --surface-popover: var(--popover-surface);
     --surface-code: var(--code-surface);
+    /* 玻璃面板：阅读正文与 404 面板共用；只换曝光，不换形制 */
+    --surface-glass: var(--glass-fill);
+    --rim-glass: var(--glass-rim);
+    --sheen-glass: var(--glass-sheen);
+    --glow-glass: var(--glass-glow);
 
     /* 强调的「非实心」档：淡底 / 光晕 / 全强度填充 */
     --wash-accent: var(--primary-dim);
@@ -1801,8 +1809,8 @@ section {
    列宽仍然取下界、直接溢出容器。320px 视口下 section 内宽只有 258px，
    裸 280px 会把网格撑到 292px（实测），文档 scrollWidth 多出 3px。
    写成 min(100%, 280px) 之后：宽容器照旧按 280px 排多列，窄容器退化成 100%，
-   不依赖断点也不会在非常规宽度上翻车。资源小窝列表页早就用这个写法
-   （`minmax(min(100%, 250px), 1fr)`，见 nook/index.html），这里对齐它。 */
+   不依赖断点也不会在非常规宽度上翻车。资源小窝列表页现在改成固定双栏
+   （见 nook/index.html），项目卡仍按自身密度 auto-fit。 */
 .projects-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -5207,7 +5215,7 @@ html[data-pin-hidden] .pin-mark {
 /* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
    它是这张卡的度量，不是它的标签，所以用抬升面而不是芯。
    前导三块（时间 / 数据 / 计数）都收一档字号与内边距：它们要和标签挤在同一行，
-   250px 的资源卡上每省 4px 就能多露出一颗标签。 */
+   窄屏单栏的资源卡上每省 4px 就能多露出一颗标签。 */
 .card-tag--data {
     flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.12rem);
@@ -5883,13 +5891,11 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 }
 
 /* ===== 阅读版式：只作用于博客文章页（body.reading）=====
-   方案 A（柔化）+ B（色调）落地在这里，全部走变量，不动字号、不动布局：
-   ① 正文从「带青的灰绿」换成暖中性墨色（--read-ink / --read-ink-dim）——
-      长文里冷色相的灰字读久了会发飘，暖中性更容易长时间停留；
-   ② 正文与标题的层级靠明度，不靠色相（标题 ink、正文 ink-dim、注释仍是 muted）；
-   ③ 引用块从「3px 实心 accent + 整块淡青底」收成「2px accent 竖线 + 无底」：
-      长行里一块有色底会把段落切碎，去掉底色后它靠缩进和竖线仍然成立；
-   ④ 分隔线换 --read-rule（中性 14%），不再借用 mint 的 --border。
+   落地在这里，全部走变量，不动字号、不动布局：
+   ① 正文面板改成半透明玻璃（--surface-glass）+ 渐变光影边框，不再用暖色纸；
+   ② 文字三档读域内角色 --ink-1/2/3，层级靠明度不靠色相；
+   ③ 引用块是「2px accent 竖线 + 无底」：长行里一块有色底会把段落切碎；
+   ④ 分隔线读 --line，域内指向青调中性线。
    范围只用 body.reading：首页的「关于本站」浮窗同样用 .md-body，不能跟着变。 */
 
 /* --- 列宽：由「每行字数 × 正文字号」推导，不再写死像素 ---
@@ -5925,7 +5931,7 @@ body.reading.measure-wide {
 }
 
 body.reading .md-body {
-    color: var(--read-ink-dim);
+    color: var(--ink-2);
 }
 
 body.reading .md-body h1,
@@ -5937,43 +5943,39 @@ body.reading .md-body h6,
 body.reading .md-body strong,
 body.reading .md-body th,
 body.reading .md-body dt {
-    color: var(--read-ink);
+    color: var(--ink-1);
 }
 
 body.reading .md-body blockquote {
     border-left-width: 2px;
-    /* 纸内的结构线用暖墨：青绿只留给「可操作」的链接，读起来不把引用误认成入口 */
-    border-left-color: var(--ink-warm);
+    /* 结构线用青绿（与链接同族），不再借暖木色 */
+    border-left-color: var(--ink-accent);
     background: none;
-    color: var(--read-ink-dim);
+    color: var(--ink-2);
 }
 
 body.reading .md-body hr {
-    border-color: var(--read-rule);
+    border-color: var(--line);
 }
 
-/* ===== 阅读纸面：森林里的木质书桌 =====
-   深色 = 深绿林地 + 木质纸面，浅色 = 薄荷林地 + 米黄纸面。
-   纸面用伪元素向外扩一圈，**正文列宽不变**（64 / 80 字/行不受影响）；
-   顶部不再外扩（inset top 0）+ 文章自身 padding-top，让纸面顶边与目录顶边对齐。
-   纸面不画边框、不投硬影：只靠色相与一层顶部受光立起来，避免一块突兀的色板。
-   文内标签 / 代码 / 表格随纸面走木质；目录也是一块木搁板；
-   纸外的导航 / 坞 / 页脚仍是青绿 Mica，链接与目录当前项保留青绿做路标。 */
+/* ===== 阅读面板：半透明玻璃 + 光影过渡边框 =====
+   参考「游戏对话框」：深色半透明面压在页面底色上，四周一道上亮下暗、中段淡出的
+   柔光边框，顶部 1px 受光，向外大半径淡出 —— 没有硬描边、没有硬投影。
+   两主题共用同一形制，只换曝光（--glass-* 由色板给出，组件读 --surface-glass）。
+   **不加常驻 backdrop-filter**：纸面面积是项目卡的 4–6 倍，背后的 75s 漂移层一直在动，
+   长文滚动时每帧重栅格化太贵；半透明 + 受光已经能读出「一层玻璃」。
+   正文列宽不变：面板用伪元素外扩，内容仍是 64 / 80 字/行。
+   域只覆盖角色（--ink-* / --line / --surface-code / --wash-page），不覆盖色板。 */
 body.reading .blog-article {
     isolation: isolate;
-    color: var(--read-ink-dim);
+    color: var(--ink-2);
     padding-top: 2rem;
-    /* 纸内组件（标签 / 代码 / 表格 / 上下篇）改用暖色语义；变量只挂在文章子树。 */
-    --text: var(--read-ink);
-    --text-dim: var(--read-ink-dim);
-    --text-muted: var(--read-muted);
-    --border: var(--read-rule);
-    --code-surface: var(--read-code-surface);
-    --bg-secondary: var(--read-raised);
-    /* 文内标签也是木片：暖底 + 羊皮纸字，不再是在木桌上贴青绿贴纸 */
-    --chip-plate: var(--warm-dim);
-    --chip-plate-sheen: var(--read-paper-sheen);
-    --mica-chip-text: var(--read-ink-dim);
+    --ink-1: var(--read-ink);
+    --ink-2: var(--read-ink-dim);
+    --ink-3: var(--read-muted);
+    --line: var(--read-rule);
+    --surface-code: var(--read-code-surface);
+    --wash-page: var(--read-zebra);
 }
 
 body.reading .blog-article::before {
@@ -5981,54 +5983,79 @@ body.reading .blog-article::before {
     position: absolute;
     inset: 0 -1.5rem -2rem;
     z-index: -1;
-    background-color: var(--read-paper);
-    /* 顶部受光 + 左上光池：木面被林间光斜照，纯平色会读成一块贴纸 */
+    background-color: var(--surface-glass);
     background-image:
-        linear-gradient(180deg, var(--read-paper-sheen), transparent 140px),
-        radial-gradient(120% 80% at 18% -12%, var(--read-paper-sheen), transparent 62%);
+        linear-gradient(180deg, var(--sheen-glass), transparent 140px),
+        radial-gradient(120% 80% at 18% -12%, var(--sheen-glass), transparent 62%);
     border: 0;
     border-radius: 14px;
-    box-shadow: none;
+    box-shadow:
+        inset 0 1px 0 var(--sheen-glass),
+        0 0 20px 0 var(--glow-glass),
+        0 28px 72px -36px var(--glow-glass);
     pointer-events: none;
 }
 
-/* 目录 = 同一张书桌旁的木搁板：与纸面同族，顶边对齐，当前项仍用青绿指路。 */
+/* 渐变过渡边框：mask 只留 1px 的环，上下亮、中段淡出 —— 像一道落下来的光，
+   而不是一圈等亮的线。圆角与玻璃面一致，不画 border（那会在浅色下变成硬框）。 */
+body.reading .blog-article::after {
+    content: '';
+    position: absolute;
+    inset: 0 -1.5rem -2rem;
+    z-index: 0;
+    border-radius: 14px;
+    padding: 2px;
+    background: linear-gradient(
+        180deg,
+        var(--rim-glass) 0%,
+        var(--rim-glass) 6%,
+        transparent 32%,
+        transparent 68%,
+        var(--rim-glass) 94%,
+        var(--rim-glass) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+}
+
+/* 目录同形制：更透的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。 */
 body.reading .blog-toc {
-    color: var(--read-ink-dim);
-    --text: var(--read-ink);
-    --text-dim: var(--read-ink-dim);
-    --text-muted: var(--read-muted);
-    --border: var(--read-paper-rim);
-    background-color: var(--read-raised);
-    background-image: linear-gradient(180deg, var(--read-paper-sheen), transparent 56px);
+    color: var(--ink-2);
+    --ink-1: var(--read-ink);
+    --ink-2: var(--read-ink-dim);
+    --ink-3: var(--read-muted);
+    --line: var(--rim-glass);
+    background-color: var(--surface-glass);
+    background-image: linear-gradient(180deg, var(--sheen-glass), transparent 56px);
     box-shadow:
-        inset 0 1px 0 var(--read-paper-sheen),
+        inset 0 1px 0 var(--sheen-glass),
+        0 0 0 1px var(--rim-glass),
         var(--mica-elev-1);
 }
 
-/* 标题与导语比正文亮一档；Meta 用暖 muted。 */
 body.reading .blog-article > h1 {
-    color: var(--read-ink);
+    color: var(--ink-1);
 }
 
 body.reading .blog-article-desc {
-    color: var(--read-ink);
-    border-left-color: var(--ink-warm);
+    color: var(--ink-1);
+    border-left-color: var(--ink-accent);
 }
 
 body.reading .blog-article-meta,
 body.reading .blog-nav-post-label {
-    color: var(--read-muted);
+    color: var(--ink-3);
 }
 
-/* 代码块自带 hljs 的底色，会盖住 pre 的 --code-surface；纸内把它换回暖纸。 */
 body.reading .md-body .hljs {
-    background: var(--read-code-surface);
+    background: var(--surface-code);
 }
 
-/* 表格斑马行：纸面上用暖色薄雾，不再借页面底色的 rgba。 */
 body.reading .md-body tr:nth-child(even) {
-    background: var(--read-zebra);
+    background: var(--wash-page);
 }
 
 @media (max-width: 768px) {

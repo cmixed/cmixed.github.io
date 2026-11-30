@@ -30,14 +30,18 @@
            「列表页头部」「小标签」两节里，博客与资源小窝共用同一份。 */
 
         .nook-page { --list-max: 800px; max-width: var(--list-max); margin: 0 auto; padding: 3rem 2rem; }
-        /* 250px 一档：1120px 内容宽（减去左右 padding 后 1056）正好排 4 列 —— 原来 320px 只能排 3 列，
-           卡片显得空、留白多。卡片内容是「标题 2 行 + 摘要 3 行 + 标签 + 元信息」，
-           250px 够放。grid-auto-rows: 1fr 让同一页所有卡片等高。 */
+        /* 双栏：资源只有 5 个，250px 的 auto-fit 会排成 4 列，每张卡被压成小方块，
+           标题两行、摘要三行、标签一行全挤在 250px 里。固定两列后卡片约 500px，
+           行宽回到舒适区；grid-auto-rows: 1fr 仍让同一页所有卡片等高。
+           ≤720px 退一栏。将来资源多到十几条，把 repeat(2,…) 换成 repeat(3,…) 即可。 */
         .nook-grid {
             display: grid;
             gap: 1rem;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-auto-rows: 1fr;
+        }
+        @media (max-width: 720px) {
+            .nook-grid { grid-template-columns: minmax(0, 1fr); }
         }
 
         /* 浮窗样式统一在 style.css 的「卡片浮窗」一节（博客与资源小窝共用），

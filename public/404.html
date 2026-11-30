@@ -151,7 +151,7 @@
             max-width: 480px;
             width: 100%;
             padding: 3rem 2rem;
-            background: var(--mica-surface);
+            background: var(--surface-glass);
             background-image:
                 linear-gradient(180deg, var(--mica-panel-edge) 0, transparent 1px),
                 radial-gradient(240px 180px at var(--mx, 50%) var(--my, 0%),
@@ -160,10 +160,14 @@
                 radial-gradient(closest-side at 50% 50%, transparent 58%, var(--mica-panel-inner) 100%),
                 linear-gradient(0deg, var(--mica-panel-edge-b) 0, transparent 1px),
                 linear-gradient(0deg, var(--mica-panel-shade), transparent 96px);
-            border: 1px solid var(--border);
+            border: 0;
             border-radius: 16px;
-            box-shadow: var(--mica-elev-1);
-            transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s, --glare 0.28s ease;
+            /* 与阅读页同一块玻璃：顶部 1px 受光 + 极淡内缘 + 向外淡出的柔光，没有硬描边 */
+            box-shadow:
+                inset 0 1px 0 var(--sheen-glass),
+                0 0 0 1px var(--rim-glass),
+                0 28px 72px -36px var(--glow-glass);
+            transition: background-color 0.3s, box-shadow 0.3s, --glare 0.28s ease;
         }
         /* 指针悬停 = 真玻璃（与主站同一套：只有指针下的那一张开模糊） */
         @media (hover: hover) and (pointer: fine) {
@@ -191,36 +195,36 @@
             font-family: 'Orbitron', 'JetBrains Mono', monospace;
             font-size: clamp(5rem, 15vw, 10rem);
             font-weight: 900;
-            color: var(--primary-text);
-            text-shadow: 0 0 40px rgba(95, 209, 181, 0.3);
+            color: var(--ink-accent);
+            text-shadow: 0 0 40px var(--glow-glass);
             line-height: 1;
         }
         .msg {
             font-size: 1.2rem;
-            color: var(--text-dim);
+            color: var(--ink-2);
             margin: 1.5rem 0 2rem;
         }
         .btn {
             display: inline-block;
             padding: 0.8rem 1.5rem;
-            border: 1px solid var(--primary);
+            border: 0;
             background: var(--mica-raised);
-            color: var(--primary-text);
+            box-shadow: inset 0 1px 0 var(--btn-sheen);
+            color: var(--ink-accent);
             text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            font-size: 0.85rem;
-            transition: all 0.3s;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            transition: background-color 0.3s, box-shadow 0.3s;
         }
         .btn:hover {
-            background: var(--primary);
-            color: var(--bg);
+            background: var(--wash-accent-hover);
         }
         .status {
             position: fixed;
             bottom: 2rem;
             font-size: 0.75rem;
-            color: var(--text-muted);
+            color: var(--ink-3);
         }
     </style>
 </head>
@@ -236,9 +240,9 @@
     <div class="page">
         <div class="panel">
             <div class="code">404</div>
-            <div class="msg">// 目标不存在，信号丢失</div>
-            <a href="/" class="btn">返回基地</a>
-            <div class="status">SYSTEM: PAGE_NOT_FOUND | STATUS: LOST_SIGNAL</div>
+            <div class="msg">// 这条路径没有被点亮</div>
+            <a href="/" class="btn">回到主页</a>
+            <div class="status">CMIXED / 404 · 未找到该页面</div>
         </div>
     </div>
     <script>

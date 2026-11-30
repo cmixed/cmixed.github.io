@@ -3,13 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 
 /**
- * 文章阅读页的暖纸面（2026-11-30）。
+ * 文章阅读页的玻璃面板（2026-11-30 晚）。
  *
- * 纸面只包住 `.blog-article`（标题 → 正文 → 上下篇）：用伪元素向外扩一圈，
- * **正文列宽不变**；导航 / 目录 / 坞 / 页脚仍在纸外，保持青绿 Mica。
- * 纸内文字用暖墨，链接仍是 `--primary-text`（青绿 = 可操作）。
- * 这里钉住：token 两套主题齐备、纸内文字过 AA、纸面 glass 组件使用暖变量、
- * 纸内代码 / 表格 / 引用不再露出冷色底。
+ * 形制：半透明玻璃底 + 顶部 1px 受光 + 上下亮、中段淡出的渐变边框 + 向外柔光，
+ * 没有硬描边也没有硬投影；两主题共用 --glass-* 角色，只换曝光。
+ * 域只覆盖角色（--ink-* / --line / --surface-code），不改色板；
+ * 导航 / 坞 / 页脚仍在玻璃之外，正文列宽 64 / 80 字不变。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const css = readFileSync(join(ROOT, 'src', 'style.css'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -44,9 +43,12 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('文章阅读页的暖纸面', () => {
-  it('两套主题都有纸面、暖墨与纸内控件面', () => {
+describe('文章阅读页的玻璃面板', () => {
+  it('两套主题都有玻璃四件套与不透明等效色', () => {
     for (const block of [':root', '[data-theme="light"]']) {
+      for (const name of ['--glass-fill', '--glass-rim', '--glass-sheen', '--glass-glow']) {
+        expect(token(block, name), `${block} ${name}`).toMatch(/^rgba\(/);
+      }
       for (const name of [
         '--read-paper',
         '--read-ink',
@@ -57,12 +59,10 @@ describe('文章阅读页的暖纸面', () => {
       ]) {
         expect(token(block, name), `${block} ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
       }
-      expect(token(block, '--read-paper-rim')).toMatch(/^rgba\(/);
-      expect(token(block, '--read-zebra')).toMatch(/^rgba\(/);
     }
   });
 
-  it('纸内暖墨对纸面 / 抬升面都过 AA（≥ 4.5）', () => {
+  it('玻璃上的三档文字对不透明等效色都过 AA（≥ 4.5）', () => {
     const pairs = [
       [':root', '--read-ink', '--read-paper'],
       [':root', '--read-ink-dim', '--read-paper'],
@@ -81,47 +81,50 @@ describe('文章阅读页的暖纸面', () => {
     }
   });
 
-  it('纸面只包住 .blog-article：伪元素外扩，列宽不变', () => {
+  it('面板只包住 .blog-article：伪元素外扩，列宽不变', () => {
     const paper = rule('body.reading .blog-article::before');
-    expect(paper).toContain('content:');
     expect(paper).toContain('position: absolute');
-    expect(paper).toContain('inset:');
-    expect(paper).toContain('background-color: var(--read-paper)');
-    // 没有不带 body.reading 的全局纸面
+    expect(paper).toContain('inset: 0 -1.5rem -2rem');
+    expect(paper).toContain('background-color: var(--surface-glass)');
     expect(flat).not.toMatch(/(?<!body\.reading )\.blog-article::before \{/);
   });
 
-  it('纸面柔和且与目录顶边对齐：不画边框 / 硬影，顶部不外扩', () => {
+  it('光影过渡边框：2px 环用 mask 挖出来，上下亮中段淡出，无硬边 / 硬影', () => {
+    const rim = rule('body.reading .blog-article::after');
+    expect(rim).toContain('padding: 2px');
+    expect(rim).toContain('mask-composite: exclude');
+    expect(rim).toContain('linear-gradient(');
+    expect(rim).toContain('var(--rim-glass)');
     const paper = rule('body.reading .blog-article::before');
     expect(paper).toContain('border: 0');
-    expect(paper).toContain('box-shadow: none');
-    expect(paper).toContain('inset: 0 -1.5rem -2rem');
-    // 顶部呼吸改由文章自身 padding 提供，纸面顶边 = 目录顶边
+    expect(paper).toContain('inset 0 1px 0 var(--sheen-glass)');
+    expect(paper).toContain('0 0 20px 0 var(--glow-glass)');
+    expect(paper).not.toContain('box-shadow: none');
+    // 不加常驻 backdrop-filter：长文滚动时漂移层会让大面板每帧重栅格化
+    expect(paper).not.toContain('backdrop-filter');
+    // 顶部呼吸由文章自身 padding 提供，玻璃顶边 = 目录顶边
     expect(rule('body.reading .blog-article')).toContain('padding-top: 2rem');
   });
 
-  it('森林木质：文内标签是木片，目录是木搁板，当前项仍青绿指路', () => {
+  it('域只覆盖角色，不改色板；链接 / 当前项仍青绿指路', () => {
     const article = rule('body.reading .blog-article');
-    expect(article).toContain('--chip-plate: var(--warm-dim)');
-    expect(article).toContain('--mica-chip-text: var(--read-ink-dim)');
+    for (const name of ['--ink-1', '--ink-2', '--ink-3', '--line', '--surface-code']) {
+      expect(article, `缺少角色 ${name}`).toContain(`${name}: var(--read-`);
+    }
+    for (const stale of ['--text:', '--chip-plate:', '--border:', '--code-surface:']) {
+      expect(article, `域仍在覆盖色板 ${stale}`).not.toContain(stale);
+    }
     const toc = rule('body.reading .blog-toc');
-    expect(toc).toContain('background-color: var(--read-raised)');
-    expect(toc).toContain('--text-dim: var(--read-ink-dim)');
-    // 目录不覆盖 --primary：当前项 / 链接仍走青绿（路标），不随木面变暖
-    expect(toc).not.toContain('--primary:');
+    expect(toc).toContain('background-color: var(--surface-glass)');
+    expect(toc).toContain('0 0 0 1px var(--rim-glass)');
+    expect(toc, '目录不该把主强调也换掉').not.toContain('--primary:');
+    expect(rule('body.reading .md-body blockquote')).toContain('var(--ink-accent)');
   });
 
-  it('纸内组件换暖：代码底（含 hljs）、表头、斑马行、引用线', () => {
-    expect(rule('body.reading .blog-article')).toContain(
-      '--code-surface: var(--read-code-surface)'
-    );
-    expect(rule('body.reading .blog-article')).toContain('--bg-secondary: var(--read-raised)');
-    expect(rule('body.reading .md-body .hljs')).toContain('var(--read-code-surface)');
-    expect(rule('body.reading .md-body tr:nth-child(even)')).toContain('var(--read-zebra)');
-    expect(rule('body.reading .md-body blockquote')).toContain('var(--ink-warm)');
-  });
-
-  it('链接仍是青绿：纸内可操作项不跟着暖', () => {
-    expect(rule('.md-body a')).toContain('var(--ink-accent)');
+  it('纸内组件读角色：代码底、斑马行、引用线', () => {
+    expect(rule('body.reading .md-body .hljs')).toContain('var(--surface-code)');
+    expect(rule('body.reading .md-body tr:nth-child(even)')).toContain('var(--wash-page)');
+    expect(rule('body.reading .md-body hr')).toContain('var(--line)');
+    expect(rule('body.reading .md-body')).toContain('var(--ink-2)');
   });
 });

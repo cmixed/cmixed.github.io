@@ -16,26 +16,40 @@ const START = '/* @color-tokens:start */';
 const END = '/* @color-tokens:end */';
 const DAYLIGHT = '/* @daylight-tokens */';
 
-/** 取 style.css 第一个 :root 块的内部文本（括号配对，不用正则）。 */
-function rootBlock(): string {
+/** 取 style.css 里所有 :root 块（暗色色板 + 角色层），按花括号配对。 */
+function rootBlocks(): string[] {
   const css = readFileSync(CSS, 'utf8');
-  const open = css.indexOf(':root {');
-  if (open < 0) throw new Error('inline-tokens: style.css 里找不到 :root');
-  const from = open + ':root {'.length;
-  let depth = 0;
-  for (let i = from; i < css.length; i += 1) {
-    if (css[i] === '{') depth += 1;
-    else if (css[i] === '}') {
-      if (depth === 0) return css.slice(from, i);
-      depth -= 1;
+  const blocks: string[] = [];
+  let from = 0;
+  for (;;) {
+    const open = css.indexOf(':root {', from);
+    if (open < 0) break;
+    const start = open + ':root {'.length;
+    let depth = 0;
+    let k = start;
+    for (; k < css.length; k += 1) {
+      if (css[k] === '{') depth += 1;
+      else if (css[k] === '}') {
+        if (depth === 0) {
+          blocks.push(css.slice(start, k));
+          break;
+        }
+        depth -= 1;
+      }
     }
+    from = k + 1;
   }
-  throw new Error('inline-tokens: style.css 的 :root 没有闭合');
+  if (!blocks.length) throw new Error('inline-tokens: style.css 里找不到 :root');
+  // 只要前两块：暗色色板 + 角色层。后面的 :root 都在 @media 里（窄屏 dock 尺寸、
+  // prefers-reduced-transparency 的退化面），注入 404 会把默认值直接覆盖掉。
+  return blocks.slice(0, 2);
 }
 
-/** 注入到 404 的 token：只留声明本身（去注释），再去掉弹簧曲线与字体栈。 */
+/** 注入到 404 的 token：色板 + 角色层，只留声明本身（去注释），再去掉弹簧曲线与字体栈。 */
 function tokenText(): string {
-  const raw = rootBlock().replace(/\/\*[\s\S]*?\*\//g, '');
+  const raw = rootBlocks()
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
   return raw
     .split(';')
     .map((decl) => decl.trim().replace(/\s*\n\s*/g, ' '))
