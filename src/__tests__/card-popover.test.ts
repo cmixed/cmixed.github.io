@@ -96,6 +96,21 @@ describe('浮窗是全站同一份', () => {
     expect(popoverScript).toContain('pop.dataset.scrollable = String(');
   });
 
+  it('收起时不参与布局：隐藏的浮窗不能把页面撑高（页脚才贴得住底）', () => {
+    const pop = rule(css, '.card-popover');
+    expect(pop).toContain('display: none');
+    // allow-discrete 必须在简写里：单写 transition-behavior 会被简写重置
+    expect(pop).toContain('display 0.18s allow-discrete');
+    const shown = css.slice(css.indexOf('[data-card].is-clamped:hover .card-popover,'));
+    expect(shown.slice(0, shown.indexOf('}'))).toContain('display: block');
+    // 触屏没有 hover：同样不显示、不占布局
+    const touch = css.slice(css.indexOf('@media (hover: none) {'));
+    expect(touch.slice(0, touch.indexOf('}'))).toContain('display: none');
+    // display: none 时量不到尺寸，悬停 / 聚焦后补量一次
+    expect(popoverScript).toContain('function refreshPopover(');
+    expect(popoverScript).toContain("addEventListener('focusin'");
+  });
+
   it('浮窗是实色面：压在卡片上不能像导航那样透', () => {
     const pop = rule(css, '.card-popover');
     expect(pop).toContain('background-color: var(--popover-surface)');

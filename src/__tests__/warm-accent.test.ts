@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vite-plus/test';
+
+/**
+ * 第二强调（暖）的回归防线（2026-11-30）。
+ *
+ * 暖色只表达「取走 / 分类」：资源下载、复制、资源分类角标。
+ * 选中、导航当前页、网站型与非下载的时间块必须仍是青绿 —— 这条边界一破，
+ * 用户就失去「看到青绿 = 可操作 / 已选中」的直觉。颜色值本身也要过 AA：
+ * 暖字压在底色 / 面板上 ≥ 4.5，米黄字压在暖色实心上 ≥ 4.5。
+ */
+const ROOT = join(import.meta.dirname, '..', '..');
+const css = readFileSync(join(ROOT, 'src', 'style.css'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '');
+/** 压平空白后再找选择器：组合选择器在源文件里是换行写的。 */
+const flat = css.replace(/\s+/g, ' ');
+
+function rule(selector: string): string {
+  const start = flat.indexOf(`${selector} {`);
+  expect(start, `找不到选择器 ${selector}`).toBeGreaterThan(-1);
+  return flat.slice(start, flat.indexOf('}', start));
+}
+
+function token(selector: string, name: string): string {
+  const start = flat.indexOf(`${selector} {`);
+  const block = flat.slice(start, flat.indexOf('}', start));
+  const match = new RegExp(`${name}:\\s*([^;]+);`).exec(block);
+  expect(match, `${selector} 缺少 ${name}`).not.toBeNull();
+  return (match as RegExpExecArray)[1].trim();
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = hex
+    .replace('#', '')
+    .match(/../g)!
+    .map((part) => parseInt(part, 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('第二强调（暖）的 token', () => {
+  it('两套主题各有一套完整的暖色，且使用不透明前景 / 实心', () => {
+    for (const block of [':root', '[data-theme="light"]']) {
+      for (const name of ['--warm-text', '--warm-solid', '--warm-top', '--warm-ink']) {
+        expect(token(block, name), `${block} ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+      expect(token(block, '--warm-dim')).toMatch(/^rgba\(/);
+      expect(token(block, '--warm-fill')).toContain('linear-gradient');
+    }
+  });
+
+  it('暖字对底色 / 面板、米黄字对暖色实心都过 AA（≥ 4.5）', () => {
+    const pairs = [
+      [':root', '--warm-text', '--bg'],
+      [':root', '--warm-text', '--bg-card'],
+      [':root', '--warm-ink', '--warm-solid'],
+      [':root', '--warm-ink', '--warm-top'],
+      ['[data-theme="light"]', '--warm-text', '--bg'],
+      ['[data-theme="light"]', '--warm-text', '--bg-card'],
+      ['[data-theme="light"]', '--warm-ink', '--warm-solid'],
+      ['[data-theme="light"]', '--warm-ink', '--warm-top'],
+    ] as const;
+    for (const [block, fg, bg] of pairs) {
+      const ratio = contrast(token(block, fg), token(block, bg));
+      expect(ratio, `${block} ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('暖色的使用边界', () => {
+  it('文件型资源的时间块用暖色实心，网站型 / 其它卡片仍是青绿', () => {
+    expect(rule(".card-tag--time[data-download='1']")).toContain('var(--warm-fill)');
+    expect(rule(".card-tag--time[data-download='1']")).toContain('var(--warm-ink)');
+    expect(rule('.card-tag--time')).toContain('var(--accent-fill)');
+  });
+
+  it('资源分类角标与详情页分类标签用暖色；语言 / 平台 / 文章标签不跟', () => {
+    expect(rule('.card-attr--category')).toContain('var(--warm-text)');
+    expect(rule('.card-attr--category')).toContain('var(--warm-dim)');
+    expect(rule('.nook-detail-category')).toContain('var(--warm-text)');
+    // 共享的只读标签仍是中性芯
+    expect(
+      rule(
+        '.card-tag, .card-popover-tags span, .nook-detail-category, .blog-article-tags .tag, .tag'
+      )
+    ).toContain('var(--chip-plate)');
+  });
+
+  it('复制按钮用暖色，「打开」仍走青绿 hover', () => {
+    expect(rule('.contact-action[data-copy]')).toContain('var(--warm-text)');
+    expect(rule('.contact-action[data-copy]:hover')).toContain('var(--warm-dim)');
+    expect(rule('.contact-action:hover')).toContain('var(--primary-text)');
+  });
+
+  it('资源详情的下载坞键用暖色，当前页 / 普通坞键仍是青绿', () => {
+    expect(rule('.fab-dock-btn[download]')).toContain('var(--warm-text)');
+    expect(rule('.fab-dock-btn.is-current')).toContain('var(--primary-text)');
+    expect(rule('.fab-dock-btn:hover, .fab-dock-btn:focus-visible')).toContain(
+      'var(--primary-text)'
+    );
+  });
+});

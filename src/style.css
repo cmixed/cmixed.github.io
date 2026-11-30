@@ -30,6 +30,16 @@
     --accent-ink: #f1f8f5;
     --accent-sheen: rgba(210, 245, 235, 0.12);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
+    /* 第二强调（暖）：只用于「取走 / 分类」—— 下载、复制、资源分类角标。
+       深棕只做体，字用亮琥珀（压在面板上 7.45:1）；不要拿深棕当字。 */
+    --warm-text: #e0b06c;
+    --warm-dim: rgba(224, 176, 108, 0.13);
+    --warm-dim-hover: rgba(224, 176, 108, 0.22);
+    --warm-solid: #6f4a24;
+    --warm-top: #7d5529;
+    --warm-ink: #fff6e8;
+    --warm-sheen: rgba(255, 232, 196, 0.2);
+    --warm-fill: linear-gradient(180deg, var(--warm-top), var(--warm-solid));
     --primary-dim: rgba(15, 118, 110, 0.18);
     /* 主按钮 hover 的填充：只加深一档，不做实心跳变 */
     --primary-dim-hover: rgba(15, 118, 110, 0.30);
@@ -157,13 +167,19 @@
        但也不回到 --border 的 0.22 —— 那正好是刚去掉的那条线。 */
     --card-rim-rest: rgba(150, 220, 205, 0.18);
     /* --- 阅读版式（只作用于 body.reading，即博客文章页）---
-       全站正文用的是 --text-dim（带青的灰绿），在长文里读久了偏冷；
-       这里换成一组「暖中性」：色相从 180° 挪到 ≈120°，明度比 --text 略降。
-       暗色 ink 取 #eef1ea（对 #0c1714 约 13.6:1），dim 取 #c6cfc7（约 8.4:1）——
-       比正文原来的 7.2:1 高一档，因为 80 字/行的长行需要更稳的字色。 */
-    --read-ink: #eef1ea;
-    --read-ink-dim: #c6cfc7;
-    --read-rule: rgba(214, 226, 214, 0.14);
+       文章本体是一张暖纸面：深色深棕、浅色米黄，字用暖墨。
+       纸面之外（导航 / 目录 / 坞 / 页脚）仍是青绿 Mica，不跟着暖。
+       暗色 ink / dim / muted 对纸面约 14.1 / 10.0 / 6.2:1。 */
+    --read-paper: #241b16;
+    --read-paper-rim: rgba(224, 176, 108, 0.16);
+    --read-paper-sheen: rgba(255, 236, 204, 0.06);
+    --read-ink: #f2e9dc;
+    --read-ink-dim: #d3c5b3;
+    --read-muted: #a99a86;
+    --read-rule: rgba(224, 200, 168, 0.16);
+    --read-zebra: rgba(224, 200, 168, 0.06);
+    --read-code-surface: #1a130f;
+    --read-raised: #2e231b;
     /* 目录托盘滚到边界时的内阴影：暗色下用一层黑压出「还有内容」，
        不用 mask 渐隐 —— 那会把托盘自己的上下边缘一起淡掉。 */
     --toc-fade: rgba(0, 0, 0, 0.45);
@@ -288,6 +304,16 @@
     --accent-ink: #f4faf8;
     --accent-sheen: rgba(246, 255, 252, 0.16);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
+    /* 第二强调（暖）：浅色用深赭石当字（面板上 6.69:1），实心块压米黄字；
+       不要拿米黄当字，浅底上会读不出来。 */
+    --warm-text: #7a4e14;
+    --warm-dim: rgba(162, 104, 28, 0.1);
+    --warm-dim-hover: rgba(162, 104, 28, 0.18);
+    --warm-solid: #8a5512;
+    --warm-top: #9c621a;
+    --warm-ink: #fff9ef;
+    --warm-sheen: rgba(255, 248, 232, 0.55);
+    --warm-fill: linear-gradient(180deg, var(--warm-top), var(--warm-solid));
     --primary-dim: rgba(15, 118, 110, 0.12);
     --primary-dim-hover: rgba(15, 118, 110, 0.22);
     --primary-glow: rgba(15, 118, 110, 0.18);
@@ -373,11 +399,18 @@
     /* 浅色必须比深色多给一档：卡片面（0.78 白）与页面底的明度差比暗色更小，
        实测同样 0.13 的 rim 在浅色下几乎看不见。0.22 仍低于旧描边的 0.26。 */
     --card-rim-rest: rgba(15, 118, 110, 0.22);
-    /* 阅读版式（见暗色一节）：浅色用「墨」而不是「青灰」，
-       压到 #1e2a26 / #38443f，对 #d0e2db 分别约 11.2:1 / 6.6:1。 */
-    --read-ink: #1e2a26;
-    --read-ink-dim: #38443f;
-    --read-rule: rgba(30, 42, 38, 0.14);
+    /* 阅读版式（见暗色一节）：米黄纸面 + 暖墨；
+       ink / dim / muted 对 #f6ecd8 约 13.0 / 7.3 / 5.1:1。 */
+    --read-paper: #f6ecd8;
+    --read-paper-rim: rgba(138, 90, 26, 0.16);
+    --read-paper-sheen: rgba(255, 252, 244, 0.5);
+    --read-ink: #2c241b;
+    --read-ink-dim: #5a4a38;
+    --read-muted: #766049;
+    --read-rule: rgba(138, 90, 26, 0.18);
+    --read-zebra: rgba(138, 90, 26, 0.05);
+    --read-code-surface: #ece0c9;
+    --read-raised: #efe3cc;
     --toc-fade: rgba(15, 40, 33, 0.10);
     /* 浅色同样要比 0.78 更透一档：0.78 的白压在 #d0e2db 上几乎是纯白板 */
     --toc-surface: rgba(242, 248, 249, 0.62);
@@ -461,6 +494,12 @@ body {
        body 跟着重排；lvh 是「工具栏收起」的稳定高度，切换时不会跳。 */
     min-height: 100vh;
     min-height: 100lvh;
+    /* 全站 sticky footer：body 纵向 flex + 页脚 margin-top: auto。
+       列表页只有几张卡时内容不足一屏，页脚不再停在内容末尾、把 body 底色
+       露在下面 —— 主页 / 博客列表 / 文章 / 资源列表 / 详情五处一致贴住视口底。
+       不能用 `main { flex: 1 }`：五个模板里只有主页和 404 有 <main>。 */
+    display: flex;
+    flex-direction: column;
     /* 横向溢出裁剪。这里必须是 hidden 而不是 clip：
        hidden 会让 body 形成滚动容器，从而连 position: fixed 的移动端抽屉
        也一起裁掉（否则抽屉停在 right:-100% 会把整页撑出横向滚动条）。 */
@@ -2115,11 +2154,18 @@ section {
 
 .contact-action {
     flex: none;
-    padding: 0.32rem 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32em;
+    min-height: 30px;
+    padding: 0 0.72rem;
+    white-space: nowrap;
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--text-dim);
-    /* 可点小键：薄芯 + 顶受光，hover 只加深填充。 */
+    /* 可点小键：薄芯 + 顶受光，hover 只加深填充。
+       复制与打开共用这一层静息薄芯，颜色差异只落在字 / 图标上。 */
     background: var(--chip-veil);
     border: 0;
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
@@ -2127,6 +2173,15 @@ section {
     text-decoration: none;
     cursor: pointer;
     transition: color var(--transition-speed), background var(--transition-speed);
+}
+
+.contact-action svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+    flex: none;
+    /* 13px 上的 1.7px 描边只剩半个像素，补到 2 才和标签字同重 */
+    stroke-width: 2;
 }
 
 .contact-action:hover {
@@ -2138,6 +2193,23 @@ section {
     color: var(--primary-text);
     background: var(--primary-dim);
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+}
+
+/* 复制 = 本地取走，用第二强调；「打开」仍是导航，保持中性 / 青绿 hover。
+   静息共用同一层薄芯，暖色只落在字与图标上；hover / 已复制才给暖底。 */
+.contact-action[data-copy] {
+    color: var(--warm-text);
+}
+
+.contact-action[data-copy]:hover {
+    color: var(--warm-text);
+    background: var(--warm-dim);
+}
+
+.contact-action[data-copy].is-copied {
+    color: var(--warm-text);
+    background: var(--warm-dim-hover);
+    box-shadow: inset 0 1px 0 var(--warm-sheen);
 }
 
 /* 元信息压在左栏底部（margin-top: auto 把剩余空间推到胶囊下方）：
@@ -2171,21 +2243,36 @@ section {
       读起来像页面自己收住，而不是被人划了一道。
    2. **内容与 section 的内容框同宽**，左侧版权、右侧入口。正文下来视线不用换基准线；
       窄屏回到居中堆叠。
-   3. **底部留白让出浮坞**。坞是 position: fixed，滚到页底必然与页脚重叠 ——
-      原来页脚 pb 只有 2rem，`RSS 订阅` 正好落在坞下面被挡住。现在 pb 由
-      --dock-h / --dock-gap 算出坞的实际占位（38px 按钮 + 内边距 + 离屏底距离），
-      页脚任何一行的底边都在坞顶之上。 */
+   3. **底部留白与浮坞：全站五个页面共用一条规则**（主页 / 博客列表 / 文章页 /
+      资源列表 / 资源详情；页面模板不写任何页脚尺寸）。宽屏（≥769）不预留：
+      坞在正中、版权与入口在两端，横向已经让开。≤768 两侧收窄、坞会压到中间
+      文字上，pb 按 --dock-h + --dock-gap + 1rem 让位。坞收起时（data-dock-hidden）
+      让位一并收回。 */
 footer {
     position: relative;
+    /* body 是纵向 flex（见 body 规则）：内容不足一屏时由这条 auto 外边距
+       吃掉剩余空间，页脚贴住视口底；内容更长时就是普通块，不产生任何位移。 */
+    margin-top: auto;
     /* 页脚是「状态条」不是第二个内容区：一行字左右分置之后，它自己不需要上下
        各留一屏的呼吸。上内边距从 2.25rem 收到 1.15rem，与正文之间那道
        section 的下内边距一起收（见下方 main > section:last-child），
        合起来把「最后一张卡 → 页脚文字」从 100px 压到 54px。
-       底部仍是坞的占位：--dock-h + --dock-gap 是硬需求，只把余量收到 1rem。 */
-    padding: 1.15rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1rem);
+
+       宽屏底部**不预留**坞的占位：坞固定在正中，页脚文字在左右两端
+       （版权 / 入口），两者横向让开，本来就不会重叠；预留只会在页脚下
+       空出一条 93px 的带。只有 ≤768 的覆盖规则才按坞高让位 ——
+       那时两侧收窄，坞会碰到中间的文字。 */
+    padding: 1.15rem 2rem 1.15rem;
     color: var(--text-muted);
     font-size: 0.85rem;
     transition: color var(--transition-speed);
+}
+
+/* 坞收起时（fab.ts 把 data-dock-hidden 挂到 <html>）：窄屏那条让位公式
+   也不再需要，页脚直接贴底收尾；坞重新打开时属性移除，让位恢复。
+   宽屏本来就不留位，这条实际上只对 ≤768 生效。 */
+html[data-dock-hidden] footer {
+    padding-bottom: 1.15rem;
 }
 
 /* 最后一段的底部内边距是页脚的「上方留白」：section 默认上下各 4rem，
@@ -2417,18 +2504,21 @@ footer::before {
     height: 30px;
     padding: 0;
     background: var(--mica-raised);
-    border: 1px solid var(--border);
+    /* 按钮族：体 + 顶受光，不用整圈描边 */
+    border: 0;
     border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     color: var(--text-dim);
     cursor: pointer;
     transition:
         background var(--transition-speed),
-        border-color var(--transition-speed),
+        box-shadow var(--transition-speed),
         color var(--transition-speed);
 }
 
 .site-modal-close:hover {
-    border-color: var(--primary);
+    background: var(--primary-dim);
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
     color: var(--primary-text);
 }
 
@@ -2934,6 +3024,11 @@ a.changelog-item:hover .changelog-hash {
    页面不再横移 10px（原先靠 scrollbar-gutter: stable 预留，而那个预留本身就是条槽）。 */
 html {
     scrollbar-width: none; /* Firefox 64+ / Chromium 121+ */
+    /* 关掉文档级过卷：页顶/页底继续往外拖时，Chromium（触摸板）与 Safari 的
+       橡皮筋会把整页连同 sticky 导航一起位移，导航头顶露出一条画布色的缝。
+       边界回弹仍由站内自己给（fab.ts 让 main / footer 上移 6px 再弹回），
+       不依赖浏览器这套整页位移。 */
+    overscroll-behavior-y: none;
 }
 
 html::-webkit-scrollbar {
@@ -3345,9 +3440,10 @@ html.modal-open .page-scrollbar-thumb {
     }
 
     footer {
-        /* 窄屏两侧随安全区收，底部仍要让浮坞 —— 公式与桌面同源，只是整体压缩一档 */
+        /* ≤768 起两侧收窄，坞会贴到中间的文字（见页脚一节的全站规则）：
+           底部按坞高 + 间隙让位，余量统一 1rem；两侧随安全区收。 */
         padding: 1rem env(safe-area-inset-right, 1.5rem)
-            calc(var(--dock-h) + var(--dock-gap) + 0.9rem) env(safe-area-inset-left, 1.5rem);
+            calc(var(--dock-h) + var(--dock-gap) + 1rem) env(safe-area-inset-left, 1.5rem);
     }
 }
 
@@ -3407,7 +3503,7 @@ html.modal-open .page-scrollbar-thumb {
 
     /* 480 以下两组必然换行，左右分置的骨架撑不住了：回到居中堆叠，
        版权一行、入口一行。 */
-    footer { padding: 0.9rem 1.5rem calc(var(--dock-h) + var(--dock-gap) + 1.1rem); font-size: 0.8rem; }
+    footer { padding: 0.9rem 1.5rem calc(var(--dock-h) + var(--dock-gap) + 1rem); font-size: 0.8rem; }
     .footer-line { justify-content: center; text-align: center; }
     .footer-links { justify-content: center; gap: 0.3rem 1rem; }
 }
@@ -4090,18 +4186,22 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 8px;
-    background: transparent;
+    background: var(--mica-raised);
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     color: var(--text-dim);
     font-size: 1.1rem;
     line-height: 1;
     cursor: pointer;
+    transition: background var(--transition-speed), box-shadow var(--transition-speed),
+        color var(--transition-speed);
 }
 
 .list-filters-close:hover,
 .list-filters-close:focus-visible {
-    border-color: var(--primary);
+    background: var(--primary-dim);
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
     color: var(--primary-text);
 }
 
@@ -4942,6 +5042,14 @@ html[data-pin-hidden] .pin-mark {
     white-space: nowrap;
 }
 
+/* 资源分类角标走第二强调：暖色字 + 淡暖底 + 暖受光；
+   项目语言 / 平台与博客借来的标签保持中性，避免一屏全是暖色。 */
+.card-attr--category {
+    background: var(--warm-dim);
+    color: var(--warm-text);
+    box-shadow: inset 0 1px 0 var(--warm-sheen);
+}
+
 /* 纯图标（资源卡）：收成正方，左右不再留内边距 */
 .card-attr:not(:has(.card-attr-text)) {
     padding: 0;
@@ -5022,6 +5130,13 @@ html[data-pin-hidden] .pin-mark {
     justify-content: center;
     box-sizing: border-box;
     white-space: nowrap;
+}
+
+/* 资源详情页的分类标签也走第二强调；文章标签保持中性。 */
+.nook-detail-category {
+    background: var(--warm-dim);
+    color: var(--warm-text);
+    box-shadow: inset 0 1px 0 var(--warm-sheen);
 }
 
 /* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
@@ -5106,6 +5221,23 @@ html[data-pin-hidden] .pin-mark {
     outline-offset: 1px;
 }
 
+/* 文件型资源的日期块兼「下载」入口：实心暖块；网站型仍是青绿实心 ——
+   暖 = 取走，青 = 去访问。hover 同样反转渐变，与青绿动作的手感一致。 */
+.card-tag--time[data-download='1'] {
+    background: var(--warm-fill);
+    color: var(--warm-ink);
+    box-shadow: inset 0 1px 0 var(--warm-sheen);
+}
+
+.card-tag--action[data-download='1']:hover,
+.card-tag--action[data-download='1']:focus-visible {
+    background: linear-gradient(180deg, var(--warm-solid), var(--warm-top));
+}
+
+.card-tag--action[data-download='1']:focus-visible {
+    outline-color: var(--warm-text);
+}
+
 /* 定长标签不参与量化：语言角标是 2–4 个字母，套 2em 阶梯会把内容挤出去。
    更新日志的 type / hash 已各自拆出独立规则（见上方），不再共享这份材质。 */
 .code-block-lang {
@@ -5132,18 +5264,20 @@ html[data-pin-hidden] .pin-mark {
     font-weight: 500;
     line-height: 1.45;
     color: var(--text);
-    background: var(--chip-fill);
-    border: 1px solid var(--chip-border);
+    /* 胶囊也是按钮：体 + 顶受光，不画整圈描边；真正上屏的托盘内规则见下方 */
+    background: var(--chip-plate);
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     border-radius: 999px;
     cursor: pointer;
     text-decoration: none;
-    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 200ms var(--spring-press);
+    transition: background 0.2s, box-shadow 0.2s, color 0.2s, transform 200ms var(--spring-press);
     box-sizing: border-box;
 }
 
 .list-chip:hover {
-    background: var(--chip-fill-hover);
-    border-color: var(--primary);
+    background: var(--chip-veil-hover);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     color: var(--primary-text);
     transform: translateY(-1px);
 }
@@ -5158,7 +5292,6 @@ html[data-pin-hidden] .pin-mark {
    状态全靠描边 + 下划线硬认；改成实心后 5.47:1，两种辅助手段都不再需要。 */
 .list-chip.active {
     background: var(--accent-fill);
-    border-color: transparent;
     color: var(--accent-ink);
     box-shadow: inset 0 1px 0 var(--accent-sheen);
     animation: chip-pop 320ms var(--spring-press);
@@ -5556,10 +5689,19 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
     background-color: var(--popover-surface);
     background-image: linear-gradient(180deg, var(--mica-panel-top), transparent 24px);
     box-shadow: var(--mica-elev-2);
+    /* 收起时必须 display: none：绝对定位的浮窗盒子即使 visibility: hidden
+       仍算进文档的可滚动溢出，列表页最后一行会把页面撑高，页脚下面多一截空白。
+       display 用 allow-discrete 进过渡、@starting-style 给入场初值，淡入淡出不变。 */
+    display: none;
     opacity: 0;
-    visibility: hidden;
     transform: translateY(-4px);
-    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    /* allow-discrete 必须写在 transition 简写里：简写会把单独的
+       transition-behavior 重置回 normal（LightningCSS 还会把它排到简写前面，
+       构建产物里直接失效）。不支持的浏览器整条简写作废，浮窗即时显隐，功能不受影响。 */
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease,
+        display 0.18s allow-discrete;
     pointer-events: none;
 }
 
@@ -5629,9 +5771,19 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 
 [data-card].is-clamped:hover .card-popover,
 [data-card].is-clamped:focus-visible .card-popover {
+    display: block;
     opacity: 1;
-    visibility: visible;
     transform: translateY(0);
+}
+
+/* display 从 none 变 block 时没有「旧值」可插值；@starting-style 补一个入场初值，
+   淡入与上移仍从这里起步（不支持的浏览器直接出现，不影响可用性）。 */
+@starting-style {
+    [data-card].is-clamped:hover .card-popover,
+    [data-card].is-clamped:focus-visible .card-popover {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 /* 内容溢出高度才把指针交出去（此时才需要滚动）；否则浮窗只是「一层看得到、点得穿」的预览 */
@@ -5643,8 +5795,8 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 /* 触屏没有 hover：浮窗会盖住下一张卡，直接不给 */
 @media (hover: none) {
     [data-card].is-clamped:hover .card-popover {
+        display: none;
         opacity: 0;
-        visibility: hidden;
     }
 }
 
@@ -5729,13 +5881,87 @@ body.reading .md-body dt {
 
 body.reading .md-body blockquote {
     border-left-width: 2px;
-    border-left-color: var(--primary);
+    /* 纸内的结构线用暖墨：青绿只留给「可操作」的链接，读起来不把引用误认成入口 */
+    border-left-color: var(--warm-text);
     background: none;
     color: var(--read-ink-dim);
 }
 
 body.reading .md-body hr {
     border-color: var(--read-rule);
+}
+
+/* ===== 暖纸面：只包住文章本体（标题 → 正文 → 上下篇）=====
+   纸面用伪元素向外扩一圈，**正文列宽不变**（64 / 80 字/行不受影响）；
+   扩展量小于栅格间距（2rem）与页面内边距，桌面不会碰到目录、窄屏不会顶到视口边。
+   纸外的导航 / 目录 / 坞 / 页脚仍是青绿 Mica，不参与这张纸。 */
+body.reading .blog-article {
+    isolation: isolate;
+    color: var(--read-ink-dim);
+    /* 纸内组件（代码 / 表格 / 上下篇）改用暖色语义；变量只挂在文章子树，
+       导航与目录读取不到，维持原来的青绿。 */
+    --text: var(--read-ink);
+    --text-dim: var(--read-ink-dim);
+    --text-muted: var(--read-muted);
+    --border: var(--read-rule);
+    --code-surface: var(--read-code-surface);
+    --bg-secondary: var(--read-raised);
+}
+
+body.reading .blog-article::before {
+    content: '';
+    position: absolute;
+    inset: -2rem -1.5rem;
+    z-index: -1;
+    background-color: var(--read-paper);
+    /* 左上光池 + 顶部衰减：纸面也要有「受光」，纯平色会读成一块贴纸 */
+    background-image: radial-gradient(
+        120% 80% at 18% -12%,
+        var(--read-paper-sheen),
+        transparent 62%
+    );
+    border: 1px solid var(--read-paper-rim);
+    border-radius: 18px;
+    box-shadow: var(--mica-elev-2);
+    pointer-events: none;
+}
+
+/* 标题与导语比正文亮一档；Meta 用暖 muted。 */
+body.reading .blog-article > h1 {
+    color: var(--read-ink);
+}
+
+body.reading .blog-article-desc {
+    color: var(--read-ink);
+    border-left-color: var(--warm-text);
+}
+
+body.reading .blog-article-meta,
+body.reading .blog-nav-post-label {
+    color: var(--read-muted);
+}
+
+/* 代码块自带 hljs 的底色，会盖住 pre 的 --code-surface；纸内把它换回暖纸。 */
+body.reading .md-body .hljs {
+    background: var(--read-code-surface);
+}
+
+/* 表格斑马行：纸面上用暖色薄雾，不再借页面底色的 rgba。 */
+body.reading .md-body tr:nth-child(even) {
+    background: var(--read-zebra);
+}
+
+@media (max-width: 768px) {
+    body.reading .blog-article::before {
+        inset: -1.5rem -1rem;
+        border-radius: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    body.reading .blog-article::before {
+        inset: -1.25rem -0.75rem;
+    }
 }
 
 .md-body h1 {
@@ -6318,20 +6544,22 @@ footer.edge-bounce {
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 与导航同一层材质：--mica-chrome 是「标题栏层」，比卡片的抬升层（--mica-raised）更实。
-       导航降到 0.66 的透明度之后，光有颜色不够 —— 底下的卡片会直接印在按钮上。
+    /* 按钮族：体 + 顶部 1px 受光，不画整圈描边。
+       用 --mica-raised 而不是与导航同色的 --mica-chrome —— 导航是 0.66 的玻璃，
+       同色体的按钮去掉边框就消失；抬升面才能压住背后的卡片，又比一条实线柔和。
        这组按钮只服务于文章 / 列表页导航（缩进 / 目录 / 搜索 / 筛选），
        右下角那组已改用 .fab-dock-btn，玻璃由胶囊容器 .fab-group 统一提供。 */
-    background: var(--mica-chrome);
-    border: 1px solid var(--border);
+    background: var(--mica-raised);
+    border: 0;
     border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     color: var(--text-dim);
     font-size: 1rem;
     text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: border-color var(--transition-speed), color var(--transition-speed),
-        background var(--transition-speed), transform 180ms var(--spring-press);
+    transition: color var(--transition-speed), background var(--transition-speed),
+        box-shadow var(--transition-speed), transform 180ms var(--spring-press);
 }
 
 /* 按下去弹一下：transform 走合成器，曲线是构建期采样好的 ζ=1 spring，
@@ -6341,7 +6569,7 @@ footer.edge-bounce {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fab-btn { transition: border-color var(--transition-speed), color var(--transition-speed), background var(--transition-speed); }
+    .fab-btn { transition: color var(--transition-speed), background var(--transition-speed), box-shadow var(--transition-speed); }
     .fab-btn:active { transform: none; }
 }
 
@@ -6350,7 +6578,7 @@ footer.edge-bounce {
 .fab-btn:hover,
 .fab-btn:focus-visible {
     background-image: linear-gradient(var(--chip-fill-hover), var(--chip-fill-hover));
-    border-color: var(--primary);
+    box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
     color: var(--primary-text);
 }
 
@@ -6361,7 +6589,7 @@ footer.edge-bounce {
 
 .fab-btn.active {
     background: var(--primary-dim);
-    border-color: var(--primary);
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     color: var(--primary-text);
 }
 
@@ -6463,6 +6691,23 @@ footer.edge-bounce {
 
 .fab-dock-btn:active {
     transform: scale(0.9);
+}
+
+/* 资源详情页的「下载」是本地取走动作：第二强调暖色；
+   「访问网站」仍按普通坞动作走青绿 hover。 */
+.fab-dock-btn[download] {
+    color: var(--warm-text);
+}
+
+.fab-dock-btn[download]:hover,
+.fab-dock-btn[download]:focus-visible {
+    background: var(--warm-dim-hover);
+    box-shadow: inset 0 1px 0 var(--dock-key-sheen);
+    color: var(--warm-text);
+}
+
+.fab-dock-btn[download]:focus-visible {
+    outline-color: var(--warm-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

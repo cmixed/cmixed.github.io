@@ -129,14 +129,20 @@
       const tagsCut = Number(tagRow?.dataset.more ?? 0) > 0;
       card.classList.toggle('is-clamped', descCut || titleCut || tagsCut);
 
-      /* 浮窗内容超出最大高度时才允许指针进入（能滚才有意义）；
-         量的是滚动区，不是外框 —— 外框不滚。 */
-      const pop = card.querySelector<HTMLElement>('.card-popover');
-      const panel = pop?.querySelector<HTMLElement>('.card-popover-body');
-      if (pop && panel) {
-        pop.dataset.scrollable = String(panel.scrollHeight - panel.clientHeight > 2);
-      }
+      markScrollable(card);
     });
+  }
+
+  /* 浮窗内容超出最大高度时才允许指针进入（能滚才有意义）；
+     量的是滚动区，不是外框 —— 外框不滚。
+     收起时浮窗是 display: none，这里量到的是 0，先记 false；
+     悬停 / 聚焦时浮窗已显示，再由 refreshPopover() 量一次真实值。 */
+  function markScrollable(card: HTMLElement): void {
+    const pop = card.querySelector<HTMLElement>('.card-popover');
+    const panel = pop?.querySelector<HTMLElement>('.card-popover-body');
+    if (pop && panel) {
+      pop.dataset.scrollable = String(panel.scrollHeight - panel.clientHeight > 2);
+    }
   }
 
   function flipUp(card: HTMLElement): void {
@@ -148,13 +154,29 @@
     }
   }
 
-  /* 指针进入卡片时才量浮窗位置：每张卡在悬停期间只算一次，
-     比在 pointermove 里算便宜得多。 */
+  /* 指针进入 / 键盘聚焦时才量浮窗：收起时它是 display: none，布局不存在，
+     量不到位置与滚动高度。推到下一帧再量，确保 :hover / :focus-visible
+     已经把浮窗显示出来；入场有 180ms 淡入，晚一帧看不出来。 */
+  function refreshPopover(card: HTMLElement): void {
+    requestAnimationFrame(() => {
+      if (!card.isConnected) return;
+      markScrollable(card);
+      flipUp(card);
+    });
+  }
+
   document.addEventListener('pointerover', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
     const card = target.closest<HTMLElement>(CARD);
-    if (card?.classList.contains('is-clamped')) flipUp(card);
+    if (card?.classList.contains('is-clamped')) refreshPopover(card);
+  });
+
+  document.addEventListener('focusin', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const card = target.closest<HTMLElement>(CARD);
+    if (card?.classList.contains('is-clamped')) refreshPopover(card);
   });
 
   let queued = false;

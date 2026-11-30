@@ -6,12 +6,12 @@
  *   - 更新日志 = git 提交记录（约定式提交拆出 type / scope）
  *
  * 拆成两个文件（和 scripts/client-scripts.ts 一样用 Vite 插件发）：
- *   - site-about.json   README 渲染结果（gzip 约 14KB）
- *   - site-commits.json 提交记录（gzip 约 8.5KB）
+ *   - site-about.json   README 渲染结果（约 33KB / gzip 12KB）
+ *   - site-commits.json 提交记录（约 76KB / gzip 19KB，最多 800 条）
  *   - vp build：generateBundle 里分别 emit 到 dist/
  *   - vp dev：中间件现读现算（改了 README 刷新就有，不用重启）
- * 拆开的理由：两份内容差一倍多，而两个入口互不相干 —— 点「关于本站」不该顺带
- * 下载 278 条提交。合成一份时首次打开要等 68.8KB（gzip 22.7KB）走完才渲染。
+ * 拆开的理由：两个入口互不相干 —— 点「关于本站」不该顺带下载几百条提交。
+ * 合成一份时首次打开要等约 109KB（gzip 31KB）走完才渲染。
  * 这样 package.json 里不用多一步构建，主站也不为这两块内容背运行时依赖
  * （首页模块一执行就并行预取两份，见 src/main.ts）。
  *
@@ -373,7 +373,7 @@ export function rewriteLinks(html: string, repoUrl: string | null): string {
 
 /**
  * 挑进标题栏跳转点的节标题（按 README 里的 `##` 标题原样写）。
- * 只挑重要的几节 —— 全部 12 个放标题栏会挤成两行，跳转点反而不好找。
+ * 只挑重要的几节 —— 全部 14 节放标题栏会挤成两行，跳转点反而不好找。
  * 想换一批就改这个数组；写了不存在的标题，buildAbout 会 warn。
  */
 const ABOUT_NAV: readonly string[] = ['技术栈', '主要特性', '设计说明', '项目结构', '内容维护'];
@@ -382,9 +382,9 @@ const ABOUT_NAV: readonly string[] = ['技术栈', '主要特性', '设计说明
  * 按 h1/h2 把 README 切成一节一个 `<div class="readme-sec">`，每节带稳定的
  * `about-sec-N` id（跳转点用），并顺手取出节标题供目录挑选。
  *
- * 弹窗正文只有 ~700px 高，而整篇 README 排出来有 1.2 万像素：不切节的话，
- * 每次打开都要同步排完整篇（弱机实测 200ms+，主线程一卡，光标也跟着停）。
- * 切节后配合 style.css 里的 `content-visibility: auto`，只排视口附近那几节。
+ * 弹窗正文只有 ~700px 高，而整篇 README 排出来约 9,500px（14 节）：不切节的话，
+ * 每次打开都要同步排完整篇（精简前 1.2 万像素时弱机实测 200ms+，主线程一卡，
+ * 光标也跟着停）。切节后配合 style.css 里的 `content-visibility: auto`，只排视口附近那几节。
  *
  * 用 `<div>` 而不是 `<section>`：全站 `section { padding: 5rem 2rem }` 会把
  * 每一节都撑高一截。h1/h2 是 marked 生成的顶层块，字符串切分就够，

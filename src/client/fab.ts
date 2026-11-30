@@ -586,6 +586,9 @@
     else moveHome();
     group.classList.toggle('is-off', !on);
     group.toggleAttribute('inert', !on);
+    // 页脚底部固定留了坞的占位（style.css 的 footer padding）；坞收起后
+    // 那段留白没有东西填补，页脚会读成「浮在半空」。属性给 CSS 收回留白。
+    document.documentElement.toggleAttribute('data-dock-hidden', !on);
     toggle.setAttribute('aria-pressed', String(on));
     const label = on ? '隐藏导航坞' : '显示导航坞';
     toggle.setAttribute('aria-label', label);

@@ -5,13 +5,15 @@ import { describe, expect, it } from 'vite-plus/test';
 /**
  * 页脚的两件事：**样式对得起站内语言**，以及**不被浮坞压住**。
  *
- * 后者是实测出来的真问题：坞是 `position: fixed`，滚到页底时必然与页脚重叠，
- * 旧页脚只有 2rem 内边距，`RSS 订阅` 正好落在坞下面。修法不是给坞加 JS 让路，
- * 而是让页脚把坞的实际占位（按钮高 + 内边距 + 离屏幕底的距离）算进 padding —
- * 纯 CSS，不随滚动位置抖动。这组断言钉住三点：
- *   1. 页脚底部留白由 --dock-h / --dock-gap 算出，且这两个值在窄屏有覆盖；
+ * 后者是实测出来的真问题：坞是 `position: fixed`，窄屏上 `RSS 订阅` 会落在坞下面。
+ * 修法不是给坞加 JS 让路，而是**只在窄屏**让页脚把坞的实际占位（按钮高 + 内边距 +
+ * 离屏幕底的距离）算进 padding —— 宽屏坞在正中、文字在左右两端，横向已经让开，
+ * 再预留反而会在页脚下空出一条带。这组断言钉住四点：
+ *   1. 宽屏不预留坞的占位，≤768 才按 --dock-h / --dock-gap 让位；
  *   2. 分隔线是两端淡出的 hairline，不再有 1px 通栏 border-top；
- *   3. 五个页面的页脚结构一致（版权左、入口右）。
+ *   3. 五个页面的页脚结构一致（版权左、入口右），模板不写页脚尺寸；
+ *   4. 短页面也贴视口底：body 纵向 flex + footer margin-top: auto；
+ *   5. 坞收起时收回底部留白 —— 否则窄屏那段占位变成页脚下一条坞高的空带。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const css = readFileSync(join(ROOT, 'src', 'style.css'), 'utf-8');
@@ -39,14 +41,12 @@ function mediaBlock(query: string, needle: string): string {
   }
 }
 
-/** 取某条规则块（选择器到它的 `}`），剥掉注释、压平空白。 */
+/** 取某条规则块（选择器到它的 `}`）。先剥注释：注释里的 `}` 会提前截断规则。 */
 function rule(selector: string): string {
-  const start = css.indexOf(`${selector} {`);
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const start = clean.indexOf(`${selector} {`);
   expect(start, `找不到选择器 ${selector}`).toBeGreaterThan(-1);
-  return css
-    .slice(start, css.indexOf('}', start))
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\s+/g, ' ');
+  return clean.slice(start, clean.indexOf('}', start)).replace(/\s+/g, ' ');
 }
 
 const PAGES = [
@@ -68,9 +68,10 @@ describe('页脚让位浮坞', () => {
     expect(btn).toContain('height: 38px');
   });
 
-  it('页脚底部留白 = 坞高 + 离底距离 + 一档呼吸', () => {
+  it('宽屏页脚不为坞预留：坞在正中，文字在两侧', () => {
     const footer = rule('footer');
-    expect(footer).toContain('padding: 1.15rem 2rem calc(var(--dock-h) + var(--dock-gap) + 1rem)');
+    expect(footer).toContain('padding: 1.15rem 2rem 1.15rem');
+    expect(footer).not.toContain('var(--dock-h)');
     // 之前是 border-top: 1px solid + 2rem 内边距，正是「被压住」的那一版
     expect(footer).not.toContain('border-top');
   });
@@ -88,14 +89,43 @@ describe('页脚让位浮坞', () => {
     expect(tiny).toContain('--dock-h: 42px');
   });
 
-  it('小屏页脚仍需让位（覆盖规则不许把 calc 丢掉）', () => {
-    const blocks = [...css.matchAll(/footer \{[^}]*\}/g)]
-      .map((m) => m[0])
-      .filter((b) => b.includes('padding'));
-    expect(blocks.length).toBeGreaterThanOrEqual(3);
-    for (const block of blocks) {
-      expect(block, block).toContain('var(--dock-h)');
+  it('≤768 才按坞高让位：两侧收窄后坞会碰到中间的文字', () => {
+    const narrow = mediaBlock('@media (max-width: 768px)', 'footer {');
+    expect(narrow).toMatch(/footer \{[^}]*var\(--dock-h\)[^}]*var\(--dock-gap\)/);
+    const tiny = mediaBlock('@media (max-width: 480px)', 'footer {');
+    expect(tiny).toMatch(/footer \{[^}]*var\(--dock-h\)[^}]*var\(--dock-gap\)/);
+  });
+
+  it('窄屏两档的让位余量统一为 1rem（只有坞高 / 间隙随屏幕缩）', () => {
+    const narrow = mediaBlock('@media (max-width: 768px)', 'footer {');
+    expect(narrow).toContain('calc(var(--dock-h) + var(--dock-gap) + 1rem)');
+    const tiny = mediaBlock('@media (max-width: 480px)', 'footer {');
+    expect(tiny).toContain('calc(var(--dock-h) + var(--dock-gap) + 1rem)');
+  });
+
+  it('五个页面的页脚尺寸只来自 style.css，模板不各写一份', () => {
+    for (const file of PAGES) {
+      // 允许 .footer-line / .footer-link 之类的子元素样式，只禁整块 footer 尺寸
+      expect(read(file), file).not.toMatch(/(^|[^.\w-])footer\s*\{/);
     }
+  });
+
+  it('短页面也贴视口底：body 纵向 flex + footer margin-top: auto', () => {
+    // 列表页只有几张卡时内容不足一屏，页脚不能停在内容末尾、把 body 底色露在下面
+    const body = rule('body');
+    expect(body).toContain('display: flex');
+    expect(body).toContain('flex-direction: column');
+    expect(rule('footer')).toContain('margin-top: auto');
+  });
+
+  it('坞收起时页脚收回底部留白，不再留一条坞高的空带', () => {
+    // 坞被开关收起后没有东西填那段占位，页脚底边会浮在半空（实测 93px 空白）
+    const hidden = rule('html[data-dock-hidden] footer');
+    expect(hidden).toContain('padding-bottom: 1.15rem');
+    expect(hidden).not.toContain('var(--dock-h)');
+    // 属性由坞开关同步，否则 CSS 收不到
+    const fab = read('src/client/fab.ts');
+    expect(fab).toContain("toggleAttribute('data-dock-hidden', !on)");
   });
 });
 

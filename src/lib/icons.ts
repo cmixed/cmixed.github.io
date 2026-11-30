@@ -44,7 +44,9 @@ export type IconName =
   | 'chip'
   | 'model'
   | 'book'
-  | 'layers';
+  | 'layers'
+  | 'copy'
+  | 'external';
 
 const ICONS: Record<IconName, string> = {
   // 置顶：图钉线稿（帽 + 身 + 针），和全站其它图标同一套描边。
@@ -106,6 +108,9 @@ const ICONS: Record<IconName, string> = {
   /** 层：三层堆叠。工程 / 架构 / 分层设计。 */
   layers:
     '<path d="m12 3.4 7.8 4.3L12 12 4.2 7.7Z"/><path d="m4.2 12 7.8 4.3 7.8-4.3"/><path d="m4.2 16.3 7.8 4.3 7.8-4.3"/>',
+  // 联系卡的动作键：复制（两张叠纸）与「打开 / 新窗口」（箭头出角）。
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  external: '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
 };
 
 /** 全部图标统一走描边（fill: none）；置顶也从实心改回线稿，不再有例外。 */

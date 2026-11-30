@@ -497,10 +497,10 @@ document.querySelectorAll('#skills, #projects, #blog-preview, #nook-preview').fo
 
 /* ===== 页脚悬浮框（关于本站 / 更新日志） =====
    内容来自构建期生成的两份 JSON（见 scripts/site-meta.ts）：
-   - site-about.json   README 渲染结果（gzip 约 14KB）
-   - site-commits.json 提交记录（gzip 约 8.5KB）
-   拆成两份是因为两个入口互不相干：点「关于本站」不该顺带下载 281 条提交
-   （合成一份时首次打开要等 68.8KB / gzip 22.7KB 走完才渲染）。
+   - site-about.json   README 渲染结果（约 33KB / gzip 12KB）
+   - site-commits.json 提交记录（约 76KB / gzip 19KB，最多 800 条）
+   拆成两份是因为两个入口互不相干：点「关于本站」不该顺带下载几百条提交
+   （合成一份时首次打开要等约 109KB / gzip 31KB 走完才渲染）。
    下载时机：
    - 模块一执行就并行预取两份（不等 load、不等 idle —— 用户常在 1s 内点击）
    - 入口被悬停 / 按下 / 键盘聚焦时再预热一次（极慢网下的补救，请求会去重）
@@ -1244,11 +1244,17 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => 
     const value = button.dataset.copy ?? '';
     if (!value) return;
     void copyToClipboard(value).then((ok) => {
-      const original = button.textContent ?? '';
-      button.textContent = ok ? '已复制' : '复制失败';
+      // 按钮里有图标：只改文字节点，别用 textContent 把 svg 一起抹掉
+      const label = button.querySelector<HTMLElement>('.contact-action-text');
+      const original = label?.textContent ?? button.textContent ?? '复制';
+      const setLabel = (text: string): void => {
+        if (label) label.textContent = text;
+        else button.textContent = text;
+      };
+      setLabel(ok ? '已复制' : '复制失败');
       button.classList.toggle('is-copied', ok);
       window.setTimeout(() => {
-        button.textContent = original;
+        setLabel(original);
         button.classList.remove('is-copied');
       }, 1600);
     });

@@ -71,3 +71,13 @@ describe('移动端导航抽屉', () => {
     expect(main).toContain('hamburger.focus()');
   });
 });
+
+describe('触摸板过卷不拖动 sticky 导航', () => {
+  it('文档级过卷关掉，页顶继续往外拖时导航不跟着整页下沉', () => {
+    // 导航是 position: sticky；浏览器自带的橡皮筋会把整页（含导航）
+    // 一起位移，头顶露出一条画布色的缝。站内边界回弹是 JS 动画，不受影响。
+    const start = css.indexOf('html {');
+    const block = css.slice(start, css.indexOf('}', start));
+    expect(block).toContain('overscroll-behavior-y: none');
+  });
+});
