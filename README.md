@@ -915,7 +915,8 @@ tags: [标签1, 标签2]
 - **两处遗留收口**：删掉零引用的 `--alert` / `--warning`；浅色面板受光（`--mica-panel-rim/top/edge/sheen/spec/edge-b`、`--mica-light-top`、`--chrome-sheen`、`--accent-sheen`）从纯白换成同族带青白（只换色相、不动 alpha），暗色的 `--mica-panel-sheen` 也从纯白改青白。现在纯白只剩 `--mica-wash-2`（刻意中性的洗色）与实心块上的 `--accent-ink`。
 - **新增 [`docs/colors.md`](docs/colors.md)**：83 个颜色 token × 两套主题，分 10 组给出色号与用途；由 `scripts/build-color-docs.ts` 从 `style.css` 读取生成，新增 token 未归组会直接抛错。`color-docs.test.ts` 做三方比对（文档 / CSS / 404 暗色子集），并断言浅色受光不再出现纯白。
 - **新增命令** `pnpm run color-docs`（`vp run color-docs` 同效）。
-- 验证：`pnpm check`、`pnpm build`、259 项测试全绿。
+- **组件区最后一处游离纯白**：选中筛选胶囊的计数原写 `rgba(255,255,255,0.9)`，改为 `--accent-ink`（与标签同一支墨，层次交给 0.66rem 等宽字号）。`color-docs.test.ts` 增加一条断言：组件区不允许出现 `color: #fff` / `color: rgba(255,255,255,…)`，压在实心块上一律用 `--accent-ink`。
+- 验证：`pnpm check`、`pnpm build`、260 项测试全绿。
 
 ## 部署
 
