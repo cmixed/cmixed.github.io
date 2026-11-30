@@ -145,6 +145,10 @@
        透明度只有 --border 的一半左右，靠近时读成「面在这里结束」，而不是「这里有条线」。 */
     --chrome-sheen: rgba(210, 255, 245, 0.09);
     --chrome-edge: rgba(150, 220, 205, 0.16);
+    /* 浮坞的顶光与坞内「浅键」单独一档：坞只有 49px 高、键只有 38px，
+       面积远小于导航，深色沿用 chrome 那档即可。 */
+    --dock-sheen: rgba(210, 255, 245, 0.09);
+    --dock-key-sheen: rgba(210, 255, 245, 0.07);
     /* 卡片的 rim 单独一档：卡片面与页面底只差 1.15:1，用导航那种 0.16 会「散」；
        但也不回到 --border 的 0.22 —— 那正好是刚去掉的那条线。 */
     --card-rim-rest: rgba(150, 220, 205, 0.18);
@@ -346,14 +350,22 @@
        和页面背景之间差不到 1.1:1；提到 0.08 后是 1.12:1，仍低于 3:1 的控件边界，
        但「这是一格」能一眼看出来 —— 浅色的底色本来就吃对比，得比暗色多给一档。 */
     --chip-plate: rgba(15, 118, 110, 0.08);
-    --chip-plate-sheen: rgba(255, 255, 255, 0.78);
-    /* 按钮的受光边（见暗色一节）：浅色靠一条近白的顶边立厚度，
-       面积大，取 0.9 才看得出来。 */
-    --btn-sheen: rgba(255, 255, 255, 0.9);
-    --btn-sheen-hover: rgba(255, 255, 255, 0.95);
+    /* 2026-11-30：浅色受光整体收敛一档（0.78 → 0.55）。
+       浅底本来就亮，纯白 0.78 在 30px 的小牌上读成「贴了一条白胶带」；
+       0.55 的带青白仍能立起厚度，但不再是白纸边。深色不动（0.085 的青白更弱）。 */
+    --chip-plate-sheen: rgba(246, 255, 252, 0.66);
+    /* 按钮的受光边（见暗色一节）：浅色不再用 0.9 的纯白 ——
+       大面积按钮上那是一条白线，0.58 的带青白才读成「受光」。 */
+    --btn-sheen: rgba(246, 255, 252, 0.66);
+    --btn-sheen-hover: rgba(250, 255, 253, 0.80);
     /* 浅色下「受光」就是白：面板比底色亮，靠一条白边立起厚度（见暗色一节）。 */
     --chrome-sheen: rgba(255, 255, 255, 0.85);
     --chrome-edge: rgba(15, 118, 110, 0.13);
+    /* 坞的顶光与坞内浅键：浅色底本来就亮，原先 0.85 / 0.60 的纯白压在
+       49px 的胶囊和 38px 的小键上，读成「贴了一条白胶带」。收成 0.55 / 0.42
+       并带一点青调 —— 仍然是受光，但不再是白纸。 */
+    --dock-sheen: rgba(240, 255, 251, 0.58);
+    --dock-key-sheen: rgba(240, 255, 251, 0.42);
     /* 浅色必须比深色多给一档：卡片面（0.78 白）与页面底的明度差比暗色更小，
        实测同样 0.13 的 rim 在浅色下几乎看不见。0.22 仍低于旧描边的 0.26。 */
     --card-rim-rest: rgba(15, 118, 110, 0.22);
@@ -374,15 +386,15 @@
        等于没有；受光反过来用白，因为浅色面板靠一条白边立起厚度（与卡片同一条逻辑）。
        hover 一档必须比 idle 明显：--chip-fill-hover 在浅色是近白，压不住 5% 的青。 */
     --chip-veil: rgba(15, 118, 110, 0.05);
-    --chip-veil-sheen: rgba(255, 255, 255, 0.60);
+    --chip-veil-sheen: rgba(246, 255, 252, 0.52);
     --chip-veil-hover: rgba(15, 118, 110, 0.13);
     /* 技能胶囊：白卡上不能再用近白芯，否则中间是空的，所以体仍是青；
        受光反过来用白（浅色面板靠白边立起厚度，与卡片 / 按钮同一条逻辑），
        0.85 比暗色的 0.14 高一档 —— 浅色底吃对比。 */
     --skill-fill: rgba(15, 118, 110, 0.10);
     --skill-fill-hover: rgba(15, 118, 110, 0.16);
-    --skill-sheen: rgba(255, 255, 255, 0.85);
-    --skill-sheen-hover: rgba(255, 255, 255, 0.95);
+    --skill-sheen: rgba(246, 255, 252, 0.66);
+    --skill-sheen-hover: rgba(250, 255, 253, 0.80);
     /* --- 面板的「面」（与暗色同一套逻辑，只换过曝光档）---
        浅色面板已经接近白（L*96），纯白最多只能再给 +7 L*，所以「受光」不能靠加白：
        暗色那张卡之所以看起来被照亮，是因为它的 1px 边框比面板亮 14~16 L*；
@@ -561,9 +573,13 @@ body::before {
     align-items: center;
     gap: 2px;
     padding: 3px;
-    border: 1px solid var(--chip-border);
+    /* 2026-11-30：与全站其余可点控件同一套「体 + 顶部受光」，撤掉整圈描边。
+       容器只比导航底色实半档（--chip-veil 5%），边界由顶光与滑块给出 ——
+       原先 1px 的 --chip-border（浅色 2.97:1）在 38px 高的胶囊上是最硬的一圈线。 */
+    border: 0;
     border-radius: 999px;
-    background: var(--chip-fill);
+    background: var(--chip-veil);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     list-style: none;
     margin: 0;
 }
@@ -585,6 +601,9 @@ body::before {
     height: calc(100% - 6px);
     border-radius: 999px;
     background: var(--primary-dim);
+    /* 滑块也留一道顶受光：与筛选胶囊的选中态、坞内当前页同一族 ——
+       淡青键不再是一块平涂，边缘接光才有「键」的厚度。 */
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     /* 只动 left / width：两者都是布局属性，但容器里只有五个定宽项，
        重排代价可忽略；用 transform 反而要把宽度变化也做成 scaleX，圆角会变形。 */
     transition: left 0.28s var(--spring-press), width 0.28s var(--spring-press),
@@ -627,7 +646,7 @@ body::before {
 /* hover：只给非当前项一层更浅的底，当前项的底留给滑块 */
 .nav-icon-link:hover:not(.is-active) {
     color: var(--primary-text);
-    background: var(--chip-fill-hover);
+    background: var(--chip-veil-hover);
 }
 
 /* 当前区块：文字提亮，底色交给滑块 */
@@ -727,11 +746,13 @@ body.nav-open nav {
     display: grid;
     place-items: center;
     background: var(--mica-raised);
-    border: 1px solid var(--border);
+    /* 与图钉开关同构：体 + 顶受光；在 .nav-tools 里被覆盖成透明。 */
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     border-radius: 50%;
     cursor: pointer;
     overflow: hidden;
-    transition: border-color var(--transition-speed), background var(--transition-speed),
+    transition: background var(--transition-speed),
         transform 160ms var(--spring-press);
     -webkit-tap-highlight-color: transparent;
 }
@@ -742,7 +763,7 @@ body.nav-open nav {
 }
 
 .theme-toggle:hover {
-    border-color: var(--primary);
+    background: var(--primary-dim);
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -803,15 +824,18 @@ body.nav-open nav {
     display: grid;
     place-items: center;
     background: var(--mica-raised);
-    border: 1px solid var(--border);
+    /* 独立使用时（图钉开关）同样是「体 + 顶受光」；装进 .nav-tools 后
+       由那条胶囊统一给底，这里的三条会被覆盖成透明。 */
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     border-radius: 50%;
     color: var(--text-dim);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: border-color var(--transition-speed), color var(--transition-speed),
-        opacity var(--transition-speed);
+    transition: color var(--transition-speed), opacity var(--transition-speed),
+        background var(--transition-speed);
 }
-.dock-toggle:hover { border-color: var(--primary); color: var(--primary-text); }
+.dock-toggle:hover { color: var(--primary-text); background: var(--primary-dim); }
 .dock-toggle[aria-pressed="false"] { opacity: 0.55; }
 .dock-toggle svg { width: 18px; height: 18px; display: block; stroke-width: 1.9; }
 @media (hover: none) and (pointer: coarse) {
@@ -981,8 +1005,10 @@ html[data-has-cards] .pin-toggle {
     align-items: center;
     gap: 0.5rem;
     padding: 0.35rem 1rem;
-    background: var(--mica-surface);
-    border: 1px solid var(--border);
+    /* 状态徽标是只读信息：与只读标签同族（体 + 顶受光），不描边。 */
+    background: var(--chip-plate);
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     border-radius: 20px;
     font-size: 0.8rem;
     margin-bottom: 2rem;
@@ -1340,9 +1366,11 @@ section {
     gap: 0.2rem;
     height: calc(var(--section-header-size) * var(--section-header-line));
     padding: 0 0.8rem;
-    border: 1px solid var(--chip-border);
+    /* 只读信息：与只读标签同族（--chip-plate 体 + 顶受光），不描边。 */
+    border: 0;
     border-radius: 999px;
-    background: var(--chip-fill);
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     font-family: var(--font-mono);
     font-size: max(0.68rem, calc(var(--section-header-size) * 0.44));
     font-weight: 500;
@@ -1373,9 +1401,11 @@ section {
     gap: 0.35rem;
     height: calc(var(--section-header-size) * var(--section-header-line));
     padding: 0 0.8rem;
-    border: 1px solid var(--chip-border);
+    /* 可点：--chip-veil 体 + 顶受光（与筛选胶囊同族），hover 只加深填充。 */
+    border: 0;
     border-radius: 999px;
-    background: var(--chip-fill);
+    background: var(--chip-veil);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     color: var(--text-dim);
     font-size: max(0.75rem, calc(var(--section-header-size) * 0.5));
     font-weight: 500;
@@ -1387,8 +1417,7 @@ section {
 }
 
 .section-more:hover {
-    background: var(--chip-fill-hover);
-    border-color: var(--primary);
+    background: var(--chip-veil-hover);
     color: var(--primary-text);
 }
 
@@ -2073,8 +2102,10 @@ section {
     font-size: 0.75rem;
     letter-spacing: 0.02em;
     color: var(--text-dim);
-    background: var(--chip-fill);
-    border: 1px solid var(--chip-border);
+    /* 只读标签：体 + 顶受光，不描边（与卡片标签、技能胶囊同一族）。 */
+    background: var(--chip-plate);
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     border-radius: 999px;
 }
 
@@ -2125,7 +2156,9 @@ section {
     place-items: center;
     border-radius: 9px;
     background: var(--mica-raised);
-    border: 1px solid var(--border);
+    /* 图标底座也是「抬升层」：撤掉 1px 描边，改顶受光。 */
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
     color: var(--text-dim);
 }
 
@@ -2174,23 +2207,25 @@ section {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--text-dim);
-    background: var(--chip-fill);
-    border: 1px solid var(--chip-border);
+    /* 可点小键：薄芯 + 顶受光，hover 只加深填充。 */
+    background: var(--chip-veil);
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     border-radius: 999px;
     text-decoration: none;
     cursor: pointer;
-    transition: color var(--transition-speed), border-color var(--transition-speed), background var(--transition-speed);
+    transition: color var(--transition-speed), background var(--transition-speed);
 }
 
 .contact-action:hover {
     color: var(--primary-text);
-    border-color: var(--primary);
+    background: var(--chip-veil-hover);
 }
 
 .contact-action.is-copied {
     color: var(--primary-text);
-    border-color: var(--primary);
     background: var(--primary-dim);
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
 
 /* 元信息压在左栏底部（margin-top: auto 把剩余空间推到胶囊下方）：
@@ -2810,19 +2845,19 @@ a.changelog-item:hover .changelog-hash {
     font: inherit;
     font-size: 0.8rem;
     color: var(--text-dim);
-    background: var(--chip-fill);
-    border: 1px solid var(--chip-border);
+    /* 「展开更多」与筛选胶囊同族：薄芯 + 顶受光，不描边。 */
+    background: var(--chip-veil);
+    border: 0;
+    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     border-radius: 8px;
     cursor: pointer;
     transition:
         background var(--transition-speed),
-        border-color var(--transition-speed),
         color var(--transition-speed);
 }
 
 .changelog-more:hover {
-    background: var(--chip-fill-hover);
-    border-color: var(--primary);
+    background: var(--chip-veil-hover);
     color: var(--primary-text);
 }
 
@@ -3145,8 +3180,10 @@ html.modal-open .page-scrollbar-thumb {
         width: 52px;
         height: 52px;
         border-radius: 14px;
-        background: var(--chip-fill);
-        border: 1px solid var(--chip-border);
+        /* 抽屉里的 52px 方块同样是「体 + 顶受光」，不再带描边。 */
+        background: var(--chip-plate);
+        border: 0;
+        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     }
 
     .nav-links a svg {
@@ -3155,11 +3192,11 @@ html.modal-open .page-scrollbar-thumb {
         stroke-width: 1.7;
     }
 
-    /* 展开态的强调跟着方块走：浅底换成 accent 淡填 + accent 描边 */
+    /* 展开态的强调跟着方块走：浅底换成 accent 淡填 + 顶受光（不再换描边色） */
     .nav-links a.is-active,
     .nav-links a:hover {
         background: var(--primary-dim);
-        border-color: var(--primary);
+        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     }
 
     .about-card {
@@ -6197,7 +6234,7 @@ footer.edge-bounce {
        + 内侧厚边 + 贴地双层阴影。居中后坞浮在内容上而不是靠屏幕边缘立住，
        比右下角更需要这几层；但硬描边会被读成「一个框贴在页面上」，所以换成 rim。 */
     box-shadow:
-        inset 0 1px 0 var(--chrome-sheen),
+        inset 0 1px 0 var(--dock-sheen),
         inset 0 0 0 1px var(--chrome-edge),
         inset 0 -1px 0 rgba(0, 0, 0, 0.10),
         var(--mica-elev-2),
@@ -6311,7 +6348,9 @@ footer.edge-bounce {
    描边会和后一颗的分隔线挨在一起显脏。aria-current 由 fab.ts 同步标。 */
 .fab-dock-btn.is-current {
     background: var(--primary-dim);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    /* 坞内浅键单独一档受光：38px 的键沿用 0.60 白会在浅色下读成一条白胶带
+       （--dock-key-sheen 浅色 0.42，见 token 一节）。 */
+    box-shadow: inset 0 1px 0 var(--dock-key-sheen);
     color: var(--primary-text);
 }
 
@@ -6333,14 +6372,16 @@ footer.edge-bounce {
    .active 由文章页内联脚本自己切（它原本在导航里就靠这个类）。 */
 .fab-dock-btn.active {
     background: var(--primary-dim);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    box-shadow: inset 0 1px 0 var(--dock-key-sheen);
     color: var(--primary-text);
 }
 
 .fab-dock-btn:hover,
 .fab-dock-btn:focus-visible {
-    background: var(--chip-veil);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
+    /* 5% 的 --chip-veil 在浅色坞（66% 白）上几乎读不出变化，hover 会像「白块」；
+       提到 hover 档（浅 13% / 暗 18%）才有「键被按下前的预热」。 */
+    background: var(--chip-veil-hover);
+    box-shadow: inset 0 1px 0 var(--dock-key-sheen);
     color: var(--primary-text);
 }
 

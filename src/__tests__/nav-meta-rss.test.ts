@@ -98,10 +98,12 @@ describe('坞开关与主题钮是一枚双格胶囊', () => {
     );
     expect(block).toContain('background: transparent');
     expect(block).toContain('box-shadow: none');
+    // 2026-11-30：坞内浅键单独一档受光；浅色的 0.60 纯白在 38px 键上是白胶带
     expect(css).toMatch(
-      /\.fab-dock-btn\.is-current \{[^}]*box-shadow: inset 0 1px 0 var\(--chip-veil-sheen\)/
+      /\.fab-dock-btn\.is-current \{[^}]*box-shadow: inset 0 1px 0 var\(--dock-key-sheen\)/
     );
-    expect(css).toMatch(/\.fab-dock-btn:hover,[^}]*background: var\(--chip-veil\)/);
+    // hover 用 hover 档的体：5% 的 --chip-veil 在浅色坞上几乎读不出变化
+    expect(css).toMatch(/\.fab-dock-btn:hover,[^}]*background: var\(--chip-veil-hover\)/);
     // 分区缝只有一条，画在最后一颗跨页按钮后面；不再每两颗之间都画线
     expect(css).not.toContain('.fab-dock-btn + .fab-dock-btn::before');
     expect(read('src/client/fab.ts')).toContain("classList.add('fab-dock-page-end')");

@@ -35,8 +35,10 @@ describe('导航栏胶囊分段控件', () => {
     expect(body).toContain('gap: 2px');
     expect(body).toContain('padding: 3px');
     expect(body).toContain('border-radius: 999px');
-    expect(body).toContain('background: var(--chip-fill)');
-    expect(body).toContain('border: 1px solid var(--chip-border)');
+    // 2026-11-30：和全站可点控件统一成「体 + 顶受光」，不再带整圈描边
+    expect(body).toContain('background: var(--chip-veil)');
+    expect(body).toContain('box-shadow: inset 0 1px 0 var(--chip-veil-sheen)');
+    expect(body).not.toContain('border: 1px solid var(--chip-border)');
 
     // 左组是 URL slug 的**大写**形态，不是中文（和地址栏同形，也省 54px 宽度）
     expect(html).toContain('<a href="blog/" class="nav-title">BLOG</a>');
@@ -103,6 +105,7 @@ describe('导航栏胶囊分段控件', () => {
     expect(body).toContain('left: var(--slider-x)');
     expect(body).toContain('width: var(--slider-w)');
     expect(body).toContain('background: var(--primary-dim)');
+    expect(body).toContain('box-shadow: inset 0 1px 0 var(--chip-veil-sheen)');
     expect(body).toContain('pointer-events: none');
     // 首帧初值指向第一格：脚本还没跑时「关于」本来就是高亮项
     expect(css).toMatch(/\.nav-links \{[^}]*--slider-x: 3px[^}]*--slider-w: 36px/);
