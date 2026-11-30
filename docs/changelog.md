@@ -280,3 +280,13 @@
 - **详情页玻璃面板让出导航**：`.nook-detail` 整盒就是面板，模板只给 `margin: 0 auto`，玻璃顶边会贴在 sticky 导航底边（实测 top 58 = nav bottom）。`body.reading .nook-detail` 补 `margin: 3rem auto`（≤768 2rem、≤480 1.5rem），与博客 `.blog-article-layout` 的 3rem 对齐，实测 1440 / 1024 / 768 / 390 顶边分别 106 / 106 / 90 / 80.5px。
 - **阅读面板只剩明度**：正文 `--glass-fill` 压暗（暗 `rgba(8,16,15,.78)`、浅 `rgba(226,238,239,.62)`），目录新增更浅一档 `--glass-fill-toc`（暗 `rgba(30,44,50,.64)`、浅 `rgba(248,252,253,.72)`）；`::after` 的 1px 渐变环与所有外发光删除，`box-shadow` 清空，只保留顶部受光向下 140px 淡出。目录 `border-color: transparent` 保留占位，避免行宽跳动。
 - **测试与文档**：`warm-accent.test.ts` 更名 `cool-accent.test.ts` 并改用冷蓝 token；`read-paper.test.ts` 改为「目录比正文浅」的实测合成亮度、无 `::after`、无 `box-shadow`、详情页 3rem 间距；`keys-help.test.ts` 增加 O / D 绑定断言。`docs/colors.md` 重新生成（110 token），`docs/design.md` / `README.md` / `AGENTS.md` / `docs/standards.md` 同步。`vp check`、328 项测试、`npm run build` 全绿。
+
+## 2026-11-30 20:50 日期统一青绿 / 联系卡光影 / 阅读玻璃更透 / 更新日志哑光小牌
+
+- **日期块只留一个色相**：卡片时间块不再按「下载 / 网站」分冷蓝与青绿 —— 日期是一列要竖着读的时间轴，一半蓝一半青会把它切成两段。现在纯信息（博客卡）用新增角色 `--stamp-soft-*`（淡青芯 + accent 字），兼动作（资源卡，点它下载 / 访问）才升到 `--stamp-fill` 实心青；下载型与网站型同一支，动作与否交给实心、指针和 hover。`.card-tag--action[data-download='1']` 的冷蓝覆盖块整体删除，冷蓝只留在复制与详情页下载坞键。
+- **联系渠道卡改光影**：`.contact-row` 的 1px `--mica-chip-border` 撤掉，改 `--mica-chip` 薄青芯 + 顶部 1px 受光 + `--mica-elev-1`；hover 抬到 `--mica-elev-2`、面上提一档并上移 1px（`prefers-reduced-motion` 不动），不再换 `border-color`。三张并排不再读成一排硬框。
+- **阅读玻璃更透**：正文 / 目录两档各降一次不透明度 —— 暗 `0.78 / 0.64 → 0.64 / 0.56`，浅 `0.62 / 0.72 → 0.46 / 0.64`，并删掉顶部那层多余的径向光池。原来的浓度叠在底色上像一层「脏玻璃」，降下来之后底色的绿和漂移光才透上来；正文仍比目录深一档，层级不变。
+- **列表栏顶与收尾行统一成键**：`共 N 篇 · X 个标签` 两档都收成 30px、8px 圆角的统计小牌（`--chip-plate` + 顶受光，`tabular-nums`），撤掉桌面那两条压线；「其他 N 个」同样从通栏细线改成一颗薄芯键（桌面 30px、手机 36px），上下各给一栏一个起收。筛选胶囊本身不动。
+- **更新日志的小牌换哑光高光**：标题栏季度按钮 `.meta-chip`、季度标题胶囊 `.changelog-quarter-chip`、行尾分类 `.changelog-type`、行首 hash `.changelog-hash` 统一改用新增 `--sheen-matte`（暗 `rgba(210,245,235,.06)` / 浅 `rgba(198,236,228,.22)`）。这些牌子只有十几像素高，原来 0.52 / 0.24 的带青白顶边在浅色下读成一条镜面亮边，就是「塑料感」的来源；哑光档只像纸面被灯照到。分类从实心青收回 `--wash-accent` 淡青芯（几十行每条都压实心，整份日志会变成一排发亮的塑料签），实心留给真正被选中的季度。
+- **hash 编号改中性冷灰**：`.changelog-hash` 的底从青绿 `--chip-plate` 换成新增 `--hash-chip`（暗 `rgba(150,185,182,.08)` / 浅 `rgba(74,104,102,.07)`），与右侧青绿分类拉开；hover 只提字色，顺手删掉 `border-color` 这类无边框下的空转声明。
+- **校验**：新增 `--matte-sheen` / `--hash-chip` 两个色板 token 与 `--sheen-matte` / `--hash-body` 两个角色，`docs/colors.md` 重新生成（112 token）；`card-system` / `cool-accent` / `changelog-layout` / `nav-meta-rss` / `list-filters` / `contact-card` / `read-paper` 同步断言。`vp check`、328 项测试、`npm run build` 全绿，五页 × 深浅两主题截图复核。
