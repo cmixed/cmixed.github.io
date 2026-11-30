@@ -49,4 +49,12 @@ describe('快捷键帮助面板', () => {
     expect(keys).toContain("split('|')");
     expect(keys).toContain('keys-help-then');
   });
+
+  it('资源详情页把本页动作绑到 O / D：网站打开、文件下载', () => {
+    // 动作 <a> 已被 fab.ts 搬进坞，按键直接点同一颗，不再另存 URL
+    expect(keys).toContain('.fab-group a[download], .fab-group a[target="_blank"]');
+    expect(keys).toContain("keys: [isDownload ? 'd' : 'o']");
+    expect(keys).toContain("label: isDownload ? '下载本页资源' : '打开本页网站'");
+    expect(keys).toContain("resourceAction.setAttribute('aria-keyshortcuts'");
+  });
 });

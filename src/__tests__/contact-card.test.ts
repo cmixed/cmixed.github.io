@@ -57,14 +57,14 @@ describe('联系卡', () => {
     expect(section).not.toContain('social-link');
   });
 
-  it('三颗动作统一尺寸与静息薄芯，暖色只在 hover / 已复制时上底', () => {
+  it('三颗动作统一尺寸与静息薄芯，冷蓝只在 hover / 已复制时上底', () => {
     expect(rule('.contact-action')).toContain('display: inline-flex');
     expect(rule('.contact-action')).toContain('min-height: 30px');
     expect(rule('.contact-action')).toContain('gap: 0.32em');
-    // 静息的复制键只有暖字 / 暖图标，底仍是共用薄芯
-    expect(rule('.contact-action[data-copy]')).toContain('color: var(--ink-warm)');
+    // 静息的复制键只有冷蓝字 / 冷蓝图标，底仍是共用薄芯
+    expect(rule('.contact-action[data-copy]')).toContain('color: var(--ink-cool)');
     expect(rule('.contact-action[data-copy]')).not.toContain('background:');
-    expect(rule('.contact-action[data-copy]:hover')).toContain('background: var(--wash-warm)');
+    expect(rule('.contact-action[data-copy]:hover')).toContain('background: var(--wash-cool)');
     // 打开键 hover 仍是青绿
     expect(rule('.contact-action:hover')).toContain('var(--ink-accent)');
   });

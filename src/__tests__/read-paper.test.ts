@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vite-plus/test';
 /**
  * 阅读面板的玻璃材质（2026-11-30 晚，博客文章页与资源详情页共用）。
  *
- * 形制：半透明玻璃底 + 顶部 1px 受光 + 一道从顶边平滑淡到中段、再由底边淡回的
- * 1px 过渡边框；**没有硬描边、没有外发光**（外发光在浅底上读成一圈青雾），
- * 只有一层很淡的落地投影。两主题共用 --glass-* 角色，只换曝光。
+ * 形制：半透明玻璃底 + 顶部受光，边缘**不发光、不画边框**，只靠纵向明暗过渡
+ * 收口。正文取更暗的一档（--glass-fill），目录取更浅的一档（--glass-fill-toc），
+ * 同一屏里靠明度分出「纸面」与「搁板」。两主题共用 --glass-* 角色，只换曝光。
  * 域只覆盖角色（--ink-* / --line / --surface-code），不改色板；
  * 导航 / 坞 / 页脚仍在玻璃之外，正文列宽 64 / 80 字不变。
  */
@@ -45,10 +45,49 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function hexRgb(hex: string): [number, number, number] {
+  return hex
+    .replace('#', '')
+    .match(/../g)!
+    .map((part) => parseInt(part, 16)) as [number, number, number];
+}
+
+function rgba(value: string): [number, number, number, number] {
+  const parts = value
+    .replace(/rgba?\(|\)/g, '')
+    .split(',')
+    .map((part) => parseFloat(part.trim()));
+  return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+}
+
+/** 半透明玻璃压在页面底色上的实际颜色，用来比较「目录比正文浅」。 */
+function composite(value: string, base: string): [number, number, number] {
+  const [r, g, b, a] = rgba(value);
+  const bg = hexRgb(base);
+  return [
+    Math.round(r * a + bg[0] * (1 - a)),
+    Math.round(g * a + bg[1] * (1 - a)),
+    Math.round(b * a + bg[2] * (1 - a)),
+  ];
+}
+
+function rgbLuminance(rgb: [number, number, number]): number {
+  const [r, g, b] = rgb
+    .map((value) => value / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 describe('阅读页的玻璃面板', () => {
   it('两套主题都有玻璃四件套与不透明等效色', () => {
     for (const block of [':root', '[data-theme="light"]']) {
-      for (const name of ['--glass-fill', '--glass-rim', '--glass-sheen', '--glass-glow']) {
+      for (const name of [
+        '--glass-fill',
+        '--glass-fill-toc',
+        '--glass-rim',
+        '--glass-sheen',
+        '--glass-glow',
+      ]) {
         expect(token(block, name), `${block} ${name}`).toMatch(/^rgba\(/);
       }
       for (const name of [
@@ -94,34 +133,43 @@ describe('阅读页的玻璃面板', () => {
     expect(flat).not.toMatch(/(?<!body\.reading )\.blog-article::before \{/);
   });
 
-  it('资源详情页复用同一套面板，整盒贴合不外扩', () => {
+  it('资源详情页复用同一套面板，整盒贴合不外扩，并让出导航间距', () => {
     expect(rule(HOST)).toContain('--panel-inset: 0');
     const detail = readFileSync(join(ROOT, 'nook', 'template', 'detail.html'), 'utf-8');
     expect(detail, '详情页要进阅读作用域').toContain('<body class="reading">');
     expect(detail, '面板伪元素要定位上下文').toContain('isolation: isolate');
+    // 详情页整盒就是面板：博客的 3rem 由 .blog-article-layout 给，这里必须自己给，
+    // 否则面板顶边会贴着 sticky 导航（实测 top: 58 = 导航底边）。
+    const nook = rule('body.reading .nook-detail');
+    expect(nook).toContain('margin: 3rem auto');
+    expect(nook).toContain('padding-top: 2rem');
   });
 
-  it('过渡边框：1px 环平滑淡出，无等亮灯带、无外发光', () => {
-    const rim = rule(`${HOST}::after`);
-    expect(rim).toContain('padding: 1px');
-    expect(rim).toContain('mask-composite: exclude');
-    expect(rim).toContain('var(--rim-glass) 0%');
-    expect(rim).toContain('transparent 42%');
-    expect(rim).toContain('transparent 58%');
-    // 上下各一段等亮的平直区间会读成两条灯带
-    expect(rim).not.toContain('var(--rim-glass) 6%');
-    expect(rim).not.toContain('var(--rim-glass) 94%');
+  it('边缘不发光、不画边框，只有顶部受光向下的明暗过渡', () => {
     const paper = rule(`${HOST}::before`);
+    expect(paper).toContain('background-color: var(--surface-glass)');
+    expect(paper).toContain('linear-gradient(180deg, var(--sheen-glass), transparent 140px)');
     expect(paper).toContain('border: 0');
-    expect(paper).toContain('inset 0 1px 0 var(--sheen-glass)');
-    // 外发光是一圈青雾，只留一层很淡的落地投影
-    expect(paper).not.toContain('0 0 20px 0 var(--glow-glass)');
-    expect(paper).toContain('0 24px 64px -48px var(--glow-glass)');
-    expect(paper).not.toContain('box-shadow: none');
+    expect(paper).toContain('box-shadow: none');
+    // 外发光和 1px 渐变环都已撤掉
+    expect(paper).not.toContain('var(--glow-glass)');
+    expect(flat).not.toContain(`${HOST}::after {`);
     // 不加常驻 backdrop-filter：长文滚动时漂移层会让大面板每帧重栅格化
     expect(paper).not.toContain('backdrop-filter');
     // 顶部呼吸由文章自身 padding 提供，玻璃顶边 = 目录顶边
     expect(rule('body.reading .blog-article')).toContain('padding-top: 2rem');
+  });
+
+  it('目录比正文浅：两套主题实际压到底色上都更亮', () => {
+    for (const block of [':root', '[data-theme="light"]']) {
+      const bg = token(block, '--bg');
+      const body = composite(token(block, '--glass-fill'), bg);
+      const toc = composite(token(block, '--glass-fill-toc'), bg);
+      expect(
+        rgbLuminance(toc),
+        `${block} 的目录玻璃应比正文浅（正文 ${body.join(',')} / 目录 ${toc.join(',')}）`
+      ).toBeGreaterThan(rgbLuminance(body));
+    }
   });
 
   it('域只覆盖角色，不改色板；链接 / 当前项仍青绿指路', () => {
@@ -136,9 +184,10 @@ describe('阅读页的玻璃面板', () => {
     const content = rule('body.reading .nook-detail-content');
     expect(content).toContain('var(--ink-2)');
     const toc = rule('body.reading .blog-toc');
-    expect(toc).toContain('background-color: var(--surface-glass)');
-    expect(toc).toContain('0 0 16px -4px var(--glow-glass)');
-    expect(toc, '浅色下等亮硬边会读成灰圈').not.toContain('0 0 0 1px var(--rim-glass)');
+    expect(toc).toContain('background-color: var(--surface-glass-toc)');
+    expect(toc).toContain('box-shadow: none');
+    expect(toc, '目录不再发光').not.toContain('var(--glow-glass)');
+    expect(toc, '浅色下等亮硬边会读成灰圈').not.toContain('var(--rim-glass) 0 0 0 1px');
     expect(toc, '模板内联的整圈 border 要用透明色抵消').toContain('border-color: transparent');
     expect(toc, '目录不该把主强调也换掉').not.toContain('--primary:');
     expect(rule('body.reading .md-body blockquote')).toContain('var(--ink-accent)');

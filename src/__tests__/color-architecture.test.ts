@@ -106,15 +106,16 @@ const PALETTE_ONLY = [
   '--primary-dim-hover',
   '--primary-glow',
   '--border',
-  '--warm-text',
-  '--warm-dim',
-  '--warm-solid',
-  '--warm-top',
+  '--cool-text',
+  '--cool-dim',
+  '--cool-solid',
+  '--cool-top',
   '--mica-surface',
   '--mica-raised',
   '--mica-chrome',
   '--popover-surface',
   '--code-surface',
+  '--glass-fill-toc',
   '--bg',
   '--bg-card',
   '--toc-surface',
@@ -129,9 +130,9 @@ const ROLE_NAMES = [
   '--ink-2',
   '--ink-3',
   '--ink-accent',
-  '--ink-warm',
-  '--wash-warm',
-  '--wash-warm-hover',
+  '--ink-cool',
+  '--wash-cool',
+  '--wash-cool-hover',
   '--ink-on-solid',
   '--ink-on-photo',
   '--line',
@@ -144,6 +145,7 @@ const ROLE_NAMES = [
   '--surface-popover',
   '--surface-code',
   '--surface-glass',
+  '--surface-glass-toc',
   '--rim-glass',
   '--sheen-glass',
   '--glow-glass',
@@ -172,7 +174,7 @@ describe('颜色架构：色板 → 角色 → 组件', () => {
   it('组件区不直接读纯色板，只读角色 / 材质 token', () => {
     const hits: string[] = [];
     for (const { line, no } of componentLines) {
-      // 域接线行（--stamp-*: var(--warm-*) 这类映射）是角色层的延伸，不是组件直读
+      // 域接线行（--stamp-*: var(--cool-*) 这类映射）是角色层的延伸，不是组件直读
       if (/^\s*--[a-z-]+\s*:/.test(line)) continue;
       for (const name of PALETTE_ONLY) {
         if (line.includes(`var(${name})`)) hits.push(`style.css:${no}: var(${name})`);

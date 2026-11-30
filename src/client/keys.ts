@@ -7,6 +7,7 @@
  *   G H/B/N  去主页 / 博客 / 小窝（序列键，1.2s 内按第二键）
  *   F        开 / 关筛选面板（仅列表页，等价于点那颗筛选按钮）
  *   S        循环排序：默认 → 创建时间 → 更新时间（仅列表页）
+ *   O / D    打开网站资源 / 下载文件资源（仅资源详情页，按本页动作二选一）
  *   /        搜索（search.js 自己处理，这里只在帮助里列出来）
  *
  * 三条硬规则：
@@ -199,6 +200,22 @@
         sortButtons[(current + 1) % sortButtons.length]?.click();
       },
     });
+  }
+
+  /* 资源详情页：fab.ts 已经把正文里那颗动作 <a> 搬进坞（href / target / download
+     原样保留），这里直接点同一颗，不另存一份 URL。网站型给 O，文件型给 D；
+     两种都只在本页有动作时出现，帮助面板按实际绑定列出。 */
+  const resourceAction = document.querySelector<HTMLAnchorElement>(
+    '.fab-group a[download], .fab-group a[target="_blank"]'
+  );
+  if (resourceAction) {
+    const isDownload = resourceAction.hasAttribute('download');
+    bind({
+      keys: [isDownload ? 'd' : 'o'],
+      label: isDownload ? '下载本页资源' : '打开本页网站',
+      run: () => resourceAction.click(),
+    });
+    resourceAction.setAttribute('aria-keyshortcuts', isDownload ? 'D' : 'O');
   }
 
   /* 把键位标注写回控件，读屏和「悬停提示」都能看到，不用另存一张表 */

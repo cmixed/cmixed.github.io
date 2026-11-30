@@ -30,16 +30,17 @@
     --accent-ink: #f1f8f5;
     --accent-sheen: rgba(210, 245, 235, 0.12);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
-    /* 第二强调（暖）：只用于「取走 / 分类」—— 下载、复制、资源分类角标。
-       深棕只做体，字用亮琥珀（压在面板上 7.45:1）；不要拿深棕当字。 */
-    --warm-text: #e0b06c;
-    --warm-dim: rgba(224, 176, 108, 0.13);
-    --warm-dim-hover: rgba(224, 176, 108, 0.22);
-    --warm-solid: #6f4a24;
-    --warm-top: #7d5529;
-    --warm-ink: #fff6e8;
-    --warm-sheen: rgba(255, 232, 196, 0.2);
-    --warm-fill: linear-gradient(180deg, var(--warm-top), var(--warm-solid));
+    /* 第二强调（冷蓝）：只用于「取走」—— 文件型资源下载、复制。
+       橙色是青绿的互补色，压在整页青绿材质里太抢；冷蓝与主色同属冷色系，
+       靠更低的彩度和一档明度差区分动作。深色用亮灰蓝做字、蓝灰做体。 */
+    --cool-text: #9ec5e8;
+    --cool-dim: rgba(126, 170, 210, 0.14);
+    --cool-dim-hover: rgba(126, 170, 210, 0.24);
+    --cool-solid: #2d4d68;
+    --cool-top: #385d7c;
+    --cool-ink: #f2f8ff;
+    --cool-sheen: rgba(214, 236, 255, 0.22);
+    --cool-fill: linear-gradient(180deg, var(--cool-top), var(--cool-solid));
     --primary-dim: rgba(15, 118, 110, 0.18);
     /* 主按钮 hover 的填充：只加深一档，不做实心跳变 */
     --primary-dim-hover: rgba(15, 118, 110, 0.30);
@@ -179,11 +180,14 @@
        但也不回到 --border 的 0.22 —— 那正好是刚去掉的那条线。 */
     --card-rim-rest: rgba(150, 220, 205, 0.18);
     /* --- 阅读 / 玻璃面板（body.reading 与 404 共用同一套材质）---
-       半透明深青底 + 顶部受光 + 四周渐变柔光边框，不再是一张暖色纸。
+       正文是更暗的一块玻璃，目录单独取更浅的一档：同一屏里「目录 = 搁板、
+       正文 = 纸面」靠明度就能分开，不靠边框。边缘不发光、不描边，
+       只保留从顶部受光向下淡出的纵向过渡。
        --read-paper 只留「不透明等效色」，供对比度核算与色板文档使用；
        真正的填充是 --glass-fill，组件通过 --surface-glass 读它。 */
-    --read-paper: #101b19;
-    --glass-fill: rgba(10, 22, 20, 0.66);
+    --read-paper: #091210;
+    --glass-fill: rgba(8, 16, 15, 0.78);
+    --glass-fill-toc: rgba(30, 44, 50, 0.64);
     --glass-rim: rgba(210, 255, 245, 0.20);
     --glass-sheen: rgba(210, 255, 245, 0.06);
     --glass-glow: rgba(95, 209, 181, 0.12);
@@ -318,16 +322,16 @@
     --accent-ink: #f4faf8;
     --accent-sheen: rgba(246, 255, 252, 0.16);
     --accent-fill: linear-gradient(180deg, var(--accent-top), var(--accent-solid));
-    /* 第二强调（暖）：浅色用深赭石当字（面板上 6.69:1），实心块压米黄字；
-       不要拿米黄当字，浅底上会读不出来。 */
-    --warm-text: #7a4e14;
-    --warm-dim: rgba(162, 104, 28, 0.1);
-    --warm-dim-hover: rgba(162, 104, 28, 0.18);
-    --warm-solid: #8a5512;
-    --warm-top: #9c621a;
-    --warm-ink: #fff9ef;
-    --warm-sheen: rgba(255, 248, 232, 0.55);
-    --warm-fill: linear-gradient(180deg, var(--warm-top), var(--warm-solid));
+    /* 第二强调（冷蓝）：浅色用深蓝当字（面板上 7.2:1），实心块压近白字；
+       不要拿浅蓝当正文色，浅底上会读不出来。 */
+    --cool-text: #2d567a;
+    --cool-dim: rgba(45, 86, 122, 0.1);
+    --cool-dim-hover: rgba(45, 86, 122, 0.18);
+    --cool-solid: #3f6b8e;
+    --cool-top: #47759a;
+    --cool-ink: #f5faff;
+    --cool-sheen: rgba(240, 249, 255, 0.55);
+    --cool-fill: linear-gradient(180deg, var(--cool-top), var(--cool-solid));
     --primary-dim: rgba(15, 118, 110, 0.12);
     --primary-dim-hover: rgba(15, 118, 110, 0.22);
     --primary-glow: rgba(15, 118, 110, 0.18);
@@ -424,9 +428,11 @@
     /* 浅色必须比深色多给一档：卡片面（0.78 白）与页面底的明度差比暗色更小，
        实测同样 0.13 的 rim 在浅色下几乎看不见。0.22 仍低于旧描边的 0.26。 */
     --card-rim-rest: rgba(15, 118, 110, 0.22);
-    /* 浅色是同一块玻璃的高曝光档：形制不变，只换曝光 */
-    --read-paper: #f2f8f9;
-    --glass-fill: rgba(242, 248, 249, 0.52);
+    /* 浅色是同一块玻璃的高曝光档：正文略压深一档（让绿底透一点上来），
+       目录回到更接近白的浅档 —— 两块的明度差仍按「目录浅、正文深」。 */
+    --read-paper: #dbe9e7;
+    --glass-fill: rgba(226, 238, 239, 0.62);
+    --glass-fill-toc: rgba(248, 252, 253, 0.72);
     --glass-rim: rgba(15, 118, 110, 0.18);
     --glass-sheen: rgba(246, 255, 252, 0.32);
     --glass-glow: rgba(15, 118, 110, 0.09);
@@ -509,9 +515,9 @@
     --ink-2: var(--text-dim);
     --ink-3: var(--text-muted);
     --ink-accent: var(--primary-text);
-    --ink-warm: var(--warm-text);
-    --wash-warm: var(--warm-dim);
-    --wash-warm-hover: var(--warm-dim-hover);
+    --ink-cool: var(--cool-text);
+    --wash-cool: var(--cool-dim);
+    --wash-cool-hover: var(--cool-dim-hover);
     --ink-on-solid: var(--accent-ink);
     --ink-on-photo: var(--photo-ink);
 
@@ -529,6 +535,7 @@
     --surface-code: var(--code-surface);
     /* 玻璃面板：阅读正文与 404 面板共用；只换曝光，不换形制 */
     --surface-glass: var(--glass-fill);
+    --surface-glass-toc: var(--glass-fill-toc);
     --rim-glass: var(--glass-rim);
     --sheen-glass: var(--glass-sheen);
     --glow-glass: var(--glass-glow);
@@ -544,7 +551,7 @@
     --scrim-page: var(--page-scrim);
     --wash-page: var(--page-wash);
 
-    /* 印章 = 时间块 / 动作块：默认走主强调；带下载动作时才换暖色 */
+    /* 印章 = 时间块 / 动作块：默认走主强调；带下载动作时才换冷蓝 */
     --stamp-fill: var(--accent-fill);
     --stamp-ink: var(--accent-ink);
     --stamp-sheen: var(--accent-sheen);
@@ -561,7 +568,7 @@
 /* 时段柔光：theme.js 在 <head> 里按本地小时设一次 html[data-daylight]，
    之后完全静态（零每帧成本）。选择器比 :root 更具体，所以能覆盖默认值。
    四个时段都落在同一条青线上（晨=偏绿亮青、昏=偏深青、夜=偏青蓝），
-   只挪一点点色相，不引入暖色，免得跟青绿主色打架。 */
+   只挪一点点色相，不引入高彩度暖色，免得跟青绿主色打架。 */
 html[data-daylight='dawn'] { --mica-daylight: rgba(150, 215, 195, 0.05); }
 html[data-daylight='day'] { --mica-daylight: transparent; }
 html[data-daylight='dusk'] { --mica-daylight: rgba(80, 160, 175, 0.06); }
@@ -2280,20 +2287,20 @@ section {
 }
 
 /* 复制 = 本地取走，用第二强调；「打开」仍是导航，保持中性 / 青绿 hover。
-   静息共用同一层薄芯，暖色只落在字与图标上；hover / 已复制才给暖底。 */
+   静息共用同一层薄芯，冷蓝只落在字与图标上；hover / 已复制才给冷蓝底。 */
 .contact-action[data-copy] {
-    color: var(--ink-warm);
+    color: var(--ink-cool);
 }
 
 .contact-action[data-copy]:hover {
-    color: var(--ink-warm);
-    background: var(--wash-warm);
+    color: var(--ink-cool);
+    background: var(--wash-cool);
 }
 
 .contact-action[data-copy].is-copied {
-    color: var(--ink-warm);
-    background: var(--warm-dim-hover);
-    box-shadow: inset 0 1px 0 var(--warm-sheen);
+    color: var(--ink-cool);
+    background: var(--cool-dim-hover);
+    box-shadow: inset 0 1px 0 var(--cool-sheen);
 }
 
 /* 元信息压在左栏底部（margin-top: auto 把剩余空间推到胶囊下方）：
@@ -5116,7 +5123,7 @@ html[data-pin-hidden] .pin-mark {
     background: var(--badge-body);
     box-shadow: inset 0 1px 0 var(--badge-sheen);
     border-radius: calc(var(--attr-box) * 0.3);
-    /* 角标是「属性」不是「动作」：一律中性，颜色不携带分类语义（暖色只留给取走）。 */
+    /* 角标是「属性」不是「动作」：一律中性，颜色不携带分类语义（冷蓝只留给取走）。 */
     color: var(--badge-ink);
     font-family: var(--font-mono);
     font-size: var(--chip-font);
@@ -5207,9 +5214,9 @@ html[data-pin-hidden] .pin-mark {
     white-space: nowrap;
 }
 
-/* 资源详情页的分类标签：**不再走暖色**。分类是「属性」，和卡片角标同一类信息；
-   暖色只留给「取走」这个动作（下载 / 复制）。同一页里分类暖、标签青，
-   等于把「信息」和「动作」混成两种色相，一屏的暖色密度也不可控。
+/* 资源详情页的分类标签：**不当第二强调**。分类是「属性」，和卡片角标同一类信息；
+   冷蓝只留给「取走」这个动作（下载 / 复制）。同一页里分类换色、标签青，
+   等于把「信息」和「动作」混成两种色相。
    区分靠图标（分类有自己的 glyph），不靠颜色。 */
 
 /* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
@@ -5230,15 +5237,15 @@ html[data-pin-hidden] .pin-mark {
    同月的卡显示同一个 2611 却排在不同横坐标上，读不成一列。放到最左之后，
    一排卡片的时间戳竖向对齐，形成一条可以竖着读的时间轴。
    实心块比灰字更容易扫，也就把「这是时间戳，不是内容标签」这层区分做了出来。 */
-/* 暖色只跟「取走」这个动作走，不跟页面走：带下载的文件型资源才把印章换成暖色，
-   网站型仍是青绿（去访问）。角标是信息，不参与换色 —— 一屏暖色因此稳定在
-   「每张卡最多一枚」，不会出现「暖日期 + 暖角标 + 青标签」的半暖半青。 */
+/* 冷蓝只跟「取走」这个动作走，不跟页面走：带下载的文件型资源才把印章换成冷蓝，
+   网站型仍是青绿（去访问）。角标是信息，不参与换色 —— 一屏冷蓝因此稳定在
+   「每张卡最多一枚」，不会出现「冷蓝日期 + 中性角标 + 青标签」的三段色。 */
 .card-tag--action[data-download='1'] {
-    --stamp-fill: var(--warm-fill);
-    --stamp-ink: var(--warm-ink);
-    --stamp-sheen: var(--warm-sheen);
-    --stamp-solid: var(--warm-solid);
-    --stamp-top: var(--warm-top);
+    --stamp-fill: var(--cool-fill);
+    --stamp-ink: var(--cool-ink);
+    --stamp-sheen: var(--cool-sheen);
+    --stamp-solid: var(--cool-solid);
+    --stamp-top: var(--cool-top);
 }
 
 .card-tag--time {
@@ -5305,8 +5312,8 @@ html[data-pin-hidden] .pin-mark {
     outline-offset: 1px;
 }
 
-/* 文件型资源的日期块兼「下载」入口：实心暖块；网站型仍是青绿实心 ——
-   暖 = 取走，青 = 去访问。hover 同样反转渐变，与青绿动作的手感一致。 */
+/* 文件型资源的日期块兼「下载」入口：实心冷蓝块；网站型仍是青绿实心 ——
+   冷蓝 = 取走，青 = 去访问。hover 同样反转渐变，与青绿动作的手感一致。 */
 /* 定长标签不参与量化：语言角标是 2–4 个字母，套 2em 阶梯会把内容挤出去。
    更新日志的 type / hash 已各自拆出独立规则（见上方），不再共享这份材质。 */
 .code-block-lang {
@@ -5892,7 +5899,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 
 /* ===== 阅读版式：只作用于博客文章页（body.reading）=====
    落地在这里，全部走变量，不动字号、不动布局：
-   ① 正文面板改成半透明玻璃（--surface-glass）+ 渐变光影边框，不再用暖色纸；
+   ① 正文面板改成半透明玻璃（--surface-glass）+ 纵向明暗过渡，不再用暖色纸；
    ② 文字三档读域内角色 --ink-1/2/3，层级靠明度不靠色相；
    ③ 引用块是「2px accent 竖线 + 无底」：长行里一块有色底会把段落切碎；
    ④ 分隔线读 --line，域内指向青调中性线。
@@ -5958,10 +5965,12 @@ body.reading .md-body hr {
     border-color: var(--line);
 }
 
-/* ===== 阅读面板：半透明玻璃 + 光影过渡边框 =====
-   参考「游戏对话框」：深色半透明面压在页面底色上，四周一道上亮下暗、中段淡出的
-   柔光边框，顶部 1px 受光，向外大半径淡出 —— 没有硬描边、没有硬投影。
-   两主题共用同一形制，只换曝光（--glass-* 由色板给出，组件读 --surface-glass）。
+/* ===== 阅读面板：半透明玻璃 + 纵向明暗过渡 =====
+   深色半透明面压在页面底色上，靠底色的透出与顶部受光读出「一层玻璃」；
+   不再画渐变边框、不再向外发光 —— 边缘只由底色差自然收住。
+   目录取更浅的一档玻璃（--surface-glass-toc），正文取更暗的一档（--surface-glass），
+   同一屏里「搁板」与「纸面」靠明度分开，而不是靠一圈线。
+   两主题共用同一形制，只换曝光（--glass-* 由色板给出，组件读角色）。
    **不加常驻 backdrop-filter**：纸面面积是项目卡的 4–6 倍，背后的 75s 漂移层一直在动，
    长文滚动时每帧重栅格化太贵；半透明 + 受光已经能读出「一层玻璃」。
    正文列宽不变：面板用伪元素外扩，内容仍是 64 / 80 字/行。
@@ -5986,6 +5995,14 @@ body.reading .blog-article {
     --panel-inset: 0 -1.5rem -2rem;
 }
 
+/* 详情页整盒就是面板：顶部要让出与 sticky 导航的间距，不能像博客那样
+   由 .blog-article-layout 的 padding 代劳。数值与博客对齐：
+   面板顶到导航 3rem（≤768 2rem、≤480 1.5rem），内容再下 2 / 1.5 / 1.25rem。 */
+body.reading .nook-detail {
+    margin: 3rem auto;
+    padding-top: 2rem;
+}
+
 body.reading :is(.blog-article, .nook-detail)::before {
     content: '';
     position: absolute;
@@ -5993,38 +6010,11 @@ body.reading :is(.blog-article, .nook-detail)::before {
     z-index: -1;
     background-color: var(--surface-glass);
     background-image:
-        linear-gradient(180deg, var(--sheen-glass), transparent 96px),
+        linear-gradient(180deg, var(--sheen-glass), transparent 140px),
         radial-gradient(120% 80% at 18% -12%, var(--sheen-glass), transparent 62%);
     border: 0;
     border-radius: 14px;
-    box-shadow:
-        inset 0 1px 0 var(--sheen-glass),
-        0 24px 64px -48px var(--glow-glass);
-    pointer-events: none;
-}
-
-/* 过渡边框：mask 挖出的 1px 环，从顶边的 rim 平滑淡到中段透明、再由底边淡回来。
-   不画等亮段（0%→6% 那种平直区间会在上下沿读成两条灯带），也不向外发光
-   （外发光在浅底上就是一圈青雾，和「一块玻璃」无关）。
-   圆角与玻璃面一致；不画 border —— 浅色下那会变成硬框。 */
-body.reading :is(.blog-article, .nook-detail)::after {
-    content: '';
-    position: absolute;
-    inset: var(--panel-inset, 0);
-    z-index: 0;
-    border-radius: 14px;
-    padding: 1px;
-    background: linear-gradient(
-        180deg,
-        var(--rim-glass) 0%,
-        transparent 42%,
-        transparent 58%,
-        var(--rim-glass) 100%
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
+    box-shadow: none;
     pointer-events: none;
 }
 
@@ -6061,24 +6051,19 @@ body.reading .nook-detail-meta {
     border-bottom-color: var(--line);
 }
 
-/* 目录同形制：更透的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。
-   不画等亮的 1px 硬边 —— 浅色主题下它会读成一圈灰线，和正文的渐变柔光边打架；
-   靠玻璃底 + 顶受光 + 向外柔光分层即可。 */
+/* 目录是比正文更浅的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。
+   不画边框、不发光：模板内联的 1px 整圈 border 用透明色抵消（保留占位，
+   免得面板宽度和目录文字行宽跳动），边缘交给明度差和顶部受光。 */
 body.reading .blog-toc {
     color: var(--ink-2);
     --ink-1: var(--read-ink);
     --ink-2: var(--read-ink-dim);
     --ink-3: var(--read-muted);
     --line: var(--rim-glass);
-    /* 模板内联的 .blog-toc 还留着 1px 整圈 border；阅读态用透明色抵消它，
-       保留 1px 占位以免面板宽度和目录文字行宽跳动。 */
     border-color: transparent;
-    background-color: var(--surface-glass);
+    background-color: var(--surface-glass-toc);
     background-image: linear-gradient(180deg, var(--sheen-glass), transparent 56px);
-    box-shadow:
-        inset 0 1px 0 var(--sheen-glass),
-        0 0 16px -4px var(--glow-glass),
-        var(--mica-elev-1);
+    box-shadow: none;
 }
 
 body.reading .blog-article > h1 {
@@ -6111,6 +6096,11 @@ body.reading .md-body tr:nth-child(even) {
     body.reading .blog-article {
         --panel-inset: 0 -1rem -1.5rem;
     }
+
+    body.reading .nook-detail {
+        margin: 2rem auto;
+        padding-top: 1.5rem;
+    }
 }
 
 @media (max-width: 480px) {
@@ -6120,6 +6110,11 @@ body.reading .md-body tr:nth-child(even) {
 
     body.reading .blog-article {
         --panel-inset: 0 -0.75rem -1.25rem;
+    }
+
+    body.reading .nook-detail {
+        margin: 1.5rem auto;
+        padding-top: 1.25rem;
     }
 }
 
@@ -6852,21 +6847,21 @@ footer.edge-bounce {
     transform: scale(0.9);
 }
 
-/* 资源详情页的「下载」是本地取走动作：第二强调暖色；
+/* 资源详情页的「下载」是本地取走动作：第二强调冷蓝；
    「访问网站」仍按普通坞动作走青绿 hover。 */
 .fab-dock-btn[download] {
-    color: var(--ink-warm);
+    color: var(--ink-cool);
 }
 
 .fab-dock-btn[download]:hover,
 .fab-dock-btn[download]:focus-visible {
-    background: var(--warm-dim-hover);
+    background: var(--cool-dim-hover);
     box-shadow: inset 0 1px 0 var(--dock-key-sheen);
-    color: var(--ink-warm);
+    color: var(--ink-cool);
 }
 
 .fab-dock-btn[download]:focus-visible {
-    outline-color: var(--ink-warm);
+    outline-color: var(--ink-cool);
 }
 
 @media (prefers-reduced-motion: reduce) {
