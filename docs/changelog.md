@@ -327,3 +327,9 @@
 - **帮助面板**：`O` / `D` 在详情页按本页动作二选一，在资源卡列表页列出「打开聚焦的资源网站 / 下载聚焦的资源文件」，并多一条附注提示先 Tab 聚焦或悬停卡片。附注只在真的绑了这类快捷键的页面出现。
 - **导航最后的标签不再永久压暗**：`.nav-meta-tags` 之前写死 `mask-image`，即使 6 颗标签全部放得下，最后 20px 也被渐隐。现在由新增的 `src/client/nav-meta.ts`（编进 `ui.js`）量 `scrollWidth / clientWidth`，只在溢出时挂 `.is-clipped` 再加 mask；窗口缩放、字体加载后重算。1440 下 `clipped: false / mask: none`，1000 / 820 下才渐隐。
 - 测试：`keys-help.test.ts` / `nav-meta-rss.test.ts` 增加列表页 O / D、帮助附注与 `is-clipped` 断言。`vp check`、334 项测试、`npm run build` 全绿。
+
+## 2026-11-30 22:35 导航信息溢出时悬停弹出完整浮窗
+
+- **原生 title 不够用**：导航中段只裁标签区，被裁掉的标签只能靠浏览器原生 `title` 提示，延迟长、样式不可控。现在新增 `nav-meta.ts` 的浮窗：只有 `.nav-meta-tags.is-clipped` 时，鼠标悬停整簇才把 DOM 里的全部标签 + 元信息克隆进 `.nav-meta-pop`，贴在导航下缘、水平居中并夹在视口内；实色面与卡片浮窗同源（`--surface-popover` + `--mica-elev-2`），`pointer-events: none`，纯预览不抢指针。
+- 模板把原来的 `title="{{navTitle}}"` 换成 `aria-label="本页信息：{{navTitle}}"`：读屏仍拿到完整信息，视觉提示交给浮窗，不再出现原生 title 与自绘浮窗双重弹出。
+- 测试：`nav-meta-rss.test.ts` 增加 `aria-label`、`nav-meta-pop`、克隆全部标签与导航下缘定位断言。`vp check`、334 项测试、`npm run build` 全绿。
