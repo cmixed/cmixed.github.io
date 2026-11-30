@@ -82,6 +82,12 @@ describe('色板文档与 CSS 同步', () => {
       .map(([k, v]) => `${k}=${v}`);
     expect(offenders, `浅色仍用纯白：${offenders.join(', ')}`).toEqual([]);
   });
+
+  it('组件区不再手写纯白文字色（压在实心块上一律用 --accent-ink）', () => {
+    // 只查「文字色」：mask 的黑、遮罩的 rgba(0,0,0) 与白色柔光属于光影，不是调色板。
+    const strayWhite = css.match(/color:\s*(?:#fff\b|#ffffff\b|rgba\(255,\s*255,\s*255)/g) ?? [];
+    expect(strayWhite, `组件区仍有纯白文字：${strayWhite.join(', ')}`).toEqual([]);
+  });
 });
 
 describe('404 独立页的暗色子集', () => {
