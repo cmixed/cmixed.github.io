@@ -46,25 +46,26 @@
 
 ### 当前规则（速查，截至 2026-11-30）
 
-2026-11-29 统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，并统一了日期色相、联系卡光影与列表统计牌。**当前生效的规则集中在本表**；历史判断与实测过程见 [`docs/changelog.md`](docs/changelog.md)，旧结论以本表与 [`docs/design.md`](docs/design.md) 为准。
+2026-11-29 统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，统一了日期色相、联系卡光影与列表统计牌，并删除第二强调、把筛选栏收成一列行、给资源详情补上相关资源侧栏。**当前生效的规则集中在本表**；历史判断与实测过程见 [`docs/changelog.md`](docs/changelog.md)，旧结论以本表与 [`docs/design.md`](docs/design.md) 为准。
 
 | 部位 | 当前规则 | 关键 token / 阈值 |
 | --- | --- | --- |
 | 小标签、胶囊、按钮 | 「体 + 顶部 1px 受光」，**不画整圈描边**；层级靠体实度 + 字亮 + 尺寸，hover 只加深体；颜色边框只留给输入框 / 焦点环 | `--chip-plate` / `--chip-veil` / `--skill-fill` / `--btn-sheen` 与各自的 `*-sheen` |
 | 浅色受光 | 不再用高浓度纯白：静止 ≤ 0.66、hover ≤ 0.80，且带青调（浅底本来就亮，0.78 / 0.9 在 30–49px 的控件上会读成白胶带）；更新日志的 hash / 分类 / 季度小牌再降一档哑光 | `--chip-plate-sheen` 0.52 / `--btn-sheen` 0.50 / `--chip-veil-sheen` 0.42 / `--skill-sheen` 0.52 / `--dock-key-sheen` 0.38 / `--matte-sheen` 0.22 |
 | 选中 / 高亮态 | 轻微上下渐变的实心底 + 弱顶受光 + 米白字，不再是平涂青加 32% 白光 | `--accent-fill` / `--accent-ink` / `--accent-sheen`（暗色底 `#11665f`） |
-| 第二强调（冷蓝） | 只用于「取走」：**详情页下载坞键**与**复制**；日期块、选中、导航、分类都走青绿或中性。深色亮灰蓝做字 / 蓝灰做体，浅色深蓝做字 / 中蓝做体 | `--cool-text` / `--cool-dim` / `--cool-fill` / `--cool-ink` |
+| 强调色 | **全站只保留一套青绿**：选中、导航、日期动作、复制、下载都走青绿 / 中性；动作靠图标、文案与 hover 区分，不再维护第二强调色 | `--accent-fill` / `--ink-accent` / `--stamp-*` |
 | 文章阅读页 | **半透明玻璃 scope**：正文取更暗的 `--surface-glass`、目录取更浅的 `--surface-glass-toc`，只靠明度分层；顶部受光向下淡出，边缘不发光、不描边、不投硬影；域只覆盖角色，列宽不变，详情页面板自行让出导航间距；scope 外导航 / 坞 / 页脚仍青绿 | `--glass-*` / `--surface-glass` / `--surface-glass-toc` |
-| 列表筛选栏 | ≥1280 左侧 240px 托盘（8px 方角键）；≤1279 列表上方横排（999px 胶囊、36px 视觉高 / 44px 点击热区） | `--filters-visible: 12 / 8 / 6`，CSS 先按断点收尾防首帧闪 |
+| 列表筛选栏 | ≥1280 左侧 240px 托盘：标签是一列**整行**（左标签右计数、淡青选中 + 左侧 2px 青条），不再每颗套胶囊；展开键固定在可见区末尾，长尾从它下面长出，收起无需找按钮。≤1279 仍是横排胶囊（36px 视觉 / 44px 热区） | `--filters-visible: 12 / 8 / 6`，CSS 先按断点收尾防首帧闪 |
 | 导航中段本页信息 | 能放下就放：博客文章页 ≥760、资源详情页 ≥640；详情页正文 byline 在 ≥640 同步隐藏，任一宽度只出现一处 | `.blog-nav .nav-meta` / `.nook-detail-nav .nav-meta` / `.nook-detail-meta` |
 | RSS | 只在页脚文字链接，四个页面导航里的圆形图标全撤 | `<link rel="alternate">` 仍保留，阅读器照旧能发现 |
 | 导航右组工具 | 坞开关 + 主题钮合成一枚双格胶囊，各自独立点击 | `.nav-tools`（体 + 顶受光 + 中间 1px 压痕） |
 | 底部导航坞 | 16px 浅托盘 + 38px / 10px 图标格，静止透明、hover 与当前页才浮出浅键；只有「跨页 \| 本页动作」一道压痕；浅色托盘顶光 0.58、浅键 0.42，不再是一条白边 | `.fab-group` / `.fab-dock-btn` / `.fab-dock-page-end` / `--dock-sheen` / `--dock-key-sheen` |
-| 资源详情页 | 返回列表与「访问网站 / 下载」都进坞，正文不再重复；下载键用冷蓝，网站键用青绿；`O` 打开网站 / `D` 下载文件；头部按博客的「标题 → 导语 → byline → 正文」收口 | `back` / `website` / `package` 图标 |
+| 资源详情页 | 返回列表与「访问网站 / 下载」都进坞，正文不再重复；下载与网站共用青绿 hover；`O` 打开网站 / `D` 下载文件；头部按博客的「标题 → 导语 → byline → 正文」收口；宽屏左侧加一块「相关资源」托盘（复用博客目录玻璃，当前项青条，同分类优先） | `back` / `website` / `package` 图标 / `.nook-related` |
 | 品牌字 | `cmixed` / `BLOG` / `NOOK` 同一条等宽字体栈，栏目入口 600 / 0.04em | `--nav-logo-font` |
 | 关于本站 / 更新日志 | 标题栏胶囊、季度胶囊、分类标签统一「体 + 哑光受光」，hash 另走中性冷灰薄芯；不再用镜面白高光 | `.meta-chip` / `.changelog-quarter-group` / `.changelog-type` / `.changelog-hash` / `--sheen-matte` / `--hash-body` |
 | 卡片结构 | 只剩一套 `.card`：`data-kind`（home / blog / nook）× `data-surface`（preview / list）决定特化，由 `src/lib/card.ts` 一处渲染 | `.card` / `.card-head` / `.card-desc` / `.card-tags` |
-| 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列）；**资源卡的时间块兼作下载 / 访问入口**：纯信息用淡青 `--stamp-soft-*`，兼动作才升到实心青 `--stamp-fill`（下载 / 网站同一支，不再换冷蓝）；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
+| 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列），年与月同为 600、字号与标签同档；**资源卡的时间块兼作下载 / 访问入口**：纯信息用淡青 `--stamp-soft-*`，兼动作才升到实心青 `--stamp-fill`；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
+| 置顶卡 | 渲染器补回 `is-pinned` 类：顶部 accent 色带常亮 0.72、一圈 1px 青缘、外侧一层淡辉光；hover 仍只改 rim / 抬升，不跳尺寸 | `.card.is-pinned` / `--card-rim-pin` / `--card-glow` |
 | 右上角角标 | 一张卡只有一枚：项目 = 语言 / 平台（带版本），资源 = 分类（中性图标），博客 = 借首标签；**借了就从标签行摘掉** | `.card-attr` / `.card-attr--category` / `cardAttribute().fromTag` |
 | 整页滚动 | 文档级过卷关闭：触摸板在页顶 / 页底继续外拖，不会把整页连同 sticky 导航一起拖动；边界回弹只留站内 `main` / `footer` 的 6px | `html { overscroll-behavior-y: none }` |
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |

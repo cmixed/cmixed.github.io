@@ -290,3 +290,13 @@
 - **更新日志的小牌换哑光高光**：标题栏季度按钮 `.meta-chip`、季度标题胶囊 `.changelog-quarter-chip`、行尾分类 `.changelog-type`、行首 hash `.changelog-hash` 统一改用新增 `--sheen-matte`（暗 `rgba(210,245,235,.06)` / 浅 `rgba(198,236,228,.22)`）。这些牌子只有十几像素高，原来 0.52 / 0.24 的带青白顶边在浅色下读成一条镜面亮边，就是「塑料感」的来源；哑光档只像纸面被灯照到。分类从实心青收回 `--wash-accent` 淡青芯（几十行每条都压实心，整份日志会变成一排发亮的塑料签），实心留给真正被选中的季度。
 - **hash 编号改中性冷灰**：`.changelog-hash` 的底从青绿 `--chip-plate` 换成新增 `--hash-chip`（暗 `rgba(150,185,182,.08)` / 浅 `rgba(74,104,102,.07)`），与右侧青绿分类拉开；hover 只提字色，顺手删掉 `border-color` 这类无边框下的空转声明。
 - **校验**：新增 `--matte-sheen` / `--hash-chip` 两个色板 token 与 `--sheen-matte` / `--hash-body` 两个角色，`docs/colors.md` 重新生成（112 token）；`card-system` / `cool-accent` / `changelog-layout` / `nav-meta-rss` / `list-filters` / `contact-card` / `read-paper` 同步断言。`vp check`、328 项测试、`npm run build` 全绿，五页 × 深浅两主题截图复核。
+
+## 2026-11-30 21:10 日期更清楚 / 删除第二强调 / 筛选栏改行 / 资源详情相关资源 / 置顶卡强调
+
+- **日期块提高辨识度**：年份原先 `opacity: 0.72`、月份 600，扫一列卡时「26」容易退成背景。现在年与月同为 `font-weight: 600`、字号从 12px 提到 `--chip-font`（13px，与标签同档），只让中点退到 0.55 —— 跨卡片的 `26·11` 仍是一条竖线，但年月都能直接读出来。
+- **删除第二强调（冷蓝）**：色板里的 `--cool-*`、角色层的 `--ink-cool` / `--wash-cool*`、复制按钮与下载坞键的冷蓝覆盖全部删除；全站只剩青绿一套强调，动作交给图标（`copy` / `external` / `package` / `website`）、`aria-label`、`O` / `D` 与 hover。色板从 112 降到 104 token，`cool-accent.test.ts` 换成 `accent-only.test.ts`，钉住「没有 `--cool-*` 残留」。
+- **筛选栏从胶囊堆改成一列行**：≥1280 托盘里的标签改成整行（左标签右计数、30px 行高、2px 行距），hover 只给淡青底，选中是淡青底 + 左侧 2px 青条，不再每颗套 999px 胶囊。行高与点击区不变，反而更宽（整行 100%）；≤1279 横排区仍保留胶囊。
+- **展开键不再挪位**：`filter-panel.ts` 的 DOM 顺序改成「可见标签 → 展开/收起键 → 长尾」。键停在可见区收口处，展开时长尾从它**下面**长出来，收起时不用再找按钮；触屏 44px / 桌面 30px 热区不变。
+- **资源详情加左侧「相关资源」**：≥1180 把详情页改成和博客阅读页同构的两栏，左侧 200px 托盘复用博客目录的 `--surface-glass-toc` 玻璃 + sticky，条目是「图标 + 资源名 + 分类 · 体积 / 链接」；当前页排最前并带青条与 `aria-current="page"`，其余按同分类优先、更新时间倒序，底部一条「全部资源 →」。<1180 整块收起，详情保持原单栏。
+- **置顶卡强调恢复**：卡片收成唯一渲染器后 `renderCard()` 一直只输出 `class="card"`，`.card.is-pinned` 从未命中。现在按 `model.pinned` 补回 `is-pinned`：顶部 4px accent 色带常亮 0.72（普通卡静止 0.34）、整卡一圈 `--line-accent` 青缘、外侧 `0 0 26px -14px var(--glow-accent)` 淡辉光；hover 仍只改 rim / 抬升，不跳尺寸。
+- **校验**：`accent-only.test.ts` 取代冷蓝测试，`card-system` / `card-head` / `contact-card` / `list-filters` / `nav-meta-rss` / `read-paper` / `nook-related` 同步；`pnpm color-docs` 重新生成（104 token），README / design / standards / AGENTS 同步。`vp check`、332 项测试、`npm run build` 全绿，博客列表（折叠 / 展开）、资源列表、资源详情深浅、首页置顶卡截图复核。
