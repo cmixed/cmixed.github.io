@@ -263,3 +263,12 @@
 - 五页 × 深浅两主题截图复核时发现：浅色文章页左侧目录仍有一圈灰色硬线。根因不只是 `body.reading .blog-toc` 的 `0 0 0 1px var(--rim-glass)`，还有 `blog/template/post.html` 内联基础规则里没被覆盖的 `border: 1px solid var(--border)`。
 - 修法：阅读态把 1px 环换成 `0 0 16px -4px var(--glow-glass)` 柔光，并用 `border-color: transparent` 抵消模板的整圈边框（保留 1px 占位，避免行宽跳动）。分层改由玻璃底 + 顶受光 + 柔光承担，与正文渐变边框同一套光影语言。
 - `read-paper.test.ts` 增加三条断言（柔光存在 / 等亮环消失 / border 透明）；`docs/design.md` 的「目录是托盘」段补上「阅读态已覆盖」的标注，玻璃面板段写清当前边框规则。`vp check` 86 格式 / 74 lint+类型、325 项测试、`pnpm run build` 全绿，深浅两主题截图复核通过。
+
+## 2026-11-30 19:45 资源页回四列 / 详情页复用阅读面板 / 收敛光晕
+
+- **资源主页回到一行四卡**：`repeat(auto-fit, minmax(min(100%, 250px), 1fr))`，1120 内容宽下列表区 1056 → 4 × 252。删掉上一轮加的固定双栏与 720 断点（auto-fit 自己退列）。
+- **根因不是列数而是容器宽度**：`.nook-page` / `.nook-detail` 都是 body 纵向 flex 的子项，`margin: 0 auto` 让它们不再 stretch，宽度退化成内容宽（1440 下分别只有 974 / 441），`--list-max` 与 `max-width` 分档形同虚设。补 `width: 100%` 后列表区 1056（4 列）、详情页 1000（既有分档）。
+- **资源详情页复用博客阅读面板**：body 加 `reading`，`.nook-detail` 给 `position: relative` + `isolation`，玻璃与过渡边框由 `body.reading :is(.blog-article, .nook-detail)` 统一给；正文 / 标题 / 链接 / 代码面读 `--ink-*`、`--ink-accent`、`--surface-code`，字号与间距仍由模板决定。
+- **收敛「边缘发光 / 灯带」**：删掉 `0 0 20px 0 var(--glow-glass)` 外发光；渐变环从 2px 收到 1px，并去掉 0–6% / 94–100% 的等亮平直区间，改成 0% → 42% 透明 → 58% → 100% 的平滑过渡；落地投影从 `0 28px 72px -36px` 收到 `0 24px 64px -48px`。
+- **面板压暗**：`--glass-fill` 暗 0.72 → 0.66 / 浅 0.62 → 0.52，`--glass-sheen` 0.12 → 0.06 / 0.55 → 0.32（浅色顶部那层白是「背景发亮」的主因），`--glass-rim` 0.30 → 0.20 / 0.26 → 0.18，`--glass-glow` 0.18 → 0.12 / 0.14 → 0.09。
+- 测试：`read-paper.test.ts` 改为断言选择器组、`--panel-inset`、1px 平滑环、无外发光、详情页复用；`narrow-overflow.test.ts` 回到 250px 软下界。`vp check` 86/74、326 项测试、build 全绿。

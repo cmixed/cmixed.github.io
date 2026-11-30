@@ -33,10 +33,11 @@ describe('极窄屏横向溢出', () => {
        `min(100%, 280px)` 在窄容器退化成 100%，宽容器行为不变。 */
     expect(css).not.toMatch(/minmax\(\s*280px/);
     expect(css).toContain('minmax(min(100%, 280px), 1fr)');
-    // 资源小窝改成固定双栏：0 是软下界，≤720px 退单栏，窄容器同样不会撑破
+    // 资源小窝列表页早就这么写了，两边保持同一套写法：
+    // 1120 内容宽下排 4 列，容器变窄时 auto-fit 自己退列，不需要断点
     const nook = read('nook/index.html');
-    expect(nook).toContain('repeat(2, minmax(0, 1fr))');
-    expect(nook).toContain('max-width: 720px');
+    expect(nook).toContain('repeat(auto-fit, minmax(min(100%, 250px), 1fr))');
+    expect(nook).not.toMatch(/repeat\(2, minmax\(0, 1fr\)\)/);
     expect(nook).not.toMatch(/minmax\(\s*\d+px/);
   });
 

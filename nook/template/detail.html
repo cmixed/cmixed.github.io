@@ -26,7 +26,15 @@
     <style>
         body { transition: background 0.3s, color 0.3s; }
 
-        .nook-detail { max-width: 800px; margin: 0 auto; padding: 3rem 2rem; }
+        /* position / isolation 给玻璃面板的伪元素做定位与堆叠上下文；
+           面板本身由 style.css 的阅读域规则给（与博客文章页同一套）。
+           width: 100% 同资源列表页：body 是纵向 flex，`margin: 0 auto`
+           会让盒子退化成内容宽（实测只有 441），max-width 800 形同虚设。 */
+        .nook-detail {
+            max-width: 800px; margin: 0 auto; padding: 3rem 2rem;
+            width: 100%;
+            position: relative; isolation: isolate;
+        }
         .nook-detail-header { margin-bottom: 2rem; }
         .nook-detail-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.75rem; }
         /* 头部收口照博客文章页：标题 → 导语（3px 竖线）→ 一行 byline
@@ -133,7 +141,7 @@
         }
     </style>
 </head>
-<body>
+<body class="reading">
     <nav class="nook-detail-nav">
         <div class="nook-detail-nav-left">
             <a href="../" class="logo">cmixed</a>

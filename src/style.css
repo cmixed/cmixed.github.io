@@ -183,10 +183,10 @@
        --read-paper 只留「不透明等效色」，供对比度核算与色板文档使用；
        真正的填充是 --glass-fill，组件通过 --surface-glass 读它。 */
     --read-paper: #101b19;
-    --glass-fill: rgba(10, 22, 20, 0.72);
-    --glass-rim: rgba(210, 255, 245, 0.30);
-    --glass-sheen: rgba(210, 255, 245, 0.12);
-    --glass-glow: rgba(95, 209, 181, 0.18);
+    --glass-fill: rgba(10, 22, 20, 0.66);
+    --glass-rim: rgba(210, 255, 245, 0.20);
+    --glass-sheen: rgba(210, 255, 245, 0.06);
+    --glass-glow: rgba(95, 209, 181, 0.12);
     --read-ink: #e8eded;
     --read-ink-dim: #b0c4c4;
     --read-muted: #93a9aa;
@@ -426,10 +426,10 @@
     --card-rim-rest: rgba(15, 118, 110, 0.22);
     /* 浅色是同一块玻璃的高曝光档：形制不变，只换曝光 */
     --read-paper: #f2f8f9;
-    --glass-fill: rgba(242, 248, 249, 0.62);
-    --glass-rim: rgba(15, 118, 110, 0.26);
-    --glass-sheen: rgba(246, 255, 252, 0.55);
-    --glass-glow: rgba(15, 118, 110, 0.14);
+    --glass-fill: rgba(242, 248, 249, 0.52);
+    --glass-rim: rgba(15, 118, 110, 0.18);
+    --glass-sheen: rgba(246, 255, 252, 0.32);
+    --glass-glow: rgba(15, 118, 110, 0.09);
     --read-ink: #162221;
     --read-ink-dim: #3f5656;
     --read-muted: #465a5a;
@@ -1809,8 +1809,8 @@ section {
    列宽仍然取下界、直接溢出容器。320px 视口下 section 内宽只有 258px，
    裸 280px 会把网格撑到 292px（实测），文档 scrollWidth 多出 3px。
    写成 min(100%, 280px) 之后：宽容器照旧按 280px 排多列，窄容器退化成 100%，
-   不依赖断点也不会在非常规宽度上翻车。资源小窝列表页现在改成固定双栏
-   （见 nook/index.html），项目卡仍按自身密度 auto-fit。 */
+   不依赖断点也不会在非常规宽度上翻车。资源小窝列表页用的是同一写法，
+   只是下界取 250px（1120 内容宽排 4 列，见 nook/index.html）。 */
 .projects-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -5215,7 +5215,7 @@ html[data-pin-hidden] .pin-mark {
 /* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
    它是这张卡的度量，不是它的标签，所以用抬升面而不是芯。
    前导三块（时间 / 数据 / 计数）都收一档字号与内边距：它们要和标签挤在同一行，
-   窄屏单栏的资源卡上每省 4px 就能多露出一颗标签。 */
+   252px 的资源卡（1120 内容宽排 4 列）上每省 4px 就能多露出一颗标签。 */
 .card-tag--data {
     flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.12rem);
@@ -5966,52 +5966,59 @@ body.reading .md-body hr {
    长文滚动时每帧重栅格化太贵；半透明 + 受光已经能读出「一层玻璃」。
    正文列宽不变：面板用伪元素外扩，内容仍是 64 / 80 字/行。
    域只覆盖角色（--ink-* / --line / --surface-code / --wash-page），不覆盖色板。 */
-body.reading .blog-article {
+/* 面板宿主：博客用伪元素向外扩（正文列宽不变），资源详情页整盒就是一张纸，
+   不外扩 —— 用 --panel-inset 分出两种几何，材质与受光只写一份。 */
+body.reading :is(.blog-article, .nook-detail) {
     isolation: isolate;
+    position: relative;
     color: var(--ink-2);
-    padding-top: 2rem;
     --ink-1: var(--read-ink);
     --ink-2: var(--read-ink-dim);
     --ink-3: var(--read-muted);
     --line: var(--read-rule);
     --surface-code: var(--read-code-surface);
     --wash-page: var(--read-zebra);
+    --panel-inset: 0;
 }
 
-body.reading .blog-article::before {
+body.reading .blog-article {
+    padding-top: 2rem;
+    --panel-inset: 0 -1.5rem -2rem;
+}
+
+body.reading :is(.blog-article, .nook-detail)::before {
     content: '';
     position: absolute;
-    inset: 0 -1.5rem -2rem;
+    inset: var(--panel-inset, 0);
     z-index: -1;
     background-color: var(--surface-glass);
     background-image:
-        linear-gradient(180deg, var(--sheen-glass), transparent 140px),
+        linear-gradient(180deg, var(--sheen-glass), transparent 96px),
         radial-gradient(120% 80% at 18% -12%, var(--sheen-glass), transparent 62%);
     border: 0;
     border-radius: 14px;
     box-shadow:
         inset 0 1px 0 var(--sheen-glass),
-        0 0 20px 0 var(--glow-glass),
-        0 28px 72px -36px var(--glow-glass);
+        0 24px 64px -48px var(--glow-glass);
     pointer-events: none;
 }
 
-/* 渐变过渡边框：mask 只留 1px 的环，上下亮、中段淡出 —— 像一道落下来的光，
-   而不是一圈等亮的线。圆角与玻璃面一致，不画 border（那会在浅色下变成硬框）。 */
-body.reading .blog-article::after {
+/* 过渡边框：mask 挖出的 1px 环，从顶边的 rim 平滑淡到中段透明、再由底边淡回来。
+   不画等亮段（0%→6% 那种平直区间会在上下沿读成两条灯带），也不向外发光
+   （外发光在浅底上就是一圈青雾，和「一块玻璃」无关）。
+   圆角与玻璃面一致；不画 border —— 浅色下那会变成硬框。 */
+body.reading :is(.blog-article, .nook-detail)::after {
     content: '';
     position: absolute;
-    inset: 0 -1.5rem -2rem;
+    inset: var(--panel-inset, 0);
     z-index: 0;
     border-radius: 14px;
-    padding: 2px;
+    padding: 1px;
     background: linear-gradient(
         180deg,
         var(--rim-glass) 0%,
-        var(--rim-glass) 6%,
-        transparent 32%,
-        transparent 68%,
-        var(--rim-glass) 94%,
+        transparent 42%,
+        transparent 58%,
         var(--rim-glass) 100%
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -6019,6 +6026,39 @@ body.reading .blog-article::after {
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
     pointer-events: none;
+}
+
+/* 资源详情页的正文沿用博客的阅读角色：文字三档、链接/引用线走青调中性、
+   代码面走 --surface-code。模板内联的 .nook-detail-content 是单类选择器，
+   这里多一层 body.reading 压过它，不改模板里的字号与间距。 */
+body.reading .nook-detail-content {
+    color: var(--ink-2);
+}
+
+body.reading .nook-detail-title,
+body.reading .nook-detail-content :is(h1, h2, h3, h4, h5, h6, strong, th) {
+    color: var(--ink-1);
+}
+
+body.reading .nook-detail-content :is(code, pre) {
+    background-color: var(--surface-code);
+}
+
+body.reading .nook-detail-content a,
+body.reading .nook-detail-content blockquote {
+    color: var(--ink-accent);
+}
+
+body.reading .nook-detail-content blockquote {
+    border-left-color: var(--ink-accent);
+}
+
+body.reading .nook-detail-desc {
+    border-left-color: var(--ink-accent);
+}
+
+body.reading .nook-detail-meta {
+    border-bottom-color: var(--line);
 }
 
 /* 目录同形制：更透的一块玻璃搁板，顶边与正文对齐，当前项仍用青绿指路。
@@ -6068,8 +6108,8 @@ body.reading .md-body tr:nth-child(even) {
         padding-top: 1.5rem;
     }
 
-    body.reading .blog-article::before {
-        inset: 0 -1rem -1.5rem;
+    body.reading .blog-article {
+        --panel-inset: 0 -1rem -1.5rem;
     }
 }
 
@@ -6078,8 +6118,8 @@ body.reading .md-body tr:nth-child(even) {
         padding-top: 1.25rem;
     }
 
-    body.reading .blog-article::before {
-        inset: 0 -0.75rem -1.25rem;
+    body.reading .blog-article {
+        --panel-inset: 0 -0.75rem -1.25rem;
     }
 }
 
