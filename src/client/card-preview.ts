@@ -123,14 +123,16 @@
 
   /* 捕获阶段拦截：冒泡阶段 imgsrc / 列表搜索各自的 handler 可能已经先动了，
      捕获能保证「预览模式下点卡片」只有一条路径。
-     下载按钮是卡片里的另一个交互点（nook 列表），放过它，别把下载也吞掉。 */
+     卡片里的第二动作（资源卡日期块上的下载 / 访问）要放过 —— 它是这张卡自己的
+     交互点，拦住就等于在手机上把下载吞掉（card-action.ts 挂在冒泡阶段，
+     这里 stopImmediatePropagation 一执行，它根本收不到事件）。 */
   document.addEventListener(
     'click',
     (event) => {
       if (!active || event.defaultPrevented) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest('.site-modal, .card-preview-toggle')) return;
+      if (target.closest('.site-modal, .card-preview-toggle, [data-card-action]')) return;
       const card = target.closest<HTMLElement>(CARD);
       if (!card) return;
       event.preventDefault();

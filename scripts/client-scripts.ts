@@ -29,6 +29,7 @@ type SourceScript =
   | 'filter-panel'
   | 'card-popover'
   | 'card-preview'
+  | 'card-action'
   | 'fab'
   | 'scrollbar'
   | 'keys'
@@ -45,6 +46,7 @@ const BUNDLES = {
     'scrollbar',
     'card-popover',
     'card-preview',
+    'card-action',
     'keys',
     'caret',
     'focus-scroll',

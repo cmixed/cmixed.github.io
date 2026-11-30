@@ -244,6 +244,18 @@ function renderResources(resources: ResourceData[]): string {
            所以判据是「有没有 url / size 是不是占位文案」，而不是只看 category。 */
         size: r.url || r.size === '外部链接' ? '' : r.size,
         updated: r.updated || r.date,
+        /* 日期块就是这颗资源的动作入口（列表卡上的「下载 / 访问」按钮已撤，
+           功能搬到了日期上）：网站型开新窗，文件型走 download，两者都没有就
+           只留纯日期、点击回到详情页。 */
+        action: r.url
+          ? { href: r.url, label: `访问网站：${r.title}`, external: true }
+          : r.file
+            ? {
+                href: `file/${encodeURIComponent(r.id)}/${encodeURIComponent(r.file)}`,
+                label: `下载 ${r.file}`,
+                download: true,
+              }
+            : undefined,
         data: {
           'data-category': r.category,
           'data-date': r.date,

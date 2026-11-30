@@ -453,6 +453,16 @@ async function loadNookPreview(): Promise<void> {
              这一格干脆不画，而不是拿四个字占一格。 */
           size: r.url || r.size === '外部链接' ? '' : r.size,
           updated: r.updated || r.date,
+          /* 与列表页同一套：日期块就是下载 / 访问的入口（详见 nook/build.ts） */
+          action: r.url
+            ? { href: r.url, label: `访问网站：${r.title}`, external: true }
+            : r.file
+              ? {
+                  href: `nook/file/${encodeURIComponent(r.id)}/${encodeURIComponent(r.file)}`,
+                  label: `下载 ${r.file}`,
+                  download: true,
+                }
+              : undefined,
         });
       })
       .join('');

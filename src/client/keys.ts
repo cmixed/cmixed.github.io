@@ -112,7 +112,13 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
-        <div class="site-modal-body"><dl class="keys-help-list"></dl></div>`;
+        <div class="site-modal-body">
+          <dl class="keys-help-list"></dl>
+          <p class="keys-help-note">
+            资源卡上的<strong>日期标签</strong>就是那颗资源的动作入口：文件型直接下载，
+            网站型在新窗口打开。点卡片别处仍是进详情页。
+          </p>
+        </div>`;
       dialog.querySelector('.site-modal-close')?.addEventListener('click', () => dialog.close());
       // 点遮罩关闭：dialog 自身的点击里 target 是 dialog 时才算点在遮罩上
       dialog.addEventListener('click', (event) => {

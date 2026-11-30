@@ -66,7 +66,9 @@ describe('手机版卡片预览模式', () => {
   it('捕获阶段拦跳转、放过下载按钮，不改卡片 DOM', () => {
     expect(script).toContain('{ capture: true }');
     expect(script).toContain('event.stopImmediatePropagation()');
-    expect(script).toContain("target.closest('.site-modal, .card-preview-toggle')");
+    expect(script).toContain(
+      "target.closest('.site-modal, .card-preview-toggle, [data-card-action]')"
+    );
     expect(script).toContain('const card = target.closest<HTMLElement>(CARD)');
     // 不写 href / 不建 button 替换 <a>：原链接保持原样
     expect(script).not.toContain("setAttribute('href'");

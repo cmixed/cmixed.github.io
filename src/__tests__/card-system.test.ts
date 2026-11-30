@@ -16,9 +16,10 @@ import { cardAttribute } from '../lib/icons';
  * 这一组断言钉的是**新约定**，不是旧实现的等价物：
  *   1. 三种卡片输出同一套骨架，差异只在枚举属性与内容；
  *   2. 右上角角标唯一，且「借了首标签就必须从标签行里摘掉」；
- *   3. 标签行尾部顺序固定：标签 → +N → 数据块 → 时间块（时间永远最后一位）；
+ *   3. 标签行顺序固定：时间 → 数据块 → 标签 → +N（时间永远在行首，它要靠纵向对齐）；
  *   4. 时间块是 YYMM，且是标签行里唯一实心 accent 的块；
- *   5. 标签统一等宽，宽度量化（--chip-cols）已彻底移除。
+ *   5. 标签统一等宽，宽度量化（--chip-cols）已彻底移除；
+ *   6. 资源卡的时间块同时是动作入口（下载 / 访问），其余卡片不是。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf-8');
@@ -153,7 +154,7 @@ describe('右上角角标：唯一，且不重复标签', () => {
   });
 });
 
-describe('标签行：标签 → +N → 数据块 → 时间块', () => {
+describe('标签行：时间 → 数据块 → 标签 → +N', () => {
   const html = renderCard({
     ...base,
     kind: 'blog',
@@ -289,5 +290,113 @@ describe('底部节奏仍由 token 统一', () => {
 
   it('正文不再自带 margin-bottom，否则和 footer 叠成双倍空隙', () => {
     expect(rule(css, '.card-desc')).not.toContain('margin-bottom');
+  });
+});
+
+/**
+ * 资源卡的「日期即动作」。
+ *
+ * 列表卡上原来有一颗独立的「下载 / 访问」按钮，塞在标签行里会打断
+ * 「时间 → 数据 → 标签」的收口规律，所以撤掉之后功能挂到了日期块上。
+ * 结构上有个硬约束：卡片根就是 `<a>`，HTML 不允许链接套链接，所以日期块只能是
+ * `role="link"` + `tabindex="0"` 的 span，真正的跳转由 ui.js 里的 card-action 接管。
+ * 这组断言钉住的正是「标记合法 + 键盘可达 + 点击真的会拦掉外层导航」。
+ */
+describe('资源卡的时间块兼作动作入口', () => {
+  const css = read('src/style.css');
+  const action = { href: 'file/a.zip', label: '下载 a.zip', download: true };
+  const withAction = renderCard({
+    ...base,
+    kind: 'nook',
+    surface: 'list',
+    updated: '2026-11-08',
+    action,
+  });
+
+  it('带动作的时间块是可聚焦的第二链接，且不是嵌套的 <a>', () => {
+    expect(withAction).toContain('card-tag--action');
+    expect(withAction).toContain('data-card-action');
+    expect(withAction).toContain('data-href="file/a.zip"');
+    expect(withAction).toContain('data-download="1"');
+    expect(withAction).toContain('data-external="0"');
+    expect(withAction).toContain('role="link"');
+    expect(withAction).toContain('tabindex="0"');
+    expect(withAction).toContain('aria-label="下载 a.zip"');
+    // 链接套链接是非法 HTML：动作块必须是 span
+    expect(withAction).not.toMatch(/<a[^>]*card-tag--action/);
+  });
+
+  it('网站型资源走新窗口，标签文案是「访问网站」', () => {
+    const site = renderCard({
+      ...base,
+      kind: 'nook',
+      surface: 'list',
+      updated: '2026-11-08',
+      action: { href: 'https://x.dev', label: '访问网站：X', external: true },
+    });
+    expect(site).toContain('data-external="1"');
+    expect(site).toContain('data-download="0"');
+    expect(site).toContain('aria-label="访问网站：X"');
+  });
+
+  it('博客卡与项目卡的时间块不带动作', () => {
+    for (const kind of ['blog', 'home'] as const) {
+      const html = renderCard({ ...base, kind, surface: 'list', updated: '2026-11-08' });
+      expect(html, kind).toContain('card-tag--time');
+      expect(html, kind).not.toContain('card-tag--action');
+      expect(html, kind).not.toContain('data-card-action');
+    }
+  });
+
+  it('动作只挂在时间块上，不额外多出一颗按钮', () => {
+    const row = withAction.slice(
+      withAction.indexOf('card-tags'),
+      withAction.indexOf('card-popover')
+    );
+    expect(row.match(/data-card-action/g)?.length).toBe(1);
+  });
+
+  it('card-action 编进 ui.js（主页预览卡与两个列表页都要它）', () => {
+    const bundles = read('scripts/client-scripts.ts');
+    const ui = bundles.slice(bundles.indexOf('ui: ['), bundles.indexOf('list: ['));
+    expect(ui).toContain("'card-action'");
+  });
+
+  it('点击接管：拦掉外层卡片的导航，并区分下载 / 新窗口', () => {
+    const script = read('src/client/card-action.ts');
+    expect(script).toContain('preventDefault');
+    expect(script).toContain('stopPropagation');
+    expect(script).toContain("link.download = ''");
+    expect(script).toContain("window.open(href, '_blank', 'noopener')");
+    // 键盘可达：Enter / Space 都要响应（Space 不拦会滚页）
+    expect(script).toContain("event.key !== 'Enter' && event.key !== ' '");
+    expect(script).toContain("addEventListener('keydown'");
+  });
+
+  it('按下位只反转渐变、不换色相，也不加图标（列要等宽对齐）', () => {
+    expect(rule(css, '.card-tag--action')).toContain('cursor: pointer');
+    const hover = css.slice(css.indexOf('.card-tag--action:hover'));
+    expect(hover.slice(0, 220)).toContain(
+      'linear-gradient(180deg, var(--accent-solid), var(--accent-top))'
+    );
+    // 不加伪元素图标：那会改变宽度
+    expect(css).not.toContain('.card-tag--action::after');
+  });
+
+  it('构建侧：有 url 走新窗口，有 file 走下载', () => {
+    for (const file of ['nook/build.ts', 'src/main.ts']) {
+      const source = read(file);
+      expect(source, file).toContain('label: `访问网站：${r.title}`, external: true');
+      // 这两行被 prettier 换行过，分开断言
+      expect(source, file).toContain('label: `下载 ${r.file}`,');
+      expect(source, file).toMatch(/label: `下载 \$\{r\.file\}`,?\s*download: true/);
+    }
+  });
+
+  it('帮助面板里有一条「日期标签就是动作入口」的说明', () => {
+    const keys = read('src/client/keys.ts');
+    expect(keys).toContain('keys-help-note');
+    expect(keys).toContain('资源卡上的<strong>日期标签</strong>');
+    expect(rule(css, '.keys-help-note')).toContain('border-left');
   });
 });

@@ -34,6 +34,16 @@ import { cardAttrBadge, pinBadge, type CardAttr } from './icons';
 export type CardKind = 'home' | 'blog' | 'nook';
 export type CardSurface = 'preview' | 'list';
 
+/** 时间块上挂的动作：点日期直接取文件 / 打开网站（资源卡）。 */
+export interface CardAction {
+  href: string;
+  /** 动作名，用于气泡与读屏：「下载 xxx.zip」/「访问网站」 */
+  label: string;
+  /** 走下载（`download` 属性 + 临时 a 元素），否则新窗口打开 */
+  download?: boolean;
+  external?: boolean;
+}
+
 export interface CardModel {
   kind: CardKind;
   surface: CardSurface;
@@ -54,6 +64,8 @@ export interface CardModel {
   size?: string;
   /** 更新时间 `YYYY-MM-DD`，渲染成 `YYMM` */
   updated?: string;
+  /** 挂在时间块上的动作（资源卡的下载 / 访问） */
+  action?: CardAction;
   /** 根元素上的附加数据属性（已由调用方转义好值） */
   data?: Record<string, string>;
   external?: boolean;
@@ -98,14 +110,31 @@ export function visibleTags(model: Pick<CardModel, 'tags' | 'consumedTag'>): str
  *
  * 数据块（阅读时长 / 体积）紧跟时间：两者都是这张卡的**度量**，不是它的内容，
  * 所以整组放在标签之前，读者先看到「什么时候 / 多大」，再看「讲了什么」。
+ *
+ * **资源卡的时间块同时是动作按钮**（2026-11-30）。列表卡原来有一颗独立的
+ * 「下载 / 访问」按钮，塞在标签行里会打断「时间 → 数据 → 标签」的收口规律，
+ * 所以撤掉之后把功能挂到了日期上：点 `2611` 直接取文件（`download`）或开新窗
+ * （网站型资源）。卡片整体仍然是去详情页的链接 —— 日期块是它内部的一个
+ * 「第二动作」，靠 `data-card-action` + `card-action.ts` 接管点击并阻止冒泡。
+ *
+ * 为什么不是嵌一个 `<a>`：卡片根就是 `<a>`，HTML 不允许链接套链接。所以这里用
+ * `role="link"` + `tabindex="0"` 的 span，键盘可达、读屏可读，标记本身仍然合法；
+ * 脚本没跑时点击会退回「进详情页」，是能接受的降级。
  */
 function leadChips(model: CardModel): string {
   const chips: string[] = [];
   const stamp = cardDate(model.updated);
   if (stamp) {
-    chips.push(
-      `<span class="card-tag card-tag--time" title="更新于 ${esc(model.updated ?? '')}">${stamp}</span>`
-    );
+    const action = model.action;
+    const attrs = action
+      ? ` data-card-action data-href="${esc(action.href)}"` +
+        ` data-download="${action.download ? '1' : '0'}"` +
+        ` data-external="${action.external ? '1' : '0'}"` +
+        ` role="link" tabindex="0" aria-label="${esc(action.label)}"`
+      : '';
+    const cls = action ? 'card-tag card-tag--time card-tag--action' : 'card-tag card-tag--time';
+    const title = action ? action.label : `更新于 ${esc(model.updated ?? '')}`;
+    chips.push(`<span class="${cls}" title="${title}"${attrs}>${stamp}</span>`);
   }
   if (model.readTime !== undefined) {
     chips.push(

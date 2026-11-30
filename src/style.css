@@ -5040,6 +5040,33 @@ html[data-pin-hidden] .pin-mark {
     letter-spacing: 0.02em;
 }
 
+/* 资源卡的时间块同时是动作入口（下载 / 访问网站），见 src/client/card-action.ts。
+   它得看起来能点，但**不能改变宽度** —— 这一列正是靠等宽对齐的，加图标会让
+   每张卡的日期块宽度不一。所以按下位只换渐变方向：顶边变深、底边变浅，
+   读起来像被按进去一格；色相不动，整列时间戳的颜色关系维持原样。 */
+.card-tag--action {
+    cursor: pointer;
+    transition: background var(--transition-speed), box-shadow var(--transition-speed),
+        transform 160ms var(--spring-press);
+}
+
+/* 按下位 = 反转渐变（顶边变深、底边变浅）+ 下沉 1px：读起来是「按进去一格」。
+   不换色相，整列时间戳的颜色关系维持原样；不加图标，因为这一列靠等宽对齐。 */
+.card-tag--action:hover,
+.card-tag--action:focus-visible {
+    background: linear-gradient(180deg, var(--accent-solid), var(--accent-top));
+    transform: translateY(1px);
+}
+
+.card-tag--action:active {
+    transform: translateY(2px);
+}
+
+.card-tag--action:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
 /* 定长标签不参与量化：语言角标是 2–4 个字母，套 2em 阶梯会把内容挤出去。
    更新日志的 type / hash 已各自拆出独立规则（见上方），不再共享这份材质。 */
 .code-block-lang {
@@ -6161,6 +6188,22 @@ html.modal-open .fx-layer { visibility: hidden; }
 .keys-help-then {
     font-size: 0.7rem;
     color: var(--text-muted);
+}
+
+/* 快捷键列表下面那条鼠标说明：键盘清单里说不了「点哪儿」，单列一段。
+   左侧一道 2px 压痕 + 退一档字色，读起来是附注而不是第 N 条快捷键。 */
+.keys-help-note {
+    margin: 1.1rem 0 0;
+    padding-left: 0.7rem;
+    border-left: 2px solid var(--border);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+.keys-help-note strong {
+    font-weight: 600;
+    color: var(--text-dim);
 }
 
 /* 到底的轻回弹：只让**内容层**（main / footer）上移 6px 再回来。
