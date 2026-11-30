@@ -315,3 +315,15 @@
 - **资源网格保留空轨道**：`.nook-grid` 从 `auto-fit` 改成 `auto-fill`。auto-fit 在筛到 1 个分类时会把空轨道折掉，剩下那张卡被 `1fr` 拉成整行宽；auto-fill 保留空轨道，卡片的 252×189 与 x 位置不变。首页资源预览不参与筛选，仍用 auto-fit，避免大屏多出空列。
 - **导航本页信息与搜索框同档**：`.nav-meta` 改成 34px 高、999px 胶囊、左右 `clamp(.7rem, 1vw, .95rem)` 内边距 —— 之前 0.2rem 内边距让标签几乎贴着暗底边缘。标签 0.72rem、元信息 0.75rem，34px 高度下上下留白约 6px；暗底仍是 `--surface-nav-meta`（暗 0.34 / 浅 0.16），深色更暗、浅色用一档深青薄纱。
 - 测试：`list-filters.test.ts` 增加页容器 `width:100%` / 资源网格 auto-fill 断言，`narrow-overflow.test.ts` 同步 auto-fill，`nav-meta-rss.test.ts` 钉住 34px / 999px / 内边距与字号。`vp check`、333 项测试、`npm run build` 全绿；1440 / 1000 / 820 / 768 与深浅两主题截图复核。
+
+## 2026-11-30 22:05 博客文章宽屏不再重复显示正文 meta
+
+- **同一份标签 / 阅读时长出现两次**：导航中段的 `.nav-meta` 输出标签 + 元信息，正文头部 `.blog-article-meta` 又输出一遍，首屏就能看到两行。现在 ≥768 把正文这行 `display: none`，导航那份承担宽屏的「本页信息」；≤767 导航簇收起、正文这行接回，手机端仍只有正文一处。
+- 资源详情早已是 ≥640 导航 / <640 正文的互补关系，本次不动。`nav-meta-rss.test.ts` 补了一条 `@media (min-width: 768px) { .blog-article-meta { display: none } }` 断言；`vp check`、333 项测试、`npm run build` 全绿。
+
+## 2026-11-30 22:20 资源卡 O / D 快捷键进帮助；导航标签只在溢出时渐隐
+
+- **资源小窝列表页也能快速取资源**：卡片里的日期动作本来就承载「下载 / 访问」，之前只有详情页绑了 `O` / `D`。现在列表页（以及首页资源预览）对**当前聚焦或鼠标悬停**的资源卡生效：`O` 只开网站、`D` 只下文件，不对就不动作；没有聚焦 / 悬停也保持静默，避免下载没在看的文件。动作仍交给 `card-action.ts`，不在键盘层复制下载 / 新窗口逻辑；每颗动作 span 同步写 `aria-keyshortcuts`。
+- **帮助面板**：`O` / `D` 在详情页按本页动作二选一，在资源卡列表页列出「打开聚焦的资源网站 / 下载聚焦的资源文件」，并多一条附注提示先 Tab 聚焦或悬停卡片。附注只在真的绑了这类快捷键的页面出现。
+- **导航最后的标签不再永久压暗**：`.nav-meta-tags` 之前写死 `mask-image`，即使 6 颗标签全部放得下，最后 20px 也被渐隐。现在由新增的 `src/client/nav-meta.ts`（编进 `ui.js`）量 `scrollWidth / clientWidth`，只在溢出时挂 `.is-clipped` 再加 mask；窗口缩放、字体加载后重算。1440 下 `clipped: false / mask: none`，1000 / 820 下才渐隐。
+- 测试：`keys-help.test.ts` / `nav-meta-rss.test.ts` 增加列表页 O / D、帮助附注与 `is-clipped` 断言。`vp check`、334 项测试、`npm run build` 全绿。
