@@ -55,7 +55,7 @@ describe('首页节奏：间距 / 导语 / 站点速览', () => {
     // 和「查看全部」共用 order 2 槽位，横线夹在标题与它之间
     expect(css).toMatch(/\.site-stats \{[^}]*order: 2;/);
     expect(css).toMatch(/\.section-header::after \{[^}]*order: 1;/);
-    expect(css).toContain('var(--primary-glow) 0%');
+    expect(css).toContain('var(--glow-accent) 0%');
 
     // 项目数来自打包进来的 projects.json；文章 / 资源跟着预览数据到货
     expect(main).toContain('statsView.posts = data.posts.length');

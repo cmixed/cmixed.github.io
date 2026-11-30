@@ -118,10 +118,10 @@ describe('文章阅读页的暖纸面', () => {
     expect(rule('body.reading .blog-article')).toContain('--bg-secondary: var(--read-raised)');
     expect(rule('body.reading .md-body .hljs')).toContain('var(--read-code-surface)');
     expect(rule('body.reading .md-body tr:nth-child(even)')).toContain('var(--read-zebra)');
-    expect(rule('body.reading .md-body blockquote')).toContain('var(--warm-text)');
+    expect(rule('body.reading .md-body blockquote')).toContain('var(--ink-warm)');
   });
 
   it('链接仍是青绿：纸内可操作项不跟着暖', () => {
-    expect(rule('.md-body a')).toContain('var(--primary-text)');
+    expect(rule('.md-body a')).toContain('var(--ink-accent)');
   });
 });

@@ -32,7 +32,7 @@ function rule(selector: string): string {
 describe('键盘焦点环安全区', () => {
   it('全局环只给键盘焦点，且淡入而不是硬闪一下', () => {
     const ring = rule("button:focus-visible,\na:focus-visible,\n[role='button']:focus-visible {");
-    expect(ring).toContain('outline: 2px solid var(--primary)');
+    expect(ring).toContain('outline: 2px solid var(--line-accent)');
     expect(ring).toContain('outline-offset: 2px');
     expect(ring).toContain('animation: focus-ring-in');
     expect(css).toContain('@keyframes focus-ring-in');

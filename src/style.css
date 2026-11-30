@@ -61,6 +61,18 @@
     --card-top-pin: rgba(95, 209, 181, 0.06);
     /* accent 作「前景」（文字/图标）时用这个：墨绿底上要用亮青才读得清 */
     --primary-text: #5fd8c0;
+    /* 指针特效层（cursor.ts）的颜色：脚本按主题从这几条读，不在 JS 里留第二套色号 */
+    --fx-trail-rgb: 150, 240, 220;
+    --fx-trail-a: 0.4;
+    --fx-halo-rgb: 150, 235, 215;
+    --fx-halo-a: 0.05;
+    --fx-ring-rgb: 150, 240, 220;
+    --fx-ring-a: 0.42;
+    /* 压在照片上的字：深浅主题下底都是暗的，固定亮青（不跟 --primary-text 变深） */
+    --photo-ink: #d7fff4;
+    /* 页面级遮罩 / 斑马行：用主题底色压暗，而不是纯黑（纯黑会让浅色主题发灰） */
+    --page-scrim: rgba(12, 23, 20, 0.55);
+    --page-wash: rgba(12, 23, 20, 0.5);
     /* --- 主题色 1 = 底色（更绿）；主题色 2 = 面板色（更青） --- */
     --bg: #0c1714;
     --bg-rgb: 12, 23, 20;
@@ -328,6 +340,17 @@
     --card-edge-pin: rgba(15, 118, 110, 0.16);
     --card-top-pin: rgba(15, 118, 110, 0.04);
     --primary-text: #0b5f57;
+    /* 浅色下白在近白底上等于不存在，指针特效只能用 accent 的深青 */
+    --fx-trail-rgb: 15, 118, 110;
+    --fx-trail-a: 0.3;
+    --fx-halo-rgb: 15, 118, 110;
+    --fx-halo-a: 0.04;
+    --fx-ring-rgb: 15, 118, 110;
+    --fx-ring-a: 0.34;
+    /* 压在照片上：照片本身是暗的，两套主题都用同一支亮青 */
+    --photo-ink: #d7fff4;
+    --page-scrim: rgba(208, 226, 219, 0.55);
+    --page-wash: rgba(208, 226, 219, 0.5);
     /* --- 主题色 1 = 底色（更绿）；主题色 2 = 面板色（更青，不是纯白） --- */
     --bg: #d0e2db;
     --bg-rgb: 208, 226, 219;
@@ -473,6 +496,59 @@
     --mica-dither-opacity: 0.02;
     --dot: rgba(110, 150, 145, 0.26); /* 青灰，浅底上才看得清 */
 }
+/* ===== 角色层（role tokens）=====
+   色板只被这一层引用；组件只读「角色」，不直接读色号。
+   主题切换只改上方色板，角色通过 var() 惰性求值自动跟随；
+   域 / 动作只覆盖角色，不改色板 —— 这是「改一处，全站跟着变」的唯一入口。 */
+:root {
+    /* 文字三档 + 两种语义前景 */
+    --ink-1: var(--text);
+    --ink-2: var(--text-dim);
+    --ink-3: var(--text-muted);
+    --ink-accent: var(--primary-text);
+    --ink-warm: var(--warm-text);
+    --wash-warm: var(--warm-dim);
+    --wash-warm-hover: var(--warm-dim-hover);
+    --ink-on-solid: var(--accent-ink);
+    --ink-on-photo: var(--photo-ink);
+
+    /* 线：常规分隔 / 强调描边（焦点环、选中边） */
+    --line: var(--border);
+    --line-accent: var(--primary);
+
+    /* 面：页面 / 卡片 / 抬升键 / 导航 / 浮窗 / 代码 */
+    --surface-page: var(--bg);
+    --surface-card: var(--mica-surface);
+    --surface-card-solid: var(--bg-card);
+    --surface-raised: var(--mica-raised);
+    --surface-chrome: var(--mica-chrome);
+    --surface-popover: var(--popover-surface);
+    --surface-code: var(--code-surface);
+
+    /* 强调的「非实心」档：淡底 / 光晕 / 全强度填充 */
+    --wash-accent: var(--primary-dim);
+    --wash-accent-hover: var(--primary-dim-hover);
+    --glow-accent: var(--primary-glow);
+    --fill-accent: var(--primary);
+
+    /* 遮罩：弹窗 / 抽屉压暗页面的那一层 */
+    --scrim: rgba(0, 0, 0, 0.5);
+    --scrim-page: var(--page-scrim);
+    --wash-page: var(--page-wash);
+
+    /* 印章 = 时间块 / 动作块：默认走主强调；带下载动作时才换暖色 */
+    --stamp-fill: var(--accent-fill);
+    --stamp-ink: var(--accent-ink);
+    --stamp-sheen: var(--accent-sheen);
+    --stamp-solid: var(--accent-solid);
+    --stamp-top: var(--accent-top);
+
+    /* 角标 = 卡片右上角的属性：一律中性，颜色不携带「分类」语义 */
+    --badge-body: var(--chip-plate);
+    --badge-ink: var(--text-muted);
+    --badge-sheen: var(--chip-plate-sheen);
+}
+
 
 /* 时段柔光：theme.js 在 <head> 里按本地小时设一次 html[data-daylight]，
    之后完全静态（零每帧成本）。选择器比 :root 更具体，所以能覆盖默认值。
@@ -488,8 +564,8 @@ html[data-daylight='night'] { --mica-daylight: rgba(90, 130, 175, 0.055); }
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    background: var(--surface-page);
+    color: var(--ink-1);
     /* 用 lvh 而不是 dvh：移动端地址栏 / 底部工具栏收放时 dvh 会变，
        body 跟着重排；lvh 是「工具栏收起」的稳定高度，切换时不会跳。 */
     min-height: 100vh;
@@ -535,7 +611,7 @@ body::before {
     font-family: var(--nav-logo-font);
     font-size: var(--nav-logo-size);
     font-weight: 700;
-    color: var(--primary-text);
+    color: var(--ink-accent);
     letter-spacing: 1px;
     white-space: nowrap;
 }
@@ -559,7 +635,7 @@ body::before {
 .nav-links a,
 .nav-title,
 .blog-nav-title, .nook-nav-title, .nook-detail-nav-title {
-    color: var(--text-dim);
+    color: var(--ink-2);
     text-decoration: none;
     /* 2026-11-29：BLOG / NOOK 改用与 cmixed 同一个等宽字体栈，字重统一到 600，
        字距比品牌名收半档 —— 三个词读成一组字标，而不是「手写 logo +  sans 导航」。
@@ -584,14 +660,14 @@ body::before {
     left: 0;
     width: 100%;
     height: 1.5px;
-    background: var(--primary);
+    background: var(--fill-accent);
     transform: scaleX(0);
     transition: transform 0.3s;
 }
 
 .nav-links a:hover,
 .blog-nav-title:hover, .nook-nav-title:hover, .nook-detail-nav-title:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .nav-links a:hover::after,
@@ -643,7 +719,7 @@ body::before {
     width: var(--slider-w);
     height: calc(100% - 6px);
     border-radius: 999px;
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     /* 滑块也留一道顶受光：与筛选胶囊的选中态、坞内当前页同一族 ——
        淡青键不再是一块平涂，边缘接光才有「键」的厚度。 */
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
@@ -688,13 +764,13 @@ body::before {
 
 /* hover：只给非当前项一层更浅的底，当前项的底留给滑块 */
 .nav-icon-link:hover:not(.is-active) {
-    color: var(--primary-text);
+    color: var(--ink-accent);
     background: var(--chip-veil-hover);
 }
 
 /* 当前区块：文字提亮，底色交给滑块 */
 .nav-icon-link.is-active {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .nav-icon-link.is-active::after {
@@ -735,7 +811,7 @@ body::before {
     display: block;
     width: 18px;
     height: 1.7px;
-    background: var(--text-dim);
+    background: var(--ink-2);
     transition: transform 0.3s, opacity 0.3s;
     border-radius: 1px;
 }
@@ -753,7 +829,7 @@ body.nav-open::before {
     content: '';
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--scrim);
     z-index: 150;
     animation: fade-in 0.2s ease;
     /* 本伪元素平时是点阵层（body::before），那一条带 pointer-events: none ——
@@ -788,7 +864,7 @@ body.nav-open nav {
     height: 32px;
     display: grid;
     place-items: center;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     /* 与图钉开关同构：体 + 顶受光；在 .nav-tools 里被覆盖成透明。 */
     border: 0;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
@@ -806,7 +882,7 @@ body.nav-open nav {
 }
 
 .theme-toggle:hover {
-    background: var(--primary-dim);
+    background: var(--wash-accent);
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -818,7 +894,7 @@ body.nav-open nav {
     inset: 0;
     display: grid;
     place-items: center;
-    color: var(--primary-text);
+    color: var(--ink-accent);
     /* 原地交叉 + 明显旋转：位移交给 opacity / transform，两者都走合成器；
        曲线是构建期采样好的 spring（--spring-press），运行时零计算。
        旋转 150° + 缩到 0.35 才「看得出来」，90°/0.55 那版几乎只剩一次淡入淡出。 */
@@ -866,19 +942,19 @@ body.nav-open nav {
     height: 32px;
     display: grid;
     place-items: center;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     /* 独立使用时（图钉开关）同样是「体 + 顶受光」；装进 .nav-tools 后
        由那条胶囊统一给底，这里的三条会被覆盖成透明。 */
     border: 0;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
     border-radius: 50%;
-    color: var(--text-dim);
+    color: var(--ink-2);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: color var(--transition-speed), opacity var(--transition-speed),
         background var(--transition-speed);
 }
-.dock-toggle:hover { color: var(--primary-text); background: var(--primary-dim); }
+.dock-toggle:hover { color: var(--ink-accent); background: var(--wash-accent); }
 .dock-toggle[aria-pressed="false"] { opacity: 0.55; }
 .dock-toggle svg { width: 18px; height: 18px; display: block; stroke-width: 1.9; }
 @media (hover: none) and (pointer: coarse) {
@@ -924,7 +1000,7 @@ body.nav-open nav {
     width: 1px;
     height: 16px;
     transform: translateY(-50%);
-    background: var(--border);
+    background: var(--line);
     pointer-events: none;
 }
 @media (hover: none) and (pointer: coarse) {
@@ -980,7 +1056,7 @@ html[data-has-cards] .pin-toggle {
     left: 50%;
     width: 600px;
     height: 600px;
-    background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+    background: radial-gradient(circle, var(--glow-accent) 0%, transparent 70%);
     border-radius: 50%;
     animation: hero-glow 6s ease-in-out infinite alternate;
     pointer-events: none;
@@ -1055,14 +1131,14 @@ html[data-has-cards] .pin-toggle {
     border-radius: 20px;
     font-size: 0.8rem;
     margin-bottom: 2rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     transition: background var(--transition-speed), border-color var(--transition-speed), color var(--transition-speed);
 }
 
 .status-indicator {
     width: 7px;
     height: 7px;
-    background: var(--primary);
+    background: var(--fill-accent);
     border-radius: 50%;
     display: inline-block;
     position: relative;
@@ -1074,7 +1150,7 @@ html[data-has-cards] .pin-toggle {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: var(--primary);
+    background: var(--fill-accent);
     animation: pulse-ring 2s ease-out infinite;
 }
 
@@ -1122,7 +1198,7 @@ html[data-has-cards] .pin-toggle {
 .typewriter {
     /* 标题交给签名之后，这行副标题就是首屏唯一可读的文字，1.15rem 太轻 */
     font-size: 1.3rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     margin-bottom: 2.5rem;
     min-height: 1.5em;
     font-weight: 400;
@@ -1132,7 +1208,7 @@ html[data-has-cards] .pin-toggle {
     display: inline-block;
     width: 2px;
     height: 1.2em;
-    background: var(--primary);
+    background: var(--fill-accent);
     animation: blink 1s step-end infinite;
     vertical-align: text-bottom;
     margin-left: 2px;
@@ -1179,10 +1255,10 @@ html[data-has-cards] .pin-toggle {
 .btn {
     padding: 0.75rem 1.75rem;
     border: 0;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     /* 受光边比只读标签亮一档：按钮是大面积，1px 太弱会在浅色下消失 */
     box-shadow: inset 0 1px 0 var(--btn-sheen);
-    color: var(--text);
+    color: var(--ink-1);
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
@@ -1199,8 +1275,8 @@ html[data-has-cards] .pin-toggle {
    没有描边之后，「加深」就是唯一的反馈通道，所以这一档必须看得出来：
    --mica-raised（.16/.10）→ --primary-dim（.18/.12）。 */
 .btn:hover {
-    background: var(--primary-dim);
-    color: var(--primary-text);
+    background: var(--wash-accent);
+    color: var(--ink-accent);
     transform: translateY(-2px);
     box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
 }
@@ -1212,7 +1288,7 @@ html[data-has-cards] .pin-toggle {
 /* 键盘聚焦：与 skill-chip / .card / fab-btn 同一套轮廓。
    之前 .btn 是唯一没有 focus-visible 的可点控件。 */
 .btn:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 3px;
 }
 
@@ -1229,7 +1305,7 @@ html[data-has-cards] .pin-toggle {
    看得出是个面：受光边是它唯一的轮廓。 */
 .btn-quiet {
     background: var(--chip-plate);
-    color: var(--text-dim);
+    color: var(--ink-2);
     padding: 0.55rem 1.15rem;
     font-size: 0.82rem;
     font-weight: 400;
@@ -1237,8 +1313,8 @@ html[data-has-cards] .pin-toggle {
 }
 
 .btn-quiet:hover {
-    background: var(--mica-raised);
-    color: var(--primary-text);
+    background: var(--surface-raised);
+    color: var(--ink-accent);
     /* 轻档不抬升：那件事留给重档，否则两档在 hover 时又回到同一层 */
     transform: none;
     box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
@@ -1249,16 +1325,16 @@ html[data-has-cards] .pin-toggle {
 }
 
 .btn-strong {
-    background: var(--primary-dim);
-    color: var(--primary-text);
+    background: var(--wash-accent);
+    color: var(--ink-accent);
     font-weight: 600;
     padding: 0.8rem 1.9rem;
     font-size: 0.95rem;
 }
 
 .btn-strong:hover {
-    background: var(--primary-dim-hover);
-    color: var(--primary-text);
+    background: var(--wash-accent-hover);
+    color: var(--ink-accent);
     box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
 }
 
@@ -1318,7 +1394,7 @@ section {
     line-height: var(--section-header-line);
     font-weight: 700;
     margin-bottom: 2.5rem;
-    color: var(--text);
+    color: var(--ink-1);
     letter-spacing: -0.02em;
     display: flex;
     align-items: center;
@@ -1329,7 +1405,7 @@ section {
     content: '';
     /* 标题（order 0）→ 装饰线（1）→ 右侧元素（2：查看全部 / 站点速览）：
        线永远夹在两者之间，并吃掉剩余宽度，右侧元素天然靠右，不需要 wrapper。
-       亮度从 var(--border) 提到下方三档叠加：靠标题的一端用 --primary-glow 打底，
+       亮度从 var(--line) 提到下方三档叠加：靠标题的一端用 --primary-glow 打底，
        中段 --border 保持材质，尾端仍淡出。原来纯 --border→transparent 在深浅两主题
        都太暗，几乎读不出「标题后面有线」。 */
     order: 1;
@@ -1337,9 +1413,9 @@ section {
     height: 1px;
     background: linear-gradient(
         90deg,
-        var(--primary-glow) 0%,
-        var(--border) 42%,
-        var(--border) 70%,
+        var(--glow-accent) 0%,
+        var(--line) 42%,
+        var(--line) 70%,
         transparent 100%
     );
 }
@@ -1364,7 +1440,7 @@ section {
     align-items: center;
     justify-content: center;
     flex: none;
-    color: var(--text-muted);
+    color: var(--ink-3);
     transition: color 0.35s ease, filter 0.35s ease, transform 0.35s var(--spring-press);
 }
 
@@ -1378,8 +1454,8 @@ section {
 /* 点亮态：颜色提亮 + 一圈极淡的辉光，不做放大 —— 标题行里放大图标会把行高顶开。
    由 main.ts 的滚动同步切 .is-active，与导航栏那颗同名同源。 */
 .section-icon.is-active {
-    color: var(--primary-text);
-    filter: drop-shadow(0 0 6px var(--primary-glow));
+    color: var(--ink-accent);
+    filter: drop-shadow(0 0 6px var(--glow-accent));
 }
 
 /* 区块导语：一行小字说清这块是什么。标题与导语之间只留一线，下方间距给卡片 ——
@@ -1392,7 +1468,7 @@ section {
     /* 导语要「换掉」原来的空白，不是叠加上去：标题到卡片的空档从 65px 收到 45px，
        比加导语之前的 40px 只多 5px —— 多出来的是一行字，不是一段空。 */
     margin: 0 0 0.9rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
     font-size: 0.92rem;
     line-height: 1.7;
 }
@@ -1418,7 +1494,7 @@ section {
     font-size: max(0.68rem, calc(var(--section-header-size) * 0.44));
     font-weight: 500;
     letter-spacing: 0.03em;
-    color: var(--text-muted);
+    color: var(--ink-3);
     white-space: nowrap;
 }
 
@@ -1427,7 +1503,7 @@ section {
 }
 
 .site-stats b {
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-weight: 600;
 }
 
@@ -1449,7 +1525,7 @@ section {
     border-radius: 999px;
     background: var(--chip-veil);
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-size: max(0.75rem, calc(var(--section-header-size) * 0.5));
     font-weight: 500;
     letter-spacing: 0;
@@ -1461,7 +1537,7 @@ section {
 
 .section-more:hover {
     background: var(--chip-veil-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .section-more span {
@@ -1479,7 +1555,7 @@ section {
     display: flex;
     flex-direction: column;
     padding: 1.75rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-radius: 14px;
     transition: background var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
 }
@@ -1516,7 +1592,7 @@ section {
 }
 
 .about-avatar:hover {
-    border-color: var(--primary);
+    border-color: var(--line-accent);
 }
 
 .about-name-tag {
@@ -1532,7 +1608,7 @@ section {
     letter-spacing: 0.14em;
     /* 压在照片上：深浅主题下底都是暗的，所以用固定的亮青，不跟主题 token 走，
        否则浅色主题的 --primary-text 是深青，落到暗照片上就看不见了 */
-    color: #d7fff4;
+    color: var(--ink-on-photo);
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
     /* 名字不是一块牌子，是照片下缘的一层渐隐：没有上边界，所以没有缝 */
     background: linear-gradient(
@@ -1563,7 +1639,7 @@ section {
 .about-text {
     font-size: 0.92rem;
     line-height: 1.75;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .about-text p {
@@ -1581,7 +1657,7 @@ section {
        这里一旦用 auto 顶到底，右列有多高就空多大一块，事实反而离正文很远 */
     margin: 1.1rem 0 0;
     padding-top: 1rem;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
 }
 
 .about-fact dt {
@@ -1589,7 +1665,7 @@ section {
     font-size: 0.78rem;
     font-weight: 500;
     letter-spacing: 0.04em;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .about-fact dd {
@@ -1597,7 +1673,7 @@ section {
     font-size: 0.88rem;
     font-weight: 500;
     line-height: 1.7;
-    color: var(--text);
+    color: var(--ink-1);
 }
 
 /* 按词断行：中文浏览器会在任意字之间折行，把「高性能计算」劈成「高 / 性能计算」。
@@ -1626,7 +1702,7 @@ section {
     font-weight: 500;
     letter-spacing: 0.12em;
     line-height: 1.5;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .about-skills-label::before,
@@ -1637,11 +1713,11 @@ section {
 }
 
 .about-skills-label::before {
-    background: linear-gradient(90deg, transparent, var(--border) 2.5rem);
+    background: linear-gradient(90deg, transparent, var(--line) 2.5rem);
 }
 
 .about-skills-label::after {
-    background: linear-gradient(270deg, transparent, var(--border) 2.5rem);
+    background: linear-gradient(270deg, transparent, var(--line) 2.5rem);
 }
 
 /* 技能按组排列：左标题 + 右标签流。用 flex + 最小宽度自适应，
@@ -1667,7 +1743,7 @@ section {
     font-size: 0.8rem;
     font-weight: 500;
     letter-spacing: 0.04em;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .skill-group-items {
@@ -1695,7 +1771,7 @@ section {
     font-size: 0.8rem;
     font-weight: 500;
     line-height: 1.5;
-    color: var(--text-dim);
+    color: var(--ink-2);
     background: var(--skill-fill);
     box-shadow: inset 0 1px 0 var(--skill-sheen);
     border: 0;
@@ -1711,12 +1787,12 @@ section {
 .skill-chip.is-link:hover {
     background: var(--skill-fill-hover);
     box-shadow: inset 0 1px 0 var(--skill-sheen-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
     transform: translateY(-1px);
 }
 
 .skill-chip.is-link:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 2px;
 }
 
@@ -1766,7 +1842,7 @@ section {
     /* 边交给「受光 + rim」（见文件末尾的卡片块），这里不画 1px */
     border: 0;
     border-radius: var(--card-radius);
-    background-color: var(--mica-surface);
+    background-color: var(--surface-card);
     color: inherit;
     text-decoration: none;
     cursor: pointer;
@@ -1803,11 +1879,11 @@ section {
 }
 
 .card.is-pinned {
-    --card-rim: var(--primary-dim);
+    --card-rim: var(--wash-accent);
 }
 
 .card:hover {
-    --card-rim: var(--primary);
+    --card-rim: var(--line-accent);
     --card-elev: var(--mica-elev-2);
     transform: translateY(-2px);
     /* 卡片各自 isolation: isolate，浮窗的 z-index 出不了这张卡的层叠上下文；
@@ -1817,7 +1893,7 @@ section {
 
 /* 卡片本身也是链接：键盘 Tab 或从技能胶囊跳过来时，焦点环不能落在屏幕上看不见。 */
 .card:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 3px;
     z-index: 20;
 }
@@ -1837,7 +1913,7 @@ section {
    免得和 hover 的 translateY 叠在一起抖一下。 */
 .card.is-target {
     box-shadow:
-        0 0 0 2px var(--primary-glow),
+        0 0 0 2px var(--glow-accent),
         var(--mica-elev-2);
 }
 
@@ -1859,7 +1935,7 @@ section {
 .card-title {
     font-weight: 700;
     font-size: 1.05rem;
-    color: var(--text);
+    color: var(--ink-1);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1877,7 +1953,7 @@ section {
 /* 项目名的中文翻译条：单行，超长省略 */
 .card-subtitle {
     font-size: 0.8rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1888,7 +1964,7 @@ section {
    标签行也落在同一水平线上。被截掉的部分由 .card-popover 补。 */
 .card-desc {
     font-size: 0.85rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     line-height: 1.6;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -2011,8 +2087,8 @@ section {
 
 /* ===== CONTACT ===== */
 .contact-container {
-    background: var(--mica-surface);
-    border: 1px solid var(--border);
+    background: var(--surface-card);
+    border: 1px solid var(--line);
     border-radius: 12px;
     padding: 3rem 2.5rem;
     box-shadow: var(--mica-elev-1);
@@ -2037,7 +2113,7 @@ section {
 
 .contact-lede {
     margin: 0 0 1.35rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     line-height: 1.85;
 }
 
@@ -2052,7 +2128,7 @@ section {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     letter-spacing: 0.02em;
-    color: var(--text-dim);
+    color: var(--ink-2);
     /* 只读标签：体 + 顶受光，不描边（与卡片标签、技能胶囊同一族）。 */
     background: var(--chip-plate);
     border: 0;
@@ -2090,7 +2166,7 @@ section {
 }
 
 .contact-row:hover {
-    border-color: var(--primary);
+    border-color: var(--line-accent);
 }
 
 .contact-row-head {
@@ -2106,11 +2182,11 @@ section {
     display: grid;
     place-items: center;
     border-radius: 9px;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     /* 图标底座也是「抬升层」：撤掉 1px 描边，改顶受光。 */
     border: 0;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .contact-row-icon svg {
@@ -2134,11 +2210,11 @@ section {
     font-family: var(--font-mono);
     font-size: 0.68rem;
     letter-spacing: 0.12em;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 .contact-row-value {
-    color: var(--text);
+    color: var(--ink-1);
     font-size: 0.92rem;
     font-weight: 500;
     text-decoration: none;
@@ -2149,7 +2225,7 @@ section {
 }
 
 .contact-row-value:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .contact-action {
@@ -2163,7 +2239,7 @@ section {
     white-space: nowrap;
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     /* 可点小键：薄芯 + 顶受光，hover 只加深填充。
        复制与打开共用这一层静息薄芯，颜色差异只落在字 / 图标上。 */
     background: var(--chip-veil);
@@ -2185,29 +2261,29 @@ section {
 }
 
 .contact-action:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
     background: var(--chip-veil-hover);
 }
 
 .contact-action.is-copied {
-    color: var(--primary-text);
-    background: var(--primary-dim);
+    color: var(--ink-accent);
+    background: var(--wash-accent);
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
 
 /* 复制 = 本地取走，用第二强调；「打开」仍是导航，保持中性 / 青绿 hover。
    静息共用同一层薄芯，暖色只落在字与图标上；hover / 已复制才给暖底。 */
 .contact-action[data-copy] {
-    color: var(--warm-text);
+    color: var(--ink-warm);
 }
 
 .contact-action[data-copy]:hover {
-    color: var(--warm-text);
-    background: var(--warm-dim);
+    color: var(--ink-warm);
+    background: var(--wash-warm);
 }
 
 .contact-action[data-copy].is-copied {
-    color: var(--warm-text);
+    color: var(--ink-warm);
     background: var(--warm-dim-hover);
     box-shadow: inset 0 1px 0 var(--warm-sheen);
 }
@@ -2221,17 +2297,17 @@ section {
     gap: 0.65rem;
     margin-top: auto;
     padding-top: 1.15rem;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 0.75rem;
     letter-spacing: 0.04em;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 /* 分隔点：站点速览条与联系卡的元素之间用它，页脚不再需要（版权与入口已分置两侧）。
    2026-11-30 从 .footer-dot 改名 —— 它一直只在这两处当「·」用，名字却挂在页脚上。 */
 .dot-sep {
-    color: var(--text-muted);
+    color: var(--ink-3);
     opacity: 0.55;
 }
 
@@ -2263,7 +2339,7 @@ footer {
        空出一条 93px 的带。只有 ≤768 的覆盖规则才按坞高让位 ——
        那时两侧收窄，坞会碰到中间的文字。 */
     padding: 1.15rem 2rem 1.15rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
     font-size: 0.85rem;
     transition: color var(--transition-speed);
 }
@@ -2296,8 +2372,8 @@ footer::before {
     background: linear-gradient(
         to right,
         transparent,
-        var(--border) 18%,
-        var(--border) 82%,
+        var(--line) 18%,
+        var(--line) 82%,
         transparent
     );
 }
@@ -2366,7 +2442,7 @@ footer::before {
 }
 
 .footer-link:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
     text-decoration-color: currentColor;
 }
 
@@ -2394,8 +2470,8 @@ footer::before {
     overflow: visible; /* 圆角裁切交给 .site-modal-body */
     /* 颗粒伪元素用的是 z-index: -1，需要一个自己的层叠上下文（和卡片同理） */
     isolation: isolate;
-    color: var(--text);
-    border: 1px solid var(--border);
+    color: var(--ink-1);
+    border: 1px solid var(--line);
     border-radius: 16px;
 }
 
@@ -2409,7 +2485,7 @@ footer::before {
 
 /* 遮罩跟着主题走：暗色压一层底色，浅色铺一层薄纱，都没有用纯黑 */
 .site-modal::backdrop {
-    background: rgba(var(--bg-rgb), 0.55);
+    background: var(--scrim-page);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     animation: site-modal-fade 0.3s ease;
@@ -2441,7 +2517,7 @@ footer::before {
     align-items: flex-start;
     gap: 1rem;
     padding: 1rem 1.25rem 0.85rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
 }
 
 .site-modal-heading {
@@ -2483,7 +2559,7 @@ footer::before {
 .site-modal-title {
     font-size: 1rem;
     font-weight: 600;
-    color: var(--text);
+    color: var(--ink-1);
     line-height: 1.4;
 }
 
@@ -2492,7 +2568,7 @@ footer::before {
     font-family: var(--font-mono);
     font-size: 0.72rem;
     line-height: 1.5;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 .site-modal-close {
@@ -2503,12 +2579,12 @@ footer::before {
     width: 30px;
     height: 30px;
     padding: 0;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     /* 按钮族：体 + 顶受光，不用整圈描边 */
     border: 0;
     border-radius: 8px;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
-    color: var(--text-dim);
+    color: var(--ink-2);
     cursor: pointer;
     transition:
         background var(--transition-speed),
@@ -2517,15 +2593,15 @@ footer::before {
 }
 
 .site-modal-close:hover {
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* showModal() 会把焦点放到关闭按钮上：默认的 UA 焦点环在深色面板上是一圈白框，
    这里换成 accent 细线（只作用于这个按钮，全站范围没动焦点态） */
 .site-modal-close:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 2px;
 }
 
@@ -2551,7 +2627,7 @@ footer::before {
 /* 正文区可聚焦（tabindex=0），键盘用户才能用 PgDn 滚它；
    焦点环只加在这一处，且用内折的 accent 线，不撑开布局 */
 .site-modal-body:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: -2px;
 }
 
@@ -2585,7 +2661,7 @@ footer::before {
 }
 
 .site-modal-loading {
-    color: var(--text-muted);
+    color: var(--ink-3);
     font-size: 0.85rem;
 }
 
@@ -2613,7 +2689,7 @@ html.modal-open {
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: var(--text-dim);
+    color: var(--ink-2);
     /* 2026-11-29：标题栏胶囊也进「体 + 顶部受光」这一族：
        未选中是薄芯，选中是实心青 + 白字 + 一条受光，重点靠厚度而不是整圈描边。 */
     background: var(--chip-plate);
@@ -2632,7 +2708,7 @@ html.modal-open {
 }
 
 .meta-chip:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
     background: var(--chip-veil-hover);
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
 }
@@ -2668,7 +2744,7 @@ html.modal-open {
     content: '';
     flex: 1 1 auto;
     height: 1px;
-    background: var(--border);
+    background: var(--line);
 }
 
 .changelog-quarter-chip {
@@ -2698,7 +2774,7 @@ html.modal-open {
     padding: 0.75rem 0.95rem 0.8rem;
     background: var(--mica-chip);
     border: 1px solid var(--mica-chip-border);
-    border-left: 3px solid var(--primary);
+    border-left: 3px solid var(--line-accent);
     border-radius: 10px;
 }
 
@@ -2715,14 +2791,14 @@ html.modal-open {
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.06em;
-    color: var(--primary-text);
+    color: var(--ink-accent);
     white-space: nowrap;
 }
 
 .md-body .changelog-summary-range {
     font-family: var(--font-mono);
     font-size: 0.68rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
     white-space: nowrap;
 }
 
@@ -2731,14 +2807,14 @@ html.modal-open {
     font-size: 0.95rem;
     font-weight: 600;
     line-height: 1.45;
-    color: var(--text);
+    color: var(--ink-1);
 }
 
 .md-body .changelog-summary p {
     margin: 0 0 0.55rem;
     font-size: 0.82rem;
     line-height: 1.7;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .md-body .changelog-summary ul {
@@ -2746,7 +2822,7 @@ html.modal-open {
     padding-left: 1.1rem;
     font-size: 0.8rem;
     line-height: 1.65;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .md-body .changelog-summary li {
@@ -2755,10 +2831,10 @@ html.modal-open {
 
 .md-body .changelog-summary-stats {
     padding-top: 0.5rem;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 /* 「进行中」占位公告：虚线框 + 降一档的对比，让它明显比真正的总结卡轻。
@@ -2767,20 +2843,20 @@ html.modal-open {
 .md-body .changelog-summary.is-in-progress {
     background: transparent;
     border-style: dashed;
-    border-left: 3px dashed var(--border);
+    border-left: 3px dashed var(--line);
 }
 
 .md-body .changelog-summary.is-in-progress .changelog-summary-tag {
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 .md-body .changelog-summary.is-in-progress .changelog-summary-title {
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .md-body .changelog-summary.is-in-progress p {
     margin-bottom: 0;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 @media (max-width: 600px) {
@@ -2806,14 +2882,14 @@ html.modal-open {
     margin-bottom: 0.45rem;
     font-family: var(--font-mono);
     font-size: 0.72rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 .changelog-date::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: var(--border);
+    background: var(--line);
 }
 
 /* `.md-body ul` 的通用缩进（1.5rem，见文件末尾）优先级更高，会把整块更新日志
@@ -2834,7 +2910,7 @@ html.modal-open {
     gap: 0.5rem;
     padding: 0.3rem 0.45rem;
     border-radius: 6px;
-    color: var(--text-dim);
+    color: var(--ink-2);
     text-decoration: none;
     transition:
         background var(--transition-speed),
@@ -2842,8 +2918,8 @@ html.modal-open {
 }
 
 a.changelog-item:hover {
-    background: var(--mica-raised);
-    color: var(--text);
+    background: var(--surface-raised);
+    color: var(--ink-1);
 }
 
 /* 两颗小标签的定位不同，不该共用一份材质：
@@ -2885,7 +2961,7 @@ a.changelog-item:hover {
     background: var(--chip-plate);
     /* 不用 --text-muted：那档灰在暗色底上偏淡，编号读起来像被擦掉一层。
        提到 --text-dim 并把等宽数字加粗，编号才立得住，但仍比正文弱一档。 */
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-weight: 600;
     font-family: var(--font-mono);
     font-size: 0.72rem;
@@ -2899,8 +2975,8 @@ a.changelog-item:hover {
 /* 整行可点时才给编号一点反馈：边框亮 accent，数字提一档中性亮度，
    不跟着染成青色，免得 hover 时又和行尾的分类标签撞色 */
 a.changelog-item:hover .changelog-hash {
-    border-color: var(--primary);
-    color: var(--text);
+    border-color: var(--line-accent);
+    color: var(--ink-1);
 }
 
 .changelog-subject {
@@ -2909,14 +2985,14 @@ a.changelog-item:hover .changelog-hash {
     /* 必须显式设色：整行是链接，`.md-body a` 那条链接色规则会顺着继承
        把正文染成和 type 标签完全一样的 accent 青（实测两者色差 1.00），
        主次就没了。这里定成中性的主文本色，标签继续用 accent，两端才分得开。 */
-    color: var(--text);
+    color: var(--ink-1);
     font-size: 0.85rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
 .changelog-empty {
-    color: var(--text-muted);
+    color: var(--ink-3);
     font-size: 0.85rem;
 }
 
@@ -2928,7 +3004,7 @@ a.changelog-item:hover .changelog-hash {
     padding: 0.55rem;
     font: inherit;
     font-size: 0.8rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     /* 「展开更多」与筛选胶囊同族：薄芯 + 顶受光，不描边。 */
     background: var(--chip-veil);
     border: 0;
@@ -2942,7 +3018,7 @@ a.changelog-item:hover .changelog-hash {
 
 .changelog-more:hover {
     background: var(--chip-veil-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* 窄屏：几乎全宽，圆角与内边距各收一档 */
@@ -3223,11 +3299,11 @@ html.modal-open .page-scrollbar-thumb {
         max-width: 190px;
         height: 100vh;
         height: 100dvh;
-        background: var(--mica-chrome);
+        background: var(--surface-chrome);
         -webkit-backdrop-filter: var(--mica-nav-glass);
         backdrop-filter: var(--mica-nav-glass);
         border: 0;
-        border-left: 1px solid var(--border);
+        border-left: 1px solid var(--line);
         border-radius: 0;
         padding: 0;
         flex-direction: column;
@@ -3284,7 +3360,7 @@ html.modal-open .page-scrollbar-thumb {
     /* 展开态的强调跟着方块走：浅底换成 accent 淡填 + 顶受光（不再换描边色） */
     .nav-links a.is-active,
     .nav-links a:hover {
-        background: var(--primary-dim);
+        background: var(--wash-accent);
         box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     }
 
@@ -3743,7 +3819,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
        .fab-btn 等）会让导航栏从 49px 到 72px 不等，这里统一钉死，
        窄屏只改左右内边距，高度不变。 */
     height: var(--nav-h); box-sizing: border-box; padding: 0 2rem;
-    background: var(--mica-chrome);
+    background: var(--surface-chrome);
     -webkit-backdrop-filter: var(--mica-nav-glass); backdrop-filter: var(--mica-nav-glass);
     /* 原来的 1px --border 下边线是全站最后一条硬边：内容区已经全部换成
        「体 + 受光」，导航还挂着一条 mint 实线，远看就是一道框。
@@ -3782,7 +3858,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     width: 1px;
     height: 1.15em;
     transform: translateY(-50%);
-    background: var(--border);
+    background: var(--line);
 }
 
 /* 子页 logo：与主页 .logo 同字号、同字重、同字体栈。必须用 (0,2,0) 选择器，
@@ -3792,7 +3868,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     position: relative;
     font-family: var(--nav-logo-font); font-weight: 700;
     font-size: var(--nav-logo-size); letter-spacing: 1px;
-    color: var(--primary-text); text-decoration: none; white-space: nowrap;
+    color: var(--ink-accent); text-decoration: none; white-space: nowrap;
 }
 /* 两个箭头（主页的 → / 子页的 ←）撤掉了：它们本来只有「等宽占位」一个功能，
    去掉之后主页与子页的 logo 天然同宽，「切页左组不横移」自动成立，占位符失去意义。
@@ -3806,7 +3882,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     left: 0;
     width: 100%;
     height: 1.5px;
-    background: var(--primary);
+    background: var(--fill-accent);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.3s;
@@ -3823,17 +3899,17 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    同一组导航在三个页面应该长得一样，宽度不能跟着状态变。
    hover 本来就只有亮色 + 下划线（上面那条），现在当前态与它同一套，也不需要
    靠字重来区分 —— 下划线是常驻的（`scaleX(1)`），和 hover 的临时展开一眼能分开。 */
-.blog-nav-active, .nook-nav-active, .nook-detail-nav-active { color: var(--text); }
+.blog-nav-active, .nook-nav-active, .nook-detail-nav-active { color: var(--ink-1); }
 .blog-nav-active::after, .nook-nav-active::after, .nook-detail-nav-active::after { transform: scaleX(1); }
 .blog-nav-right, .nook-nav-right, .nook-detail-nav-right {
     display: flex; align-items: center; gap: 1rem;
 }
 .blog-nav-rss, .nook-nav-rss {
     display: inline-flex; align-items: center;
-    color: var(--text-dim); text-decoration: none;
+    color: var(--ink-2); text-decoration: none;
 }
 .blog-nav-rss svg, .nook-nav-rss svg { width: 16px; height: 16px; display: block; stroke-width: 1.9; }
-.blog-nav-rss:hover, .nook-nav-rss:hover { color: var(--primary-text); }
+.blog-nav-rss:hover, .nook-nav-rss:hover { color: var(--ink-accent); }
 
 /* ===== 导航里的「本页信息」=====
    文章 / 资源详情页的标签 + 元信息在头部有一份完整的，导航栏再放一份速览：
@@ -3851,7 +3927,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     gap: 0.55rem;
     min-width: 0;
     font-size: 11px;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 .nav-meta-tags {
     display: flex;
@@ -3872,10 +3948,10 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 .nav-meta-tags .nav-meta-more {
     background: none;
     box-shadow: none;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 .nav-meta-tags .nav-meta-category {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 .nav-meta-info {
     white-space: nowrap;
@@ -3916,8 +3992,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--primary-text);
-    box-shadow: 0 0 0 2px var(--mica-chrome);
+    background: var(--ink-accent);
+    box-shadow: 0 0 0 2px var(--surface-chrome);
 }
 
 /* 导航内边距：全站同一断点，且只改左右（高度恒为 58px）。
@@ -3980,16 +4056,16 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    输入 / 过滤逻辑见 src/client/search.ts。 */
 .search-bar {
     display: flex; align-items: center; gap: 0.6rem;
-    background: var(--mica-surface); border: 1px solid var(--border);
+    background: var(--surface-card); border: 1px solid var(--line);
     border-radius: 8px; padding: 0 0.9rem;
     transition: border-color 0.3s, background 0.3s;
 }
-.search-bar:focus-within { border-color: var(--primary); }
-.search-bar:focus-within .search-icon { color: var(--primary-text); }
+.search-bar:focus-within { border-color: var(--line-accent); }
+.search-bar:focus-within .search-icon { color: var(--ink-accent); }
 .search-icon {
     flex: none; width: 1rem; height: 1rem;
     /* 搜索改成描边后不能再 fill：那会把圆填成实心。笔画补到 2 补上 1rem 下的损耗 */
-    color: var(--text-muted); stroke-width: 2;
+    color: var(--ink-3); stroke-width: 2;
     transition: color 0.3s;
 }
 
@@ -4005,7 +4081,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     height: 34px;
     padding: 0 0.8rem;
     border-radius: 999px;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
 }
 .nav-search .search-input { padding: 0; font-size: 0.85rem; }
 .nav-search .search-clear {
@@ -4065,27 +4141,27 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         padding: 0 0.2rem;
         border: 0;
         background: none;
-        color: var(--text-dim);
+        color: var(--ink-2);
         font-family: inherit;
         font-size: 0.85rem;
         cursor: pointer;
     }
-    .nav-search-cancel:hover { color: var(--primary-text); }
+    .nav-search-cancel:hover { color: var(--ink-accent); }
 }
 .search-input {
     flex: 1; min-width: 0; border: none; outline: none; background: transparent;
-    color: var(--text); font-family: inherit; font-size: 0.9rem; padding: 0.7rem 0;
+    color: var(--ink-1); font-family: inherit; font-size: 0.9rem; padding: 0.7rem 0;
 }
-.search-input::placeholder { color: var(--text-muted); }
+.search-input::placeholder { color: var(--ink-3); }
 .search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .search-clear {
-    flex: none; border: none; background: transparent; color: var(--text-muted);
+    flex: none; border: none; background: transparent; color: var(--ink-3);
     font-size: 1.15rem; line-height: 1; cursor: pointer; padding: 0.2rem 0.35rem;
     border-radius: 4px; transition: color 0.3s, background 0.3s;
 }
-.search-clear:hover { color: var(--primary-text); background: var(--primary-dim); }
-.search-count { color: var(--text-dim); font-size: 0.8rem; margin-bottom: 1.5rem; }
-.search-empty { text-align: center; padding: 4rem 2rem; color: var(--text-dim); }
+.search-clear:hover { color: var(--ink-accent); background: var(--wash-accent); }
+.search-count { color: var(--ink-2); font-size: 0.8rem; margin-bottom: 1.5rem; }
+.search-empty { text-align: center; padding: 4rem 2rem; color: var(--ink-2); }
 .search-empty-icon { display: flex; justify-content: center; margin-bottom: 1rem; opacity: 0.5; }
 .search-empty-icon svg { width: 48px; height: 48px; }
 .search-empty p { font-size: 0.9rem; }
@@ -4122,7 +4198,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     line-height: var(--section-header-line);
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: var(--text);
+    color: var(--ink-1);
     margin-bottom: 0.4rem;
 }
 
@@ -4141,7 +4217,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 .list-sub {
     font-size: 1.0625rem;
     line-height: var(--list-row);
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .list-filters {
@@ -4188,9 +4264,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     height: 32px;
     border: 0;
     border-radius: 8px;
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     box-shadow: inset 0 1px 0 var(--btn-sheen);
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-size: 1.1rem;
     line-height: 1;
     cursor: pointer;
@@ -4200,9 +4276,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 
 .list-filters-close:hover,
 .list-filters-close:focus-visible {
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* 桌面栏里也做流式：标签不再一行一个占满 200px，而是按内容宽度换行填充。
@@ -4232,7 +4308,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     padding: 0 0.5rem;
     font-size: var(--chip-font);
     font-weight: 500;
-    color: var(--text-dim);
+    color: var(--ink-2);
     background: var(--chip-veil);
     /* 只有顶部一条：底部再来一条黑影，暗色下会读成污渍（卡片那套注释同理） */
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
@@ -4254,7 +4330,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    不补回来，鼠标停在选中项上会把实心底盖成淡青。 */
 .list-filters-panel .list-chip:hover {
     background: var(--chip-veil-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
     transform: none;
 }
 
@@ -4296,13 +4372,13 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     font-size: 0.66rem;
     line-height: 1;
     text-align: right;
-    color: var(--text-muted);
+    color: var(--ink-3);
     transition: color 0.18s;
     font-variant-numeric: tabular-nums;
 }
 
 .list-chip:hover .list-chip-count {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* 选中态是实心 accent 底，计数要跟块上的墨色走。
@@ -4399,8 +4475,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         max-height: calc(100dvh - var(--nav-h) - 3rem);
         padding: 0.55rem 0.5rem 0.45rem;
         /* 用 background-color 而不是简写：简写会把下面这几层受光图重置成 none */
-        background-color: var(--mica-surface);
-        border: 1px solid var(--border);
+        background-color: var(--surface-card);
+        border: 1px solid var(--line);
         border-top-color: var(--mica-panel-rim);
         /* 比卡片（12px）大一档：容器大于内容，才不会读成「另一张卡」 */
         border-radius: 14px;
@@ -4497,7 +4573,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     .list-filters-panel .list-chip {
         background: var(--chip-fill);
         border: 1px solid var(--chip-border);
-        color: var(--text);
+        color: var(--ink-1);
         height: auto;
         min-height: 44px;
         border-radius: 999px;
@@ -4584,7 +4660,7 @@ button {
 button:focus-visible,
 a:focus-visible,
 [role='button']:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 2px;
     /* F1 → Esc 焦点回到原处时，环用 0.2s 淡入，不是「啪」地多出一条硬线。
        只动 outline-color，不改几何，所以裁切安全区不用跟着变。 */
@@ -4658,7 +4734,7 @@ a:focus-visible,
     border: 1px solid transparent;
     border-radius: 999px;
     background: transparent;
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-family: inherit;
     font-size: 0.78rem;
     font-weight: 500;
@@ -4670,7 +4746,7 @@ a:focus-visible,
 }
 
 .list-sort-btn:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* 底色 / 描边交给背后的滑块：按钮本身保持透明，切换时才不会有两块底色交叠。
@@ -5029,25 +5105,16 @@ html[data-pin-hidden] .pin-mark {
        --attr-box 里那个 +2px 保留：它原本是补两条边框的高度，
        现在正好对上「26px 与标签整高对齐」这个目标值，去掉反而会矮 2px。 */
     border: 0;
-    background: var(--chip-plate);
-    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
+    background: var(--badge-body);
+    box-shadow: inset 0 1px 0 var(--badge-sheen);
     border-radius: calc(var(--attr-box) * 0.3);
-    /* 四种 kind（语言 / 平台 / 标签 / 分类）共用这一档颜色与材质 —— 曾经按 kind
-       分三档亮度，同一行里语言是亮绿、其余是灰，读起来像有些卡片「没有标签」。 */
-    color: var(--text-muted);
+    /* 角标是「属性」不是「动作」：一律中性，颜色不携带分类语义（暖色只留给取走）。 */
+    color: var(--badge-ink);
     font-family: var(--font-mono);
     font-size: var(--chip-font);
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
-}
-
-/* 资源分类角标走第二强调：暖色字 + 淡暖底 + 暖受光；
-   项目语言 / 平台与博客借来的标签保持中性，避免一屏全是暖色。 */
-.card-attr--category {
-    background: var(--warm-dim);
-    color: var(--warm-text);
-    box-shadow: inset 0 1px 0 var(--warm-sheen);
 }
 
 /* 纯图标（资源卡）：收成正方，左右不再留内边距 */
@@ -5132,12 +5199,10 @@ html[data-pin-hidden] .pin-mark {
     white-space: nowrap;
 }
 
-/* 资源详情页的分类标签也走第二强调；文章标签保持中性。 */
-.nook-detail-category {
-    background: var(--warm-dim);
-    color: var(--warm-text);
-    box-shadow: inset 0 1px 0 var(--warm-sheen);
-}
+/* 资源详情页的分类标签：**不再走暖色**。分类是「属性」，和卡片角标同一类信息；
+   暖色只留给「取走」这个动作（下载 / 复制）。同一页里分类暖、标签青，
+   等于把「信息」和「动作」混成两种色相，一屏的暖色密度也不可控。
+   区分靠图标（分类有自己的 glyph），不靠颜色。 */
 
 /* 标签行里的「数据块」：阅读时长 / 体积。比标签实一档、比时间块轻一档 ——
    它是这张卡的度量，不是它的标签，所以用抬升面而不是芯。
@@ -5146,8 +5211,8 @@ html[data-pin-hidden] .pin-mark {
 .card-tag--data {
     flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.12rem);
-    background: var(--mica-raised);
-    color: var(--text-dim);
+    background: var(--surface-raised);
+    color: var(--ink-2);
     box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
     font-size: 0.75rem;
 }
@@ -5157,12 +5222,23 @@ html[data-pin-hidden] .pin-mark {
    同月的卡显示同一个 2611 却排在不同横坐标上，读不成一列。放到最左之后，
    一排卡片的时间戳竖向对齐，形成一条可以竖着读的时间轴。
    实心块比灰字更容易扫，也就把「这是时间戳，不是内容标签」这层区分做了出来。 */
+/* 暖色只跟「取走」这个动作走，不跟页面走：带下载的文件型资源才把印章换成暖色，
+   网站型仍是青绿（去访问）。角标是信息，不参与换色 —— 一屏暖色因此稳定在
+   「每张卡最多一枚」，不会出现「暖日期 + 暖角标 + 青标签」的半暖半青。 */
+.card-tag--action[data-download='1'] {
+    --stamp-fill: var(--warm-fill);
+    --stamp-ink: var(--warm-ink);
+    --stamp-sheen: var(--warm-sheen);
+    --stamp-solid: var(--warm-solid);
+    --stamp-top: var(--warm-top);
+}
+
 .card-tag--time {
     flex: 0 0 auto;
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.1rem);
-    background: var(--accent-fill);
-    color: var(--accent-ink);
-    box-shadow: inset 0 1px 0 var(--accent-sheen);
+    background: var(--stamp-fill);
+    color: var(--stamp-ink);
+    box-shadow: inset 0 1px 0 var(--stamp-sheen);
     font-size: 0.75rem;
     letter-spacing: 0.01em;
 }
@@ -5208,7 +5284,7 @@ html[data-pin-hidden] .pin-mark {
    不换色相，整列时间戳的颜色关系维持原样；不加图标，因为这一列靠等宽对齐。 */
 .card-tag--action:hover,
 .card-tag--action:focus-visible {
-    background: linear-gradient(180deg, var(--accent-solid), var(--accent-top));
+    background: linear-gradient(180deg, var(--stamp-solid), var(--stamp-top));
     transform: translateY(1px);
 }
 
@@ -5217,27 +5293,12 @@ html[data-pin-hidden] .pin-mark {
 }
 
 .card-tag--action:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 1px;
 }
 
 /* 文件型资源的日期块兼「下载」入口：实心暖块；网站型仍是青绿实心 ——
    暖 = 取走，青 = 去访问。hover 同样反转渐变，与青绿动作的手感一致。 */
-.card-tag--time[data-download='1'] {
-    background: var(--warm-fill);
-    color: var(--warm-ink);
-    box-shadow: inset 0 1px 0 var(--warm-sheen);
-}
-
-.card-tag--action[data-download='1']:hover,
-.card-tag--action[data-download='1']:focus-visible {
-    background: linear-gradient(180deg, var(--warm-solid), var(--warm-top));
-}
-
-.card-tag--action[data-download='1']:focus-visible {
-    outline-color: var(--warm-text);
-}
-
 /* 定长标签不参与量化：语言角标是 2–4 个字母，套 2em 阶梯会把内容挤出去。
    更新日志的 type / hash 已各自拆出独立规则（见上方），不再共享这份材质。 */
 .code-block-lang {
@@ -5263,7 +5324,7 @@ html[data-pin-hidden] .pin-mark {
     /* 12px 下 400 太细，胶囊边界一变清楚，字也要跟上 */
     font-weight: 500;
     line-height: 1.45;
-    color: var(--text);
+    color: var(--ink-1);
     /* 胶囊也是按钮：体 + 顶受光，不画整圈描边；真正上屏的托盘内规则见下方 */
     background: var(--chip-plate);
     border: 0;
@@ -5278,7 +5339,7 @@ html[data-pin-hidden] .pin-mark {
 .list-chip:hover {
     background: var(--chip-veil-hover);
     box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    color: var(--primary-text);
+    color: var(--ink-accent);
     transform: translateY(-1px);
 }
 
@@ -5375,7 +5436,7 @@ html[data-pin-hidden] .pin-mark {
     font-size: var(--chip-font);
     font-weight: 400;
     line-height: 1.45;
-    color: var(--text-muted);
+    color: var(--ink-3);
     /* 数字等宽：篇数从 8 变成 18 时这一行不会整体挪位，两侧的线也不会跟着抖 */
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -5393,14 +5454,14 @@ html[data-pin-hidden] .pin-mark {
     flex: 1 1 auto;
     min-width: 1rem;
     height: 1px;
-    background: var(--border);
+    background: var(--line);
     transition: background 0.2s;
 }
 
 .list-chip.list-chip-all:hover {
     background: none;
     border: 0;
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .list-chip.list-chip-all:hover::before,
@@ -5412,7 +5473,7 @@ html[data-pin-hidden] .pin-mark {
 .list-chip.list-chip-all.active {
     background: none;
     border: 0;
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-weight: 400;
 }
 
@@ -5457,7 +5518,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
        压线标题把整片胶囊夹住，主次靠位置和颜色，不靠字号。 */
     font-size: var(--chip-font);
     font-weight: 400;
-    color: var(--text-dim);
+    color: var(--ink-2);
     background: transparent;
     border: 0;
     cursor: pointer;
@@ -5469,12 +5530,12 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
     content: '';
     flex: 1 1 auto;
     height: 1px;
-    background: var(--border);
+    background: var(--line);
     transition: background 0.2s;
 }
 
 .list-chip-more:hover {
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .list-chip-more:hover::before,
@@ -5499,8 +5560,8 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         gap: 0.45rem;
         /* 与栏内标签同一个 8px 键位（见上面 .list-chip 那条说明） */
         border-radius: 8px;
-        background: var(--mica-raised);
-        color: var(--text-dim);
+        background: var(--surface-raised);
+        color: var(--ink-2);
         /* 与托盘里的胶囊同一条受光边：它是同一材质上的一个键，只是更靠下 */
         box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
     }
@@ -5533,8 +5594,8 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
     }
 
     html.filters-open .list-chip-more:hover {
-        background: var(--primary-dim-hover);
-        color: var(--primary-text);
+        background: var(--wash-accent-hover);
+        color: var(--ink-accent);
     }
 
     html.filters-open .list-chip-more:hover::after {
@@ -5558,7 +5619,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 
     .list-filters-panel .list-chip:not(.active):hover {
         background: var(--chip-veil-hover);
-        color: var(--primary-text);
+        color: var(--ink-accent);
     }
 
     /* 44px 的整高让 13px 的字上下各空约 12px，读成一颗鼓胀的糖。
@@ -5591,7 +5652,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         background: var(--chip-plate);
         box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
         border-radius: 8px;
-        color: var(--text-muted);
+        color: var(--ink-3);
     }
 
     .list-filters-panel .list-chip.list-chip-all::before,
@@ -5611,7 +5672,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
         border-radius: 999px;
         background: var(--chip-plate);
         box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-        color: var(--text-dim);
+        color: var(--ink-2);
     }
 
     /* 长尾全展开时限制高度：手机上 24 颗标签能把首屏整页占满，
@@ -5657,7 +5718,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
     /* 与数据 / 时间块同一档缩小：这三块并列在一行里，字号必须一致 */
     padding: calc(var(--chip-pad-y) + 1px) calc(var(--chip-pad-x) - 0.14rem);
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 /* ===== 卡片浮窗（全站五类卡片共用一份）=====
@@ -5683,10 +5744,10 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
     z-index: 30;
     /* 内边距交给 .card-popover-body：滚动条要贴面板边走，不能落在一圈 padding 里 */
     padding: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-top-color: var(--mica-panel-rim);
     border-radius: 10px;
-    background-color: var(--popover-surface);
+    background-color: var(--surface-popover);
     background-image: linear-gradient(180deg, var(--mica-panel-top), transparent 24px);
     box-shadow: var(--mica-elev-2);
     /* 收起时必须 display: none：绝对定位的浮窗盒子即使 visibility: hidden
@@ -5728,7 +5789,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 
 .card-popover-title {
     display: block;
-    color: var(--text);
+    color: var(--ink-1);
     font-weight: 700;
     font-size: 0.95rem;
     line-height: 1.4;
@@ -5738,7 +5799,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 .card-popover-sub {
     display: block;
     margin-top: 0.15rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
     font-size: 0.78rem;
     line-height: 1.4;
 }
@@ -5746,7 +5807,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 .card-popover-desc {
     display: block;
     margin-top: 0.4rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-size: 0.82rem;
     line-height: 1.6;
     /* 浮窗里不截断，长串（URL / 无空格标识符）就地折行，尽量只留纵向滚动 */
@@ -5764,7 +5825,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
 .card-popover-meta {
     display: block;
     margin-top: 0.5rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
     font-size: 0.78rem;
     line-height: 1.5;
 }
@@ -5818,7 +5879,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
    代码块用不透明面板（--bg-card）：0.78 的膜压在代码上会读不动。 */
 .md-body {
     line-height: 1.9;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 /* ===== 阅读版式：只作用于博客文章页（body.reading）=====
@@ -5882,7 +5943,7 @@ body.reading .md-body dt {
 body.reading .md-body blockquote {
     border-left-width: 2px;
     /* 纸内的结构线用暖墨：青绿只留给「可操作」的链接，读起来不把引用误认成入口 */
-    border-left-color: var(--warm-text);
+    border-left-color: var(--ink-warm);
     background: none;
     color: var(--read-ink-dim);
 }
@@ -5952,7 +6013,7 @@ body.reading .blog-article > h1 {
 
 body.reading .blog-article-desc {
     color: var(--read-ink);
-    border-left-color: var(--warm-text);
+    border-left-color: var(--ink-warm);
 }
 
 body.reading .blog-article-meta,
@@ -5992,14 +6053,14 @@ body.reading .md-body tr:nth-child(even) {
 
 .md-body h1 {
     font-size: 1.6rem;
-    color: var(--text);
+    color: var(--ink-1);
     margin-top: 0;
     margin-bottom: 0.5rem;
 }
 
 .md-body h2 {
     font-size: 1.3rem;
-    color: var(--text);
+    color: var(--ink-1);
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
     font-weight: 700;
@@ -6008,7 +6069,7 @@ body.reading .md-body tr:nth-child(even) {
 
 .md-body h3 {
     font-size: 1.1rem;
-    color: var(--text);
+    color: var(--ink-1);
     margin-top: 2rem;
     margin-bottom: 0.5rem;
     font-weight: 600;
@@ -6017,7 +6078,7 @@ body.reading .md-body tr:nth-child(even) {
 
 .md-body h4 {
     font-size: 1rem;
-    color: var(--text);
+    color: var(--ink-1);
     margin-top: 1.5rem;
     margin-bottom: 0.5rem;
     font-weight: 600;
@@ -6027,7 +6088,7 @@ body.reading .md-body tr:nth-child(even) {
 .md-body h5,
 .md-body h6 {
     font-size: 0.9rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
     margin-top: 1.5rem;
     margin-bottom: 0.5rem;
     font-weight: 600;
@@ -6038,8 +6099,8 @@ body.reading .md-body tr:nth-child(even) {
 }
 
 .md-body pre {
-    background: var(--code-surface);
-    border: 1px solid var(--border);
+    background: var(--surface-code);
+    border: 1px solid var(--line);
     border-radius: 8px;
     padding: 1rem;
     overflow-x: auto;
@@ -6056,7 +6117,7 @@ body.reading .md-body tr:nth-child(even) {
 }
 
 .md-body :not(pre) > code {
-    background: var(--code-surface);
+    background: var(--surface-code);
     padding: 0.15rem 0.4rem;
     border-radius: 3px;
     font-size: 0.85em;
@@ -6079,7 +6140,7 @@ body.reading .md-body tr:nth-child(even) {
 }
 
 .md-body a {
-    color: var(--primary-text);
+    color: var(--ink-accent);
     text-decoration: none;
 }
 
@@ -6106,24 +6167,24 @@ body.reading .md-body tr:nth-child(even) {
 
 .md-body figure.blog-img-figure figcaption {
     font-size: 0.85em;
-    color: var(--text-dim);
+    color: var(--ink-2);
     margin-top: 0.25rem;
 }
 
 .md-body mark {
-    background: var(--primary-dim);
-    color: var(--primary-text);
+    background: var(--wash-accent);
+    color: var(--ink-accent);
     padding: 0.1rem 0.3rem;
     border-radius: 3px;
 }
 
 .md-body blockquote {
-    border-left: 3px solid var(--primary);
+    border-left: 3px solid var(--line-accent);
     padding: 0.5rem 1rem;
     margin: 1rem 0;
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     border-radius: 0 6px 6px 0;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .md-body blockquote p {
@@ -6153,7 +6214,7 @@ body.reading .md-body tr:nth-child(even) {
 .md-body th,
 .md-body td {
     padding: 0.6rem 0.75rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     text-align: left;
     vertical-align: top;
 }
@@ -6165,12 +6226,12 @@ body.reading .md-body tr:nth-child(even) {
 }
 
 .md-body tr:nth-child(even) {
-    background: rgba(var(--bg-rgb), 0.5);
+    background: var(--wash-page);
 }
 
 .md-body hr {
     border: none;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     margin: 2rem 0;
 }
 
@@ -6258,7 +6319,7 @@ body.reading .md-body tr:nth-child(even) {
        千万不要再用 `background:` 简写 —— 简写会把下面这 6 层受光图重置成
        none，卡片立刻从「玻璃板」退回「色纸」（博客 / 小窝的列表卡片之前
        就是这么和主页不统一的；要改底色请用 background-color）。 */
-    background-color: var(--mica-surface);
+    background-color: var(--surface-card);
     /* 顶边框单独取色：暗色下「受光」主要靠这一条比面板亮的边（浅色下换成白色），
        另外三边仍沿用各元素自己的 --border。 */
     border-top-color: var(--mica-panel-rim);
@@ -6338,7 +6399,7 @@ body.reading .md-body tr:nth-child(even) {
 
     .about-card:hover,
     .contact-container:hover {
-        border-color: var(--primary);
+        border-color: var(--line-accent);
         /* 用位移代替 box-shadow：大卡的阴影过渡每帧都要重画，位移走合成器 */
         transform: translateY(-2px);
     }
@@ -6355,9 +6416,9 @@ nav,
 /* 不支持 backdrop-filter：退回近似不透明表面 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root {
-        --mica-chrome: var(--bg-card);
-        --popover-surface: var(--bg-card);
-        --mica-surface: var(--bg-card);
+        --mica-chrome: var(--surface-card-solid);
+        --popover-surface: var(--surface-card-solid);
+        --mica-surface: var(--surface-card-solid);
         --mica-raised: var(--bg-secondary);
         --mica-chip: var(--bg-secondary);
         --mica-nav-glass: none;
@@ -6367,9 +6428,9 @@ nav,
 /* 系统要求降低透明度 */
 @media (prefers-reduced-transparency: reduce) {
     :root {
-        --mica-chrome: var(--bg-card);
-        --popover-surface: var(--bg-card);
-        --mica-surface: var(--bg-card);
+        --mica-chrome: var(--surface-card-solid);
+        --popover-surface: var(--surface-card-solid);
+        --mica-surface: var(--surface-card-solid);
         --mica-raised: var(--bg-secondary);
         --mica-chip: var(--bg-secondary);
         --mica-noise-opacity: 0;
@@ -6430,7 +6491,7 @@ html.modal-open .fx-layer { visibility: hidden; }
 /* ===== 快捷键帮助（keys.js）=====
    面板本身就是 .site-modal：底色、七层受光、圆角、关闭钮、正文内边距全部来自
    那份共享规则，这里只补「宽度」和那张键位表。
-   早先这里写过 `background: var(--mica-chrome)` —— 简写会把共享组的
+   早先这里写过 `background: var(--surface-chrome)` —— 简写会把共享组的
    background-image 整组重置成 none，于是它看着和更新日志 / 关于本站不像一个画风
    （一块平色板 vs 一块玻璃）。改皮肤请动 .site-modal，不要在这个文件里另铺一层。 */
 .keys-help {
@@ -6459,7 +6520,7 @@ html.modal-open .fx-layer { visibility: hidden; }
 .keys-help-row dd {
     margin: 0;
     font-size: 0.85rem;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 .keys-help-row kbd {
@@ -6470,15 +6531,15 @@ html.modal-open .fx-layer { visibility: hidden; }
     padding: 0.1rem 0.4rem;
     font-family: var(--font-mono);
     font-size: 0.72rem;
-    color: var(--text);
+    color: var(--ink-1);
     background: var(--mica-chip);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-radius: 5px;
 }
 
 .keys-help-then {
     font-size: 0.7rem;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 /* 快捷键列表下面那条鼠标说明：键盘清单里说不了「点哪儿」，单列一段。
@@ -6486,15 +6547,15 @@ html.modal-open .fx-layer { visibility: hidden; }
 .keys-help-note {
     margin: 1.1rem 0 0;
     padding-left: 0.7rem;
-    border-left: 2px solid var(--border);
+    border-left: 2px solid var(--line);
     font-size: 0.8rem;
     line-height: 1.55;
-    color: var(--text-muted);
+    color: var(--ink-3);
 }
 
 .keys-help-note strong {
     font-weight: 600;
-    color: var(--text-dim);
+    color: var(--ink-2);
 }
 
 /* 到底的轻回弹：只让**内容层**（main / footer）上移 6px 再回来。
@@ -6539,7 +6600,7 @@ footer.edge-bounce {
     padding: 0.35rem 0.45rem;
     /* 玻璃层放在胶囊容器上而不是每颗按钮各糊一次 —— 四颗相邻的按钮各自
        backdrop-filter 会在接缝处看到四块透明度叠加的暗带。 */
-    background: var(--mica-chrome);
+    background: var(--surface-chrome);
     -webkit-backdrop-filter: var(--mica-nav-glass);
     backdrop-filter: var(--mica-nav-glass);
     border: 0;
@@ -6575,11 +6636,11 @@ footer.edge-bounce {
        同色体的按钮去掉边框就消失；抬升面才能压住背后的卡片，又比一条实线柔和。
        这组按钮只服务于文章 / 列表页导航（缩进 / 目录 / 搜索 / 筛选），
        右下角那组已改用 .fab-dock-btn，玻璃由胶囊容器 .fab-group 统一提供。 */
-    background: var(--mica-raised);
+    background: var(--surface-raised);
     border: 0;
     border-radius: 8px;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
-    color: var(--text-dim);
+    color: var(--ink-2);
     font-size: 1rem;
     text-decoration: none;
     cursor: pointer;
@@ -6605,18 +6666,18 @@ footer.edge-bounce {
 .fab-btn:focus-visible {
     background-image: linear-gradient(var(--chip-fill-hover), var(--chip-fill-hover));
     box-shadow: inset 0 1px 0 var(--btn-sheen-hover);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .fab-btn:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     outline-offset: 2px;
 }
 
 .fab-btn.active {
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     box-shadow: inset 0 1px 0 var(--btn-sheen);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* ===== 胶囊内的操作按钮 =====
@@ -6637,7 +6698,7 @@ footer.edge-bounce {
     /* 静止时没有底色：一整条托盘才是那块「面」，按钮只是面上的刻度。 */
     background: transparent;
     box-shadow: none;
-    color: var(--text-dim);
+    color: var(--ink-2);
     text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -6663,11 +6724,11 @@ footer.edge-bounce {
 /* 当前所在页：底色用 primary-dim、文字用 primary-text，不另描边 ——
    描边会和后一颗的分隔线挨在一起显脏。aria-current 由 fab.ts 同步标。 */
 .fab-dock-btn.is-current {
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     /* 坞内浅键单独一档受光：38px 的键沿用 0.60 白会在浅色下读成一条白胶带
        （--dock-key-sheen 浅色 0.42，见 token 一节）。 */
     box-shadow: inset 0 1px 0 var(--dock-key-sheen);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .fab-dock-btn.is-current::after {
@@ -6678,18 +6739,18 @@ footer.edge-bounce {
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: var(--primary);
+    background: var(--fill-accent);
     transform: translateX(-50%);
-    box-shadow: 0 0 6px var(--primary-glow);
+    box-shadow: 0 0 6px var(--glow-accent);
 }
 
 /* 目录面板开着：和「当前页」同一档底色，但不画那颗小圆点 ——
    圆点是「你在这一页」，目录开着只是「这一层展开了」，两者语义不同。
    .active 由文章页内联脚本自己切（它原本在导航里就靠这个类）。 */
 .fab-dock-btn.active {
-    background: var(--primary-dim);
+    background: var(--wash-accent);
     box-shadow: inset 0 1px 0 var(--dock-key-sheen);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 .fab-dock-btn:hover,
@@ -6698,18 +6759,18 @@ footer.edge-bounce {
        提到 hover 档（浅 13% / 暗 18%）才有「键被按下前的预热」。 */
     background: var(--chip-veil-hover);
     box-shadow: inset 0 1px 0 var(--dock-key-sheen);
-    color: var(--primary-text);
+    color: var(--ink-accent);
 }
 
 /* 当前页 + hover：hover 底覆盖高亮底，回到顶部后再由 .is-current 接回来 */
 .fab-dock-btn.is-current:hover,
 .fab-dock-btn.is-current:focus-visible {
-    background: var(--primary-dim-hover);
+    background: var(--wash-accent-hover);
 }
 
 /* 键盘焦点：与全站 .btn / skill-chip 同一套轮廓，不用浏览器默认黑框 */
 .fab-dock-btn:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--line-accent);
     /* 焦点环向胶囊内收：outline-offset 为正时，环会撞上相邻按钮的分隔线，
        胶囊本身又没给环留额外 padding。 */
     outline-offset: -2px;
@@ -6722,18 +6783,18 @@ footer.edge-bounce {
 /* 资源详情页的「下载」是本地取走动作：第二强调暖色；
    「访问网站」仍按普通坞动作走青绿 hover。 */
 .fab-dock-btn[download] {
-    color: var(--warm-text);
+    color: var(--ink-warm);
 }
 
 .fab-dock-btn[download]:hover,
 .fab-dock-btn[download]:focus-visible {
     background: var(--warm-dim-hover);
     box-shadow: inset 0 1px 0 var(--dock-key-sheen);
-    color: var(--warm-text);
+    color: var(--ink-warm);
 }
 
 .fab-dock-btn[download]:focus-visible {
-    outline-color: var(--warm-text);
+    outline-color: var(--ink-warm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6785,13 +6846,13 @@ footer.edge-bounce {
     left: 50%;
     transform: translateX(-50%);
     padding: 0.3rem 0.65rem;
-    background: var(--mica-chrome);
+    background: var(--surface-chrome);
     -webkit-backdrop-filter: var(--mica-nav-glass);
     backdrop-filter: var(--mica-nav-glass);
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-radius: 8px;
     box-shadow: var(--mica-elev-1);
-    color: var(--text);
+    color: var(--ink-1);
     font-size: 0.72rem;
     font-family: var(--font-mono);
     white-space: nowrap;
@@ -6834,14 +6895,14 @@ footer.edge-bounce {
 /* 预览模式开着：底色用 primary-dim、字用 primary-text —— 与「当前页」「目录开着」
    同一套强调语言，但不画那颗小圆点（圆点专表「你在这一页」）。 */
 .card-preview-toggle[aria-pressed="true"] {
-    color: var(--primary-text);
-    background: var(--primary-dim);
+    color: var(--ink-accent);
+    background: var(--wash-accent);
 }
 
 /* 预览模式：给每张卡一圈虚线提示「现在是点开看，不会跳走」，
    并把光标改成 help，桌面若强制进入也能看出状态。 */
 html.card-preview-mode [data-card] {
-    outline: 1px dashed var(--primary);
+    outline: 1px dashed var(--line-accent);
     outline-offset: -3px;
     cursor: help;
 }

@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite-plus';
 import { clientScripts } from './scripts/client-scripts';
 import { iconTokens } from './scripts/icon-tokens';
+import { inlineTokens } from './scripts/inline-tokens';
 import { siteMeta } from './scripts/site-meta';
 
 export default defineConfig({
-  plugins: [iconTokens(), clientScripts(), siteMeta()],
+  plugins: [iconTokens(), clientScripts(), inlineTokens(), siteMeta()],
   lint: {
     plugins: ['oxc', 'typescript', 'unicorn'],
     categories: {

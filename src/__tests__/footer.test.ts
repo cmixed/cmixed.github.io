@@ -135,8 +135,8 @@ describe('页脚的分隔与排布', () => {
     expect(before).toContain('linear-gradient');
     expect(before).toContain('transparent');
     // 色带只实着中段：18% 起、82% 收
-    expect(before).toContain('var(--border) 18%');
-    expect(before).toContain('var(--border) 82%');
+    expect(before).toContain('var(--line) 18%');
+    expect(before).toContain('var(--line) 82%');
   });
 
   it('版权左、入口右，宽度对齐 section 的内容框', () => {

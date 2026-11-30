@@ -76,27 +76,32 @@
   resize();
   addEventListener('resize', resize, { passive: true });
 
-  /* 两个主题各一套颜色：暗色下用薄荷（比底色亮才叫「光」），
-     浅色下只能用 accent 的深青（白在近白底上等于不存在）。 */
+  /* 颜色只从 CSS 读（--fx-*），不再在这份脚本里留一套色号：
+     暗色下用薄荷（比底色亮才叫「光」），浅色下用 accent 的深青（白在近白底上等于不存在）。
+     结果缓存到下一次切主题 —— 每帧 getComputedStyle 会强制样式解析，没必要。
+     读不到的 token 退回旧常量：这份脚本也被独立 404 页加载，那页没有 style.css。 */
+  let paletteCache: Palette | null = null;
+  new MutationObserver(() => {
+    paletteCache = null;
+  }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
   function palette(): Palette {
-    if (root.getAttribute('data-theme') === 'light') {
-      return {
-        trail: '15, 118, 110',
-        trailA: 0.3,
-        halo: '15, 118, 110',
-        haloA: 0.04,
-        ring: '15, 118, 110',
-        ringA: 0.34,
-      };
-    }
-    return {
-      trail: '150, 240, 220',
-      trailA: 0.4,
-      halo: '150, 235, 215',
-      haloA: 0.05,
-      ring: '150, 240, 220',
-      ringA: 0.42,
+    if (paletteCache) return paletteCache;
+    const cs = getComputedStyle(root);
+    const rgb = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+    const alpha = (name: string, fallback: number) => {
+      const value = Number.parseFloat(cs.getPropertyValue(name));
+      return Number.isFinite(value) ? value : fallback;
     };
+    paletteCache = {
+      trail: rgb('--fx-trail-rgb', '150, 240, 220'),
+      trailA: alpha('--fx-trail-a', 0.4),
+      halo: rgb('--fx-halo-rgb', '150, 235, 215'),
+      haloA: alpha('--fx-halo-a', 0.05),
+      ring: rgb('--fx-ring-rgb', '150, 240, 220'),
+      ringA: alpha('--fx-ring-a', 0.42),
+    };
+    return paletteCache;
   }
 
   const trail: Pt[] = []; /* 最近的指针轨迹 */

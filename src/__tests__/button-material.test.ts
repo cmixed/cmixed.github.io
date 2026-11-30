@@ -51,7 +51,7 @@ describe('按钮材质', () => {
     for (const selector of BUTTONS) {
       const body = buttonRule(selector);
       expect(body, selector).not.toMatch(/border:\s*1px\s+solid\s+(?!transparent)/);
-      expect(body, selector).not.toContain('border-color: var(--primary)');
+      expect(body, selector).not.toContain('border-color: var(--line-accent)');
     }
   });
 
@@ -80,7 +80,7 @@ describe('按钮材质', () => {
   });
 
   it('只给输入框、代码语言角标与排序键的透明占位留 border', () => {
-    expect(rule('.search-bar')).toContain('border: 1px solid var(--border)');
+    expect(rule('.search-bar')).toContain('border: 1px solid var(--line)');
     expect(rule('.code-block-lang')).toMatch(/border:\s*1px solid/);
     expect(rule('.list-sort-btn')).toContain('border: 1px solid transparent');
   });

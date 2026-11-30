@@ -104,6 +104,7 @@ const GROUPS: Group[] = [
       ['--read-ink', '阅读模式标题 / 加粗'],
       ['--read-ink-dim', '阅读模式正文'],
       ['--read-muted', '阅读模式弱化信息（meta / 上下篇标签）'],
+      ['--photo-ink', '压在照片上的固定亮青（两主题同值）'],
     ],
   },
   {
@@ -188,6 +189,7 @@ const GROUPS: Group[] = [
       ['--mica-sheen', '主题切换掠光'],
       ['--dot', '柔边点阵'],
       ['--mica-daylight', '时段柔光（按 data-daylight）'],
+      ['--page-wash', '页面级洗色（斑马行等半透明底）'],
     ],
   },
   {
@@ -212,8 +214,23 @@ const GROUPS: Group[] = [
   },
   {
     name: '浮层遮罩',
-    desc: '目录面板上下两端「还有内容」的提示，不用滚动条。',
-    items: [['--toc-fade', '目录上下渐隐']],
+    desc: '目录面板上下两端「还有内容」的提示；页面级遮罩用主题底色压暗（不是纯黑，浅色下不发灰）。',
+    items: [
+      ['--toc-fade', '目录上下渐隐'],
+      ['--page-scrim', '弹窗 / 抽屉遮罩（主题底色半透明）'],
+    ],
+  },
+  {
+    name: '指针特效',
+    desc: '光晕 / 尾迹 / 波纹的 RGB 分量与透明度；cursor.ts 从这里读，不在脚本里留第二套色号。',
+    items: [
+      ['--fx-trail-rgb', '尾迹 RGB'],
+      ['--fx-trail-a', '尾迹透明度'],
+      ['--fx-halo-rgb', '光晕 RGB'],
+      ['--fx-halo-a', '光晕透明度'],
+      ['--fx-ring-rgb', '点击波纹 RGB'],
+      ['--fx-ring-a', '点击波纹透明度'],
+    ],
   },
 ];
 

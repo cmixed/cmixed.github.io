@@ -81,7 +81,7 @@ describe('导航栏胶囊分段控件', () => {
     const block = css.slice(css.indexOf('.logo + a::before {'));
     const body = block.slice(0, block.indexOf('}'));
     expect(body).toContain('width: 1px');
-    expect(body).toContain('background: var(--border)');
+    expect(body).toContain('background: var(--line)');
     expect(body).toContain('right: calc(100% + 9.5px)');
     // 间距收成一组：1.25rem，两个 slug 靠近、与 logo 分开
     const left = css.slice(css.indexOf('.nav-left, .blog-nav-left'));
@@ -104,7 +104,7 @@ describe('导航栏胶囊分段控件', () => {
     const body = block.slice(0, block.indexOf('}'));
     expect(body).toContain('left: var(--slider-x)');
     expect(body).toContain('width: var(--slider-w)');
-    expect(body).toContain('background: var(--primary-dim)');
+    expect(body).toContain('background: var(--wash-accent)');
     expect(body).toContain('box-shadow: inset 0 1px 0 var(--chip-veil-sheen)');
     expect(body).toContain('pointer-events: none');
     // 首帧初值指向第一格：脚本还没跑时「关于」本来就是高亮项
@@ -116,7 +116,7 @@ describe('导航栏胶囊分段控件', () => {
   it('当前项自己不再画底色（否则与滑块叠成两倍深）', () => {
     const block = css.slice(css.indexOf('.nav-icon-link.is-active {'));
     const body = block.slice(0, block.indexOf('}'));
-    expect(body).toContain('color: var(--primary-text)');
+    expect(body).toContain('color: var(--ink-accent)');
     expect(body).not.toContain('background');
   });
 
@@ -156,7 +156,7 @@ describe('导航栏胶囊分段控件', () => {
     const body = active.slice(0, active.indexOf('}'));
     expect(body).not.toContain('font-weight');
     expect(body).not.toContain('letter-spacing');
-    expect(body).toContain('color: var(--text)');
+    expect(body).toContain('color: var(--ink-1)');
     // 下划线是常驻的，与 hover 的临时展开区分开
     expect(css).toContain(
       '.blog-nav-active::after, .nook-nav-active::after, .nook-detail-nav-active::after { transform: scaleX(1); }'

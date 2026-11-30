@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
+import { injectTokens } from '../../scripts/inline-tokens';
 
 /**
  * 色板文档、主站 token、404 独立页三处必须讲同一套颜色。
@@ -90,20 +91,32 @@ describe('色板文档与 CSS 同步', () => {
   });
 });
 
-describe('404 独立页的暗色子集', () => {
-  const p404Tokens = parseTokens(blockOf(p404, ':root {'));
-
-  it('抄过去的每个 token 都与 :root 一致', () => {
-    const drift = [...p404Tokens.entries()]
-      .filter(([k, v]) => DARK.has(k) && DARK.get(k) !== v)
-      .map(([k, v]) => `${k}: 404=${v} / :root=${DARK.get(k)}`);
-    expect(drift, `404 与主站漂移：${drift.join('; ')}`).toEqual([]);
+describe('404 独立页：占位 + 构建期注入', () => {
+  it('页面里只留占位，不再手抄色号', () => {
+    expect(p404).toContain('/* @color-tokens:start */');
+    expect(p404).toContain('/* @daylight-tokens */');
+    // 手抄的典型形态：token 后面直接跟色值
+    expect(p404, '404 又出现了手抄的 --bg').not.toMatch(/--bg:\s*#/);
+    expect(p404, '404 又出现了手抄的 --mica-surface').not.toMatch(/--mica-surface:\s*rgba/);
   });
 
-  it('至少覆盖了 404 页真正用到的那批 token', () => {
-    // 防止有人把 404 的 :root 整块删掉、页面退回浏览器默认
-    expect(p404Tokens.size).toBeGreaterThanOrEqual(20);
-    expect(p404Tokens.get('--bg')).toBe(DARK.get('--bg'));
-    expect(p404Tokens.get('--primary-text')).toBe(DARK.get('--primary-text'));
+  it('注入结果覆盖 404 真正用到的那批 token，且与 :root 一致', () => {
+    const injected = injectTokens(p404);
+    const tokens = parseTokens(blockOf(injected, ':root {'));
+    expect(tokens.size).toBeGreaterThanOrEqual(20);
+    const drift = [...tokens.entries()]
+      .filter(([k, v]) => DARK.has(k) && DARK.get(k) !== v)
+      .map(([k, v]) => `${k}: 404=${v} / :root=${DARK.get(k)}`);
+    expect(drift, `注入结果与主站漂移：${drift.join('; ')}`).toEqual([]);
+    expect(tokens.get('--bg')).toBe(DARK.get('--bg'));
+    expect(tokens.get('--primary-text')).toBe(DARK.get('--primary-text'));
+    // 弹簧曲线不注入（这页用不到，且很长）
+    expect(injected).not.toContain('--spring-press:');
+  });
+
+  it('时段柔光也由注入给出，而不是手抄四条', () => {
+    const injected = injectTokens(p404);
+    expect(injected).toContain("html[data-daylight='dawn']");
+    expect(injected).toContain("html[data-daylight='night']");
   });
 });

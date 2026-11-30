@@ -62,11 +62,11 @@ describe('联系卡', () => {
     expect(rule('.contact-action')).toContain('min-height: 30px');
     expect(rule('.contact-action')).toContain('gap: 0.32em');
     // 静息的复制键只有暖字 / 暖图标，底仍是共用薄芯
-    expect(rule('.contact-action[data-copy]')).toContain('color: var(--warm-text)');
+    expect(rule('.contact-action[data-copy]')).toContain('color: var(--ink-warm)');
     expect(rule('.contact-action[data-copy]')).not.toContain('background:');
-    expect(rule('.contact-action[data-copy]:hover')).toContain('background: var(--warm-dim)');
+    expect(rule('.contact-action[data-copy]:hover')).toContain('background: var(--wash-warm)');
     // 打开键 hover 仍是青绿
-    expect(rule('.contact-action:hover')).toContain('var(--primary-text)');
+    expect(rule('.contact-action:hover')).toContain('var(--ink-accent)');
   });
 
   it('没有内联样式，元信息一行把「何时找、找得到吗」说清', () => {

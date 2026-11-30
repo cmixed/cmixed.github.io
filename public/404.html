@@ -18,53 +18,13 @@
             user-select: none;
             caret-color: transparent;
         }
+        /* 颜色与材质 token 由 scripts/inline-tokens.ts 在构建期从 src/style.css 注入：
+           这一页不加载 style.css（首屏零额外请求），但也不再手抄色号 —— 改色板即全站同步。 */
         :root {
-            --primary: #0f766e;
-            /* accent 作「前景」（文字/图标）用 */
-            --primary-text: #5fd8c0;
-            --bg: #0c1714;
-            --text: #e8eded;
-            --text-dim: #b0c4c4;
-            --text-muted: #93a9aa;
-            --border: rgba(120, 190, 180, 0.22);
-
-            /* --- Mica Alt 材质：与主站暗色同一套（底更绿 / 板更青，1.20:1） --- */
-            --mica-chrome: rgba(28, 42, 48, 0.90);
-            --mica-surface: rgba(28, 42, 48, 0.80);
-            --mica-surface-glass: rgba(28, 42, 48, 0.62);
-            --mica-panel-glass: blur(12px) saturate(142%);
-            /* 面板的「面」：受光边 + 镜面光池 + 内侧厚边 + 指针追光（与主站同一套，说明见 src/style.css） */
-            --mica-panel-edge: rgba(210, 255, 245, 0.11);
-            --mica-panel-spec: rgba(95, 209, 181, 0.12);
-            --mica-panel-inner: rgba(5, 18, 20, 0.13);
-            --mica-panel-edge-b: rgba(190, 245, 235, 0.07);
-            --mica-panel-shade: rgba(0, 0, 0, 0);
-            --mica-glare-rgb: 190, 245, 235;
-            --mica-glare-a: 0.055;
-            --mica-elev-1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 24px -14px rgba(0, 0, 0, 0.50);
-            /* 按钮等交互元素：抬升一层并带 accent 色相 */
-            --mica-raised: rgba(95, 209, 181, 0.16);
-            --mica-noise-opacity: 0.10;
-            /* 页级洗色 + 抖动（底色极暗，色带更明显，抖动层尤其必要） */
-            --mica-wash-0: rgba(95, 209, 181, 0.02); /* 满屏纱 */
-            --mica-wash-1: rgba(95, 209, 181, 0.08);
-            --mica-wash-2: rgba(255, 255, 255, 0.03);
-            --mica-wash-3: rgba(15, 118, 110, 0.06);
-            /* 静态「受光」：顶部柔光 + 四周暗角（零每帧成本，与主站同规格） */
-            --mica-light-top: rgba(95, 209, 181, 0.05);
-            --mica-vignette: rgba(0, 0, 0, 0.18);
-            /* 时段柔光：由页面底部的小脚本按本地时间设 html[data-daylight]；必须默认有值，
-               否则 html::before 的整条 background-image 会因引用未定义变量而失效 */
-            --mica-daylight: transparent;
-            --nav-h: 58px;
-            --mica-dither-opacity: 0.03;
-            --dot: rgba(150, 200, 195, 0.14);
-            --mica-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            /* @color-tokens:start */
+            /* @color-tokens:end */
         }
-        html[data-daylight='dawn'] { --mica-daylight: rgba(150, 215, 195, 0.05); }
-        html[data-daylight='day'] { --mica-daylight: transparent; }
-        html[data-daylight='dusk'] { --mica-daylight: rgba(80, 160, 175, 0.06); }
-        html[data-daylight='night'] { --mica-daylight: rgba(90, 130, 175, 0.055); }
+        /* @daylight-tokens */
         /* 洗色层：视口锚定，静态合成一次 */
         html::before {
             content: '';

@@ -44,9 +44,9 @@ describe('更新日志条目的布局与标签分工', () => {
   it('正文显式设中性色，编号比 muted 提一档，避免与 accent 标签撞色', () => {
     // 整行是 <a>：.md-body a 的链接色会顺着继承染到正文，
     // 不显式设色时正文与 type 标签是完全同一个 --primary-text（色差 1.00）
-    expect(rule('.changelog-subject')).toContain('color: var(--text)');
+    expect(rule('.changelog-subject')).toContain('color: var(--ink-1)');
     const hash = rule('.changelog-hash');
-    expect(hash).toContain('color: var(--text-dim)');
+    expect(hash).toContain('color: var(--ink-2)');
     expect(hash).toContain('font-weight: 600');
   });
 

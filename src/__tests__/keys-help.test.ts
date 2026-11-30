@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vite-plus/test';
  * 1. 帮助键不能只有 `?` —— 中文键盘上是 Shift+/，输入法开着还会发成全角「？」。
  *    现在 `?` / `？` / `F1` 都能开，全角字符在 normalizeKey 里折回半角。
  * 2. 面板必须**真的**复用 .site-modal 的皮。早先 .keys-help 里写过
- *    `background: var(--mica-chrome)`，简写会把共享组那七层受光整组重置，
+ *    `background: var(--surface-chrome)`，简写会把共享组那七层受光整组重置，
  *    于是它和更新日志 / 关于本站不是一个画风（平色板 vs 玻璃板）。
  */
 const ROOT = join(import.meta.dirname, '..', '..');

@@ -203,10 +203,11 @@ describe('标签行：时间 → 数据块 → 标签 → +N', () => {
     expect(rule(css, '.card-tag-m')).toContain('font-weight: 600');
   });
 
-  it('时间块是标签行里唯一实心 accent 的块', () => {
+  it('时间块是标签行里唯一实心的块，颜色只读角色 token', () => {
     const css = read('src/style.css');
-    expect(rule(css, '.card-tag--time')).toContain('background: var(--accent-fill)');
-    expect(rule(css, '.card-tag--data')).toContain('background: var(--mica-raised)');
+    expect(rule(css, '.card-tag--time')).toContain('background: var(--stamp-fill)');
+    expect(css).toContain('--stamp-fill: var(--accent-fill)');
+    expect(rule(css, '.card-tag--data')).toContain('background: var(--surface-raised)');
     expect(tagGroup(css)).toContain('background: var(--chip-plate)');
   });
 
@@ -393,7 +394,7 @@ describe('资源卡的时间块兼作动作入口', () => {
     expect(rule(css, '.card-tag--action')).toContain('cursor: pointer');
     const hover = css.slice(css.indexOf('.card-tag--action:hover'));
     expect(hover.slice(0, 220)).toContain(
-      'linear-gradient(180deg, var(--accent-solid), var(--accent-top))'
+      'linear-gradient(180deg, var(--stamp-solid), var(--stamp-top))'
     );
     // 不加伪元素图标：那会改变宽度
     expect(css).not.toContain('.card-tag--action::after');

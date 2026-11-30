@@ -73,17 +73,24 @@ describe('第二强调（暖）的 token', () => {
 });
 
 describe('暖色的使用边界', () => {
-  it('文件型资源的时间块用暖色实心，网站型 / 其它卡片仍是青绿', () => {
-    expect(rule(".card-tag--time[data-download='1']")).toContain('var(--warm-fill)');
-    expect(rule(".card-tag--time[data-download='1']")).toContain('var(--warm-ink)');
-    expect(rule('.card-tag--time')).toContain('var(--accent-fill)');
+  it('暖色跟「取走」的动作走，不跟页面走：只有下载型时间块换暖', () => {
+    expect(rule(".card-tag--action[data-download='1']")).toContain(
+      '--stamp-fill: var(--warm-fill)'
+    );
+    expect(rule(".card-tag--action[data-download='1']")).toContain('--stamp-ink: var(--warm-ink)');
+    expect(rule('.card-tag--time')).toContain('var(--stamp-fill)');
+    // 不再按 data-kind 整体换暖：同一页里网站型资源的时间块仍是青绿
+    expect(flat).not.toContain(".card[data-kind='nook']");
   });
 
-  it('资源分类角标与详情页分类标签用暖色；语言 / 平台 / 文章标签不跟', () => {
-    expect(rule('.card-attr--category')).toContain('var(--warm-text)');
-    expect(rule('.card-attr--category')).toContain('var(--warm-dim)');
-    expect(rule('.nook-detail-category')).toContain('var(--warm-text)');
-    // 共享的只读标签仍是中性芯
+  it('角标与详情页分类标签都中性；暖色只给「取走」', () => {
+    expect(rule('.card-attr')).toContain('var(--badge-body)');
+    expect(rule('.card-attr')).toContain('var(--badge-ink)');
+    expect(flat).toContain('--badge-body: var(--chip-plate)');
+    expect(flat).toContain('--badge-ink: var(--text-muted)');
+    // 分类是「属性」，不单独上暖底：不再有 .nook-detail-category 的暖色覆盖块
+    expect(flat).not.toContain('.nook-detail-category {');
+    // 分类标签与文章标签共用同一份中性材质
     expect(
       rule(
         '.card-tag, .card-popover-tags span, .nook-detail-category, .blog-article-tags .tag, .tag'
@@ -91,17 +98,26 @@ describe('暖色的使用边界', () => {
     ).toContain('var(--chip-plate)');
   });
 
+  it('单一来源：组件只读角色 token，暖色只在动作映射处接线', () => {
+    for (const selector of ['.card-tag--time', '.card-attr']) {
+      const body = rule(selector);
+      expect(body, selector).not.toContain('var(--warm-');
+      expect(body, selector).not.toContain('var(--accent-');
+    }
+    expect(rule(".card-tag--action[data-download='1']")).toContain(
+      '--stamp-fill: var(--warm-fill)'
+    );
+  });
+
   it('复制按钮用暖色，「打开」仍走青绿 hover', () => {
-    expect(rule('.contact-action[data-copy]')).toContain('var(--warm-text)');
-    expect(rule('.contact-action[data-copy]:hover')).toContain('var(--warm-dim)');
-    expect(rule('.contact-action:hover')).toContain('var(--primary-text)');
+    expect(rule('.contact-action[data-copy]')).toContain('var(--ink-warm)');
+    expect(rule('.contact-action[data-copy]:hover')).toContain('var(--wash-warm)');
+    expect(rule('.contact-action:hover')).toContain('var(--ink-accent)');
   });
 
   it('资源详情的下载坞键用暖色，当前页 / 普通坞键仍是青绿', () => {
-    expect(rule('.fab-dock-btn[download]')).toContain('var(--warm-text)');
-    expect(rule('.fab-dock-btn.is-current')).toContain('var(--primary-text)');
-    expect(rule('.fab-dock-btn:hover, .fab-dock-btn:focus-visible')).toContain(
-      'var(--primary-text)'
-    );
+    expect(rule('.fab-dock-btn[download]')).toContain('var(--ink-warm)');
+    expect(rule('.fab-dock-btn.is-current')).toContain('var(--ink-accent)');
+    expect(rule('.fab-dock-btn:hover, .fab-dock-btn:focus-visible')).toContain('var(--ink-accent)');
   });
 });

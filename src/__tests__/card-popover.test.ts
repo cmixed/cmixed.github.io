@@ -113,7 +113,7 @@ describe('浮窗是全站同一份', () => {
 
   it('浮窗是实色面：压在卡片上不能像导航那样透', () => {
     const pop = rule(css, '.card-popover');
-    expect(pop).toContain('background-color: var(--popover-surface)');
+    expect(pop).toContain('background-color: var(--surface-popover)');
     expect(pop).not.toContain('backdrop-filter');
     expect(css).toMatch(/--popover-surface: #[0-9a-f]{6};/g);
     expect(css).not.toMatch(/--popover-surface: rgba\(/);
