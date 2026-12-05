@@ -108,6 +108,12 @@
     --nav-logo-font: 'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
     /* 导航高度：导航栏本体与「漂移光层」的顶部偏移共用同一来源 */
     --nav-h: 58px;
+    /* 阅读页的呼吸线：正文面板上沿（= 布局 padding-top）、目录托盘上沿
+       （= 目录的 sticky top）、锚点落点（= 标题 scroll-margin-top）到导航下沿
+       的距离。三处必须读同一个值 —— 之前布局写 3rem、目录吸顶写 80px、
+       标题锚点写 90px，是三个数：滚动一开始目录就上跳 26px，锚点跳转又是
+       另一种间距。窄屏与超宽屏的覆盖值写在各段媒体查询里。 */
+    --read-gap: 3rem;
     /* 浮坞的占位尺寸：坞是 fixed 的，页脚必须给它让出一条通道，否则滚到页底时
        页脚文字被压在坞下面。两个值与 .fab-group 的 bottom、.fab-dock-btn 的尺寸
        一一对应（38px 按钮 + 上下 0.35rem 内边距 = 49px），窄屏的覆盖值写在
@@ -6078,12 +6084,20 @@ body.reading.measure-wide {
 }
 
 @media (min-width: 1920px) {
+    :root {
+        --read-gap: 4rem;
+    }
+
     body.reading {
         --toc-w: 248px;
     }
 }
 
 @media (min-width: 2560px) {
+    :root {
+        --read-gap: 5rem;
+    }
+
     body.reading {
         --toc-w: 264px;
     }
@@ -6155,7 +6169,7 @@ body.reading .blog-article {
    由 .blog-article-layout 的 padding 代劳。数值与博客对齐：
    面板顶到导航 3rem（≤768 2rem、≤480 1.5rem），内容再下 2 / 1.5 / 1.25rem。 */
 body.reading .nook-detail {
-    margin: 3rem auto;
+    margin: var(--read-gap) auto;
     padding-top: 2rem;
 }
 
@@ -6255,6 +6269,10 @@ body.reading .md-body tr:nth-child(even) {
 }
 
 @media (max-width: 768px) {
+    :root {
+        --read-gap: 2rem;
+    }
+
     body.reading .blog-article {
         padding-top: 1.5rem;
     }
@@ -6264,12 +6282,16 @@ body.reading .md-body tr:nth-child(even) {
     }
 
     body.reading .nook-detail {
-        margin: 2rem auto;
+        margin: var(--read-gap) auto;
         padding-top: 1.5rem;
     }
 }
 
 @media (max-width: 480px) {
+    :root {
+        --read-gap: 1.5rem;
+    }
+
     body.reading .blog-article {
         padding-top: 1.25rem;
     }
@@ -6279,7 +6301,7 @@ body.reading .md-body tr:nth-child(even) {
     }
 
     body.reading .nook-detail {
-        margin: 1.5rem auto;
+        margin: var(--read-gap) auto;
         padding-top: 1.25rem;
     }
 }

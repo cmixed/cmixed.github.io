@@ -86,7 +86,17 @@
             width: 100%;
             max-width: 1100px;
             margin: 0 auto;
-            padding: 3rem 2rem;
+            /* 顶边用阅读页的呼吸线（--read-gap）：目录托盘、正文面板的上沿、
+               锚点落点都读同一个值，滚动时三者才不会被拉开不同的间距。 */
+            padding: var(--read-gap) 2rem;
+        }
+
+        /* 锚点落点也是同一条呼吸线。共享的 .md-body h2/h3/h4 写死 90px
+           （首页「关于本站」浮窗也用那一条），所以只在阅读页按变量覆盖，
+           不动浮窗。点目录跳过去、滚到正文、刚进页面三种情况，标题上沿
+           到导航下沿的距离因此都是 3rem。 */
+        body.reading .md-body :is(h2, h3, h4, h5) {
+            scroll-margin-top: calc(var(--nav-h) + var(--read-gap));
         }
 
         /* 目录：与筛选栏同一个托盘材质（--mica-surface + 受光顶边 + 一级抬升）。
@@ -97,9 +107,14 @@
         .blog-toc {
             display: none;
             position: sticky;
-            top: 80px;
+            /* 吸顶位置 = 导航下沿 + 呼吸线，和它在默认态的自然位置完全相同 ——
+               这一条成立时目录粘住的那一刻根本不会移动（原来写死 80px，
+               默认态在 106px，一开始滚动就上跳 26px）。 */
+            top: calc(var(--nav-h) + var(--read-gap));
             align-self: start;
-            max-height: calc(100vh - 100px);
+            /* 上限必须从「吸顶后的顶边」算起：原来写 100vh - 100px，
+               默认态顶边在 106px，卡片下沿被推出视口 6px。 */
+            max-height: calc(100dvh - var(--nav-h) - var(--read-gap) - 1.5rem);
             overflow-y: auto;
             padding: 0.85rem 0.8rem;
             padding-bottom: 26px;
@@ -618,7 +633,7 @@
         /* Mobile TOC overlay */
         @media (max-width: 768px) {
             .blog-article-layout {
-                padding: 2rem 1.25rem;
+                padding: var(--read-gap) 1.25rem;
             }
 
             .blog-toc {
@@ -687,7 +702,7 @@
 
         @media (max-width: 480px) {
             .blog-article-layout {
-                padding: 1.5rem 1rem;
+                padding: var(--read-gap) 1rem;
             }
 
             .blog-nav-post-title {
@@ -716,15 +731,11 @@
 
         @media (min-width: 1920px) {
             .blog-article-layout {
-                padding: 4rem 2rem;
+                padding: var(--read-gap) 2rem;
             }
         }
 
         @media (min-width: 2560px) {
-            .blog-article-layout {
-                padding: 5rem 2rem;
-            }
-
             .blog-nav-post {
                 padding: 1.25rem 1.5rem;
             }

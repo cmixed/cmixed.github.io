@@ -93,8 +93,10 @@
             }
             .nook-related {
                 display: block;
-                position: sticky; top: 80px; align-self: start;
-                max-height: calc(100vh - 100px);
+                position: sticky; top: calc(var(--nav-h) + var(--read-gap)); align-self: start;
+                /* 高度上限从吸顶后的顶边算起：写死 100vh - 100px 是按旧的 80px 顶边估的，
+                   顶边挪到 var(--read-gap) 之后卡片下沿会出视口 */
+                max-height: calc(100dvh - var(--nav-h) - var(--read-gap) - 1.5rem);
                 overflow-y: auto; overscroll-behavior: contain;
                 scrollbar-width: none;
                 padding: 0.85rem 0.8rem;

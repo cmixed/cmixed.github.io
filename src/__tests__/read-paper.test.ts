@@ -140,9 +140,11 @@ describe('阅读页的玻璃面板', () => {
     expect(detail, '面板伪元素要定位上下文').toContain('isolation: isolate');
     // 详情页整盒就是面板：博客的 3rem 由 .blog-article-layout 给，这里必须自己给，
     // 否则面板顶边会贴着 sticky 导航（实测 top: 58 = 导航底边）。
+    // 现在两处都读同一个呼吸线 --read-gap（默认 3rem），不再各自写死一个数。
     const nook = rule('body.reading .nook-detail');
-    expect(nook).toContain('margin: 3rem auto');
+    expect(nook).toContain('margin: var(--read-gap) auto');
     expect(nook).toContain('padding-top: 2rem');
+    expect(flat, '呼吸线要有兜底定义').toMatch(/--read-gap:\s*3rem/);
   });
 
   it('边缘不发光、不画边框，只有顶部受光向下的明暗过渡', () => {
