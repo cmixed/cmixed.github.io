@@ -79,6 +79,8 @@
     --text-dim: #b0c4c4;
     --text-muted: #93a9aa;
     --border: rgba(120, 190, 180, 0.22);
+    /* 骨架灰条：比卡片面亮一档的冷青，暗底上「像被擦掉的字」而不是脏块 */
+    --sk-fill: rgba(150, 220, 205, 0.20);
     --shadow: rgba(0, 0, 0, 0.35);
     --transition-speed: 0.3s;
     /* spring-ease:start */
@@ -361,6 +363,8 @@
     --text-dim: #3f5656;
     --text-muted: #465a5a;
     --border: rgba(90, 140, 130, 0.26);
+    /* 骨架灰条：浅底上要「压深」才看得见，直接用青的 alpha 而不是加灰 */
+    --sk-fill: rgba(15, 118, 110, 0.17);
     --shadow: rgba(30, 60, 55, 0.10);
 
     /* 内容区滚动条：浅底上用深青而不是加黑，滚动条才和文字同一条色相 */
@@ -2096,6 +2100,97 @@ section {
     width: 1em;
     height: 1em;
     flex: 0 0 auto;
+}
+
+/* ===== 骨架卡（仅博客预览 / 资源预览） =====
+   全站只有这两处要等接口：博客与资源的数据是构建后另跑脚本产出的 JSON，
+   主页构建时还拿不到，只能运行时 fetch（见 main.ts 的 loadBlogPreview）。
+   「关于 / 项目 / 技能」的数据是构建期内联的，同步渲染、零等待 ——
+   给它们加骨架只会凭空造出一段假加载，所以不铺开。
+   骨架在这里承担两件事：
+   1) 占住网格高度。空 grid 高度为 0，卡片插入时整页被推开近 950px，
+      慢网下 CLS 实测 0.22（超过 0.1 的「需改进」线）。
+   2) 给出「正在加载」的信号。原来加载中是「区块标题 + 一片空白」，
+      读起来像坏了。
+   尺寸不写死，靠与 .card 同构的 padding + 行高自然对齐；细节由 min-height 兜底。 */
+.sk-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 178px;
+    padding: 1.25rem 1.5rem;
+    border-radius: 10px;
+    background-color: var(--surface-card);
+    box-shadow: inset 0 1px 0 var(--mica-panel-rim), inset 0 0 0 1px var(--card-rim-rest),
+        var(--mica-elev-1);
+    /* 快网络下 data.json 100ms 内就回（实测 7ms），骨架若立刻可见会闪一帧，
+       反而比直接出现更晃眼。延迟 400ms 才淡入 —— 正常情况下它永远不会被看到，
+       只在真正需要等的时候出现。 */
+    opacity: 0;
+    animation: sk-appear 0.24s ease 400ms forwards;
+}
+
+@keyframes sk-appear {
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* 只去掉过渡、保留 400ms 延迟：骨架不该因为「减少动效」变成永远看不见的空白，
+       也不该在快网络下抢在内容前面闪一下。 */
+    .sk-card {
+        animation-duration: 1ms;
+    }
+}
+
+.sk-bar {
+    height: 0.62rem;
+    margin-bottom: 0.72rem;
+    border-radius: 4px;
+    background: var(--sk-fill);
+}
+
+.sk-bar--title {
+    width: 62%;
+    height: 0.95rem;
+    margin-bottom: 0.95rem;
+    border-radius: 5px;
+}
+
+.sk-bar--w92 {
+    width: 92%;
+}
+
+.sk-bar--w64 {
+    width: 64%;
+    margin-bottom: 0;
+}
+
+.sk-foot {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: var(--card-foot-gap);
+}
+
+.sk-pill {
+    width: 4.2rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--sk-fill);
+}
+
+.sk-pill--short {
+    width: 2.6rem;
+}
+
+/* 拉取失败：不清空网格（那会让区块塌回去，等于把要修的偏移又做一遍），
+   换成一行说明。 */
+.sk-fail {
+    grid-column: 1 / -1;
+    padding: 1rem 0;
+    font-size: 0.85rem;
+    color: var(--ink-3);
 }
 
 @media (max-width: 768px) {

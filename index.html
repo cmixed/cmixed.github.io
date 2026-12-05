@@ -203,7 +203,17 @@
                 <a href="blog/" class="section-more">查看全部 <span aria-hidden="true">&rarr;</span></a>
             </div>
             <p class="section-lede">学习笔记、工程规范与上手指南</p>
-            <div class="blog-preview-grid" id="blogPreviewGrid"></div>
+            <!-- 骨架卡：占住卡片网格的高度，数据到达后由 main.ts 整体覆盖。
+                 页面上真正要等接口的只有这一节和下面的「资源」，其余区块都是构建期
+                 内联、同步渲染，加骨架反而制造假的等待。 -->
+            <div class="blog-preview-grid" id="blogPreviewGrid">
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+            </div>
         </section>
 
         <section id="nook-preview">
@@ -214,7 +224,15 @@
                 <a href="nook/" class="section-more">查看全部 <span aria-hidden="true">&rarr;</span></a>
             </div>
             <p class="section-lede">常用工具、配置包与资料</p>
-            <div class="nook-preview-grid" id="nookPreviewGrid"></div>
+            <!-- 骨架卡数量按当前资源条数（5）取：资源区最���渲染 8 张，但实际只有 5 条。
+                 多放会多撑出一行，数据到达时反而把下面的内容往上收 —— 那也是一次偏移。 -->
+            <div class="nook-preview-grid" id="nookPreviewGrid">
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+                <div class="sk-card" aria-hidden="true"><span class="sk-bar sk-bar--title"></span><span class="sk-bar"></span><span class="sk-bar sk-bar--w92"></span><span class="sk-bar sk-bar--w64"></span><span class="sk-foot"><span class="sk-pill"></span><span class="sk-pill sk-pill--short"></span></span></div>
+            </div>
         </section>
 
         <section id="contact">

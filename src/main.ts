@@ -403,7 +403,10 @@ async function loadBlogPreview(): Promise<void> {
       })
       .join('');
   } catch {
-    (document.getElementById('blogPreviewGrid') as HTMLElement).innerHTML = '';
+    /* 不清空网格：骨架此刻已经撑起了高度，清掉等于把刚修好的布局偏移又做一遍。
+       换成一行说明，区块高度基本不变。 */
+    (document.getElementById('blogPreviewGrid') as HTMLElement).innerHTML =
+      '<p class="sk-fail">文章列表加载失败，刷新页面重试。</p>';
   }
 }
 void loadBlogPreview();
@@ -467,7 +470,8 @@ async function loadNookPreview(): Promise<void> {
       })
       .join('');
   } catch {
-    (document.getElementById('nookPreviewGrid') as HTMLElement).innerHTML = '';
+    (document.getElementById('nookPreviewGrid') as HTMLElement).innerHTML =
+      '<p class="sk-fail">资源列表加载失败，刷新页面重试。</p>';
   }
 }
 void loadNookPreview();
