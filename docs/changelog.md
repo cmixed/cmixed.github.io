@@ -354,3 +354,13 @@
 - **失败不清空网格**：两个 `catch` 原来是把网格内容清空（`innerHTML` 置空），会把刚修好的偏移重做一遍；换成一行 `.sk-fail` 说明。
 - 新增 `--sk-fill`（暗 `rgba(150,220,205,0.20)` / 浅 `rgba(15,118,110,0.17)`），`build-color-docs.ts` 的 `GROUPS` 加「骨架占位」分组，`docs/colors.md` 已重新生成。首版用 0.13 / 0.10 实测浅色下几乎看不见，逐档提到现在。
 - `vp check`、334 项测试全绿；桌面 / 手机 / 减少动效 / 快网 / 慢网五种场景实测，横向溢出均为 0。
+
+## 2026-12-05 21:50 文章页撤掉区块虚拟化，文档高度不再一路长高
+
+- **问题不是渲染速度，是高度估算**。`.blog-section` 原本 `content-visibility: auto` + `contain-intrinsic-size: auto 1000px`（上一版注释里已经写了「占位偏小会让滚动条跳」，800 提到 1000 就是那次修）。但一篇长文的章节实测 7k–80k px，1000px 的占位小了 8–80 倍：文档高度在滚动中从 43264 涨到 158716（2.7 倍），滚到第 4 章时一次跳 +80592px，滚动条跟着跑。滚动全程实测 CLS **0.6555**（首屏只有 0.0007，不滚压根看不出来）。
+- **撤掉后**：高度全程恒定 158592px，最长那篇 CLS → **0.3539**，带图那篇 0.1897 → **0.0006**，资源详情 0.0004 不变。TOC 锚点跳转仍准确（点击后目标标题落在 top 90px）。
+- **性能没吃亏**：domInteractive 反而更早（143 / 64ms vs 220 / 132ms），RecalcStyle 18 → 23ms，layout 两次互有高低（124 / 96 vs 153 / 71），都在噪声内。6 个章节内部结构简单，虚拟化省下的绘制抵不过它自己的高度重算。
+- **踩到一个坑**：第一版把声明从模板里删掉，以为会落回「默认可见」—— 实际是落回**全局 `section { content-visibility: auto; contain-intrinsic-size: auto 500px }`**，章节照样虚拟化，`computed` 仍是 `auto`、`intrinsicComputed` 变成 500px、h0 仍是 43264。必须在内联 `.blog-section` 里显式写 `content-visibility: visible`（同一份 `<style>` 在 `<link>` 之后，特异性同为 0,1,0，才能压住全局 `section`）。
+- **剩下 0.354 全部来自目录**：按 `layout-shift` 的 `e.sources` 逐个核对，29 次偏移无一例外是 `.toc-group` / `.toc-item`；快滚（860px/45ms）与常速（500px/300ms）都是 0.654（全篇滚完的累计），与速度无关。但 `.md-body` 的文档内位置恒为 284px —— 动的只有右侧托盘内部，正文那一行不跳。要压这 0.65 得改目录展开方式（全展开 / 脱离文档流），属于交互决策，本轮没动。
+- 附带核实：60 张文章配图全部带 `width` / `height`，属性比例与渲染一致（累计偏差 −3124px，是 `max-width: 100%` 的等比缩小），**图片不是偏移源**；首屏 4 张加载、滚动后 51 张全部完成，图片总高前后不变（27066 → 27066）。
+- 新增 `src/__tests__/article-virtualization.test.ts` 钉住：`.blog-section` 必须显式 `visible`、不得再出现 `contain-intrinsic-size: auto \d{3,4}px`、全局 `section` 的虚拟化与 `#about` 的 opt-out 不能被顺手删。`vp check`、344 项测试、`npm run build` 全绿。
