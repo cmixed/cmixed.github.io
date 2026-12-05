@@ -470,11 +470,22 @@
            两段之间因此有 64 + 64 + h2 的 40 = 168px 空白，正文还被整体缩进 32px。
            这就是「读起来中间突然空一大片」的来源，不是设计意图。
            这里把内边距清零、节奏改由 margin 明确控制，左右缩进也还给标题与正文的公共左缘。
-           contain-intrinsic-size 从 800 提到 1000：本页实测区块高 928–2007px，
-           占位偏小会让滚动条在虚拟化区块渲染前后来回跳（长截图里表现为空白带）。 */
+
+           区块不虚拟化（2026-12-05 撤掉 content-visibility）。原先写的是
+           `content-visibility: auto` + 占位 1000px，当时的注释已经点对方向
+           （「占位偏小会让滚动条在虚拟化区块渲染前后来回跳」），只是低估了量级：
+           一篇长文的章节实测 7k–80k px（最长那篇 6 章，第 4 章就有 8 万），
+           1000px 的占位小了 8–80 倍。后果是文档高度在滚动中一路长高 ——
+           从 43264 涨到 158716（2.7 倍），滚到第 4 章时一次跳 +80592px，
+           滚动条跟着跑，实测滚动全程 CLS 0.6555。关掉后高度全程恒定，CLS 降到 0.3539。
+           性能上不吃亏：domInteractive 反而更早（143/64ms vs 220/132ms），
+           layout 耗时两次互有高低（124/96 vs 153/71），都在噪声内 ——
+           章节内部结构简单，虚拟化省下的绘制抵不过它自己的高度重算。 */
         .blog-section {
-            content-visibility: auto;
-            contain-intrinsic-size: auto 1000px;
+            /* 必须显式写 visible：全局 `section` 是 content-visibility: auto，
+               这条内联规则（同一份 <style> 在 <link> 之后、特异性同为 0,1,0）
+               才是唯一能压住它的地方。删掉这行不会「跟随全局默认」，而是被全局接管。 */
+            content-visibility: visible;
             padding: 0;
             max-width: none;
             margin: 0 0 3.5rem;
