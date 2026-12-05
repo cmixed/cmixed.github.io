@@ -1390,18 +1390,22 @@ section {
     scroll-margin-top: calc(var(--nav-h) + 1.5rem);
     max-width: 960px;
     margin: 0 auto;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 500px;
+    /* 不虚拟化（2026-12-05 撤）。全局 auto + 500px 占位在这里只干了一件事：
+       `#contact` 实测高度与 600px 的估算差 240px，滚动到它时文档高度就变 240px，
+       滚动条自己跑（`pnpm check:cls` 把这 240px 抓出来了）。首页统共 6 个区块，
+       另外 4 块早就逐个 opt-out、`.hero` 在首屏必然渲染 —— 省不下什么，
+       却给每个新增区块埋一个「占位不准就跳」的雷。
+       真正需要虚拟化的是「关于本站」那篇 1.2 万像素的 README，见 .readme-sec。 */
 }
 
 /* #about 的高度随文字换行连续变化，靠几个断点补不准：1024px 实测 742px、
    769px 实测 919px、600px 实测 1020px，任何一档占位都会在展开时让页面长高或缩短。
    它又紧贴首屏下方，content-visibility 省不了多少，索性不虚拟化这一块。 */
 #about { content-visibility: visible; }
-/* #contact 是唯一还虚拟化的区块，占位给实测高度（1440px 下 598px）；
-   项目那条 contain-intrinsic-size 删了 —— 它已经 content-visibility: visible，
-   写着也不生效。 */
-#contact { contain-intrinsic-size: auto 600px; }
+/* #contact 曾用 `contain-intrinsic-size: auto 600px` 单独保留虚拟化，理由是高 598px。
+   实测差 240px —— 占位是照 1440px 量的，窄一点的窗口会更高，滚动过去就长高。
+   现在显式 visible：这几块的高度都由文字换行决定，不是常量。 */
+#contact { content-visibility: visible; }
 
 /* 三个有卡片的区块（项目 / 博客预览 / 资源预览）也不虚拟化：
    content-visibility 隐含 paint 裁切，而卡片浮窗挂在卡片盒子外面、还会翻到卡片上方，

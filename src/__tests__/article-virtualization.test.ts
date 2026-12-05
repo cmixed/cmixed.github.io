@@ -48,10 +48,14 @@ describe('文章页区块：不虚拟化', () => {
     expect(strip(block(tpl, '.blog-section'))).not.toMatch(/content-visibility:\s*auto/);
   });
 
-  it('全局 section 仍保留虚拟化（首页分带区块靠它）', () => {
+  it('全局 section 也不再虚拟化', () => {
+    // 2026-12-05 一并撤掉：`#contact` 的真实高度与 600px 的估算差 240px，
+    // 滚动过去文档就长高 240px（`pnpm check:cls` 抓出来的）。首页 6 个区块里
+    // 4 个早已逐个 opt-out、`.hero` 在首屏必然渲染 —— 全局 auto 只剩副作用。
     const r = block(css, 'section');
-    expect(r).toContain('content-visibility: auto');
-    // 首页的 #about 等区块各自 opt-out，这条不能被顺手删掉
+    expect(r).not.toContain('content-visibility: auto');
+    expect(r).not.toContain('contain-intrinsic-size');
+    // 各区块的显式 visible 留着：有人把 auto 加回来时，这些是最后一道兜底
     expect(css).toContain('#about { content-visibility: visible; }');
   });
 });

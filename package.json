@@ -16,6 +16,7 @@
     "build": "tsx scripts/check-markdown.ts --strict && tsx scripts/optimize-images.ts && vp build && tsx blog/build-hljs.ts && tsx blog/build.ts && tsx nook/build.ts",
     "preview": "vp preview",
     "check": "vp check",
+    "check:cls": "tsx scripts/check-cls.ts",
     "check:md": "tsx scripts/check-markdown.ts",
     "check:md:fix": "tsx scripts/check-markdown.ts --fix",
     "check:fix": "vp check --fix",
