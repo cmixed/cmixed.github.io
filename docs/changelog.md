@@ -373,3 +373,11 @@
 - **新增 `src/__tests__/cls-guard.test.ts`（7 项）**：静态扫 `style.css` 与全部模板内联样式，白名单外的 `content-visibility: auto` 直接失败；auto 必须配 `contain-intrinsic-size`；模板内联一律不许虚拟化；`#about` / `#projects` / `#blog-preview` / `#nook-preview` 必须仍显式 `visible`；`blog/build.ts` 补图片宽高的后处理与 `loading="lazy"` 不许删；dist 存在时抽查每张 `<img>` 都带 width/height。**反向验证过**：把 `.blog-section` 的 auto 加回模板，立刻两条失败。
 - **实测（`pnpm check:cls`，1280×900）**：首页 0.0015 / 博客列表 0.0005 / 文章 0.6559（剔除目录 0.0007）/ 文章 0.4547（剔除目录 0.0007）/ 资源 0.0005，**全部页面 drift = 0**。
 - `docs/design.md` 新增「CLS 基线」一节（基线表 + 三类诱因 + 两道护栏 + 为什么不全站虚拟化）；README 与 AGENTS 的命令表补上 `check:cls`。`vp check`、351 项测试、`npm run build` 全绿。
+
+## 2026-12-05 22:45 阅读页的间距统一成一条呼吸线，目录吸顶不再上跳 26px
+
+- **问题**：内容离导航下沿的距离被写成了三个数 —— 布局 `padding: 3rem`（48px）、目录 `top: 80px`（吸顶后 22px）、标题 `scroll-margin-top: 90px`（锚点落地 32px）。滚动一开始目录托盘就在导航下面**上跳 26px**，点目录跳转又换一种间距；同时默认态目录顶边 106px + 卡片 `100vh - 100px = 800px`，**下沿被推出视口 6px**（906 > 900）。
+- **改法**：新增 `--read-gap`（`style.css: :root`，默认 3rem；≤768 2rem、≤480 1.5rem、≥1920 4rem、≥2560 5rem），五处消费同一个值：布局顶部内边距、`.blog-toc` 的 sticky top、`.nook-related` 的 sticky top、`body.reading .md-body :is(h2,h3,h4,h5)` 的 scroll-margin、`body.reading .nook-detail` 的 margin。吸顶 top 写成 `calc(var(--nav-h) + var(--read-gap))` 后**等于自然位置**，目录粘住的那一刻一点都不动。
+- **高度上限跟着改**：`max-height: calc(100dvh - var(--nav-h) - var(--read-gap) - 1.5rem)`（原 `100vh - 100px` 是按 80px 顶边估的），目录下沿回到视口内 24px。
+- **实测**：1280×900 / 1440×600 / 1024×768 / 2600×1400 四档，默认 48 / 滚到 600 仍 48 / 滚到 1500 仍 48 / 锚点落地 48；资源详情页侧栏托盘 48/48；390 宽（根字号 15px）下 22.5 与 `scroll-margin` 80.5 对齐；横向溢出全为 0。`pnpm check:cls` 全页 drift 0、非目录 CLS ≤ 0.0007 不变。
+- **护栏**：新增 `src/__tests__/reading-rhythm.test.ts`（6 项），钉「三处读同一个 calc」「不许再写死 `top: 80px`」「上限从吸顶后的顶边算」「`--read-gap` 只在 style.css 定义一次且四个断点都有覆盖」「共享的 90px 不许被顺手改掉」。反向验证：把 `top` 改回 80px 立刻挂两条。`read-paper.test.ts` 里固定 `margin: 3rem auto` 的那条同步改成 token。
