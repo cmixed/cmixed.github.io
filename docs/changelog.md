@@ -364,3 +364,12 @@
 - **剩下 0.354 全部来自目录**：按 `layout-shift` 的 `e.sources` 逐个核对，29 次偏移无一例外是 `.toc-group` / `.toc-item`；快滚（860px/45ms）与常速（500px/300ms）都是 0.654（全篇滚完的累计），与速度无关。但 `.md-body` 的文档内位置恒为 284px —— 动的只有右侧托盘内部，正文那一行不跳。要压这 0.65 得改目录展开方式（全展开 / 脱离文档流），属于交互决策，本轮没动。
 - 附带核实：60 张文章配图全部带 `width` / `height`，属性比例与渲染一致（累计偏差 −3124px，是 `max-width: 100%` 的等比缩小），**图片不是偏移源**；首屏 4 张加载、滚动后 51 张全部完成，图片总高前后不变（27066 → 27066）。
 - 新增 `src/__tests__/article-virtualization.test.ts` 钉住：`.blog-section` 必须显式 `visible`、不得再出现 `contain-intrinsic-size: auto \d{3,4}px`、全局 `section` 的虚拟化与 `#about` 的 opt-out 不能被顺手删。`vp check`、344 项测试、`npm run build` 全绿。
+
+## 2026-12-05 22:05 CLS 基线、全局 section 撤虚拟化、两道护栏
+
+- **首页藏着一处 240px 的漂移**。`pnpm check:cls`（新脚本）第一次跑就抓出来了：`#contact` 用 `contain-intrinsic-size: auto 600px` 单独保留虚拟化，实测高度差 240px，滚动过去文档就长高 240px、滚动条自己跑。这个差在首屏 CLS（0.0068）里看不出来，只有量「滚动全程文档高度的变化」才现形。
+- **全局 `section { content-visibility: auto; auto 500px }` 一并撤掉**。首页 6 个区块里 4 个早已逐个 opt-out、`.hero` 在首屏必然渲染 —— 全局 auto 实际只剩 `#contact` 这一个副作用。各区块的显式 `visible` 保留，作为「有人把 auto 加回来」时的兜底。现在全站只剩一处虚拟化：`.site-modal-body .readme-sec`（README 浮窗，1.2 万像素切 14 节、550px 是短节均值、跳转前有 `.is-measuring` 展开量高）。
+- **新增 `scripts/check-cls.ts`（`pnpm check:cls`）**：自带 `node:http` 静态服务 + headless Chromium，逐页滚到底，收集 `layout-shift` 的 `value` / `sources` 与滚动途中的 `scrollHeight`。判定两条：**drift 必须为 0**、**剔除目录后的 CLS ≤ 0.1**。目录（`.toc-*`）的收放是渐进披露的设计行为，稳定贡献 0.35–0.65，算进阈值会让它失去意义 —— 所以单独剔除并打印。
+- **新增 `src/__tests__/cls-guard.test.ts`（7 项）**：静态扫 `style.css` 与全部模板内联样式，白名单外的 `content-visibility: auto` 直接失败；auto 必须配 `contain-intrinsic-size`；模板内联一律不许虚拟化；`#about` / `#projects` / `#blog-preview` / `#nook-preview` 必须仍显式 `visible`；`blog/build.ts` 补图片宽高的后处理与 `loading="lazy"` 不许删；dist 存在时抽查每张 `<img>` 都带 width/height。**反向验证过**：把 `.blog-section` 的 auto 加回模板，立刻两条失败。
+- **实测（`pnpm check:cls`，1280×900）**：首页 0.0015 / 博客列表 0.0005 / 文章 0.6559（剔除目录 0.0007）/ 文章 0.4547（剔除目录 0.0007）/ 资源 0.0005，**全部页面 drift = 0**。
+- `docs/design.md` 新增「CLS 基线」一节（基线表 + 三类诱因 + 两道护栏 + 为什么不全站虚拟化）；README 与 AGENTS 的命令表补上 `check:cls`。`vp check`、351 项测试、`npm run build` 全绿。

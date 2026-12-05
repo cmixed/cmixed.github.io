@@ -130,5 +130,6 @@ npm run build
 | `npx tsx scripts/quarter-summary.ts --ci` | 季度总结缺口检查 |
 | `pnpm brand-icons` | 重新生成语言 / 平台的品牌图标（`src/lib/brand-icons.ts`）。加语言 / 平台时改 `scripts/build-brand-icons.ts` 的 `SOURCES` 再跑。生成文件不要手改 |
 | `pnpm color-docs` | 从 `src/style.css` 重新生成 `docs/colors.md`。改任何颜色 token 后必跑，新增 token 要先归组 |
+| `pnpm check:cls` | **构建后**用 headless Chromium 滚完全页，量真实 CLS 与「滚动中文档高度的变化」。改布局、加区块、动 `content-visibility` / 图片渲染后必跑 |
 
 交付前依次跑通 `npx vp check` → `npx vp test run` → `npm run build`，并按上面的格式分提交（代码一条、`docs:` 一条）。

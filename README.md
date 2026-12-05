@@ -113,6 +113,7 @@
 │   ├── build-spring.ts      # 弹簧曲线采样成 CSS linear()，写回 style.css 标记区
 │   ├── quarter-summary.ts   # 季度总结缺口检查（只列素材，不生成正文）
 │   ├── check-markdown.ts    # markdownlint 包装（build 前跑一次 --strict）
+│   ├── check-cls.ts         # 起本地服务 + headless Chromium 滚完全页，量真实 CLS 与文档高度漂移
 │   └── og-image.ts          # 生成分享卡 public/assets/og-image.png
 ├── docs/                # standards.md 工程标准 / design.md 当前设计 / changelog.md 演进记录 / colors.md 色板（生成）+ compose/（归档）
 ├── index.html           # 主站入口
@@ -243,6 +244,7 @@ tags: [标签1, 标签2]
 | `vp run optimize-images` | PNG → AVIF 图片转换 |
 | `vp run og-image` | 重新生成分享卡 `public/assets/og-image.png` |
 | `vp run color-docs` | 从 `style.css` 重新生成 `docs/colors.md`（改色后必跑） |
+| `vp run check:cls` | **构建后**量真实 CLS：滚完全页，报每页 CLS 与「滚动中文档高度的变化」 |
 
 > **`vp build` 只跑 Vite。** 博客页、小窝页、highlight.js 裁剪是 `package.json` 里 `build` 脚本的后继步骤，所以整站构建必须用 **`vp run build`**；直接敲 `vp build` 会得到一个没有文章页和小窝页的 `dist/`。
 
