@@ -7032,12 +7032,11 @@ html.card-preview-mode [data-card] {
 }
 
 /* 左侧目录托盘与这条导轨**并存**，不互斥：托盘可关、导轨常驻。
-   宽度足够时两者各占一侧（托盘 200–264px + 正文 + 右侧 30px 安全带），
-   导轨只在窄屏让位（见下一条）。 */
-/* 窄屏：正文与边缘之间没有那条安全带，导轨会压字。手机另有目录抽屉。 */
+   ≤1023px 时正文右侧安全带变窄，导轨收成 16px 短横继续在；触屏仍由目录抽屉接管。 */
 @media (max-width: 1023px) {
     .outline-rail {
-        display: none;
+        --outline-base: 8px;
+        --outline-extra: 8px;
     }
 }
 

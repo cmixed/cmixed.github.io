@@ -15,8 +15,8 @@ import { describe, expect, it } from 'vite-plus/test';
  *      半透明会让下面的字透上来 —— 卡片浮窗当年为同一条理由放弃玻璃。
  *   3. 三个页面各自把「大纲作用域」标出来：主页是 `<main>`（按 section 分节），
  *      两个阅读页是正文容器（按 h2/h3/h4 分节）。模板不再各写一份大纲。
- *   4. 导轨在三种情形下不出现：目录托盘打开（同一屏不开两个入口）、
- *      ≤1023px（正文右缘没有安全带）、打印。
+ *   4. 只有打印让 CSS 隐藏；≤1023px 收成 16px 短横，仍贴着正文右缘，
+ *      不再整条消失。触屏仍由目录抽屉 / 导航接管。
  *   5. 波峰只由 CSS 的 --grow 表达，脚本不写像素；出问题时改一个 token 就能调。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -121,15 +121,16 @@ describe('浮动大纲', () => {
     const hiding = [...css.matchAll(/[^}]*\.outline-rail[^{]*\{[^}]*display:\s*none/g)].map(
       (m) => m[0]
     );
-    expect(hiding.length, '应当只剩窄屏与打印两条隐藏规则').toBe(2);
-    for (const rule of hiding) {
-      expect(rule).toMatch(/max-width: 1023px|@media print/);
-    }
+    expect(hiding.length, '应当只剩打印一条隐藏规则').toBe(1);
+    expect(hiding[0]).toMatch(/@media print/);
   });
 
-  it('窄屏与打印不出现：正文右缘没有安全带', () => {
-    expect(css).toMatch(/@media \(max-width: 1023px\) \{\s*\.outline-rail \{\s*display: none;/);
+  it('打印不出现；≤1023px 保留 16px 短横', () => {
     expect(css).toMatch(/@media print \{\s*\.outline-rail \{\s*display: none;/);
+    expect(css).toMatch(
+      /@media \(max-width: 1023px\) \{\s*\.outline-rail \{[\s\S]*?--outline-base: 8px;[\s\S]*?--outline-extra: 8px;/
+    );
+    // 不再有按宽度直接 display:none 的整条隐藏（打印规则除外）
   });
 
   it('跳转落点读同一条呼吸线', () => {
