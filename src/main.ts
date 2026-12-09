@@ -505,7 +505,7 @@ interface CommitsData {
   inProgress?: string[];
   /** 进行中季度的统计（提交数 / 活跃日 / 类型分布）：编译期算，不依赖人工总结 */
   liveStats?: Record<string, QuarterStatsView>;
-  /** 「进行中」公告的文案，透传自 quarter-summaries.json 的 defaults.inProgress */
+  /** 「进行中」公告的文案，透传自 quarter-summaries.toml 的 defaults.inProgress */
   inProgressNotice?: QuarterNoticeView | null;
 }
 
@@ -672,7 +672,7 @@ function quarterOf(date: string): string {
 
 /**
  * 季度总结卡片（已过完且写过总结）或「进行中」占位公告（还没过完）。
- * 文案全部来自构建期的 `site-commits.json`：总结来自 quarter-summaries.json
+ * 文案全部来自构建期的 `site-commits.json`：总结来自 quarter-summaries.toml
  * 的季度条目，公告来自其中的 defaults.inProgress —— 这里只做渲染，不内置文案。
  * 每个季度段只调一次，日期分组里不重复插。
  */

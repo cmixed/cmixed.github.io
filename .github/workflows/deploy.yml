@@ -83,7 +83,7 @@ jobs:
               ...rows,
               '',
               '补写入口：`pnpm quarter-summary`（打印素材与指纹），',
-              '手写一条后连同 `fingerprint` 一起提交 `src/data/quarter-summaries.json`。',
+              '手写一条后连同 `fingerprint` 一起提交 `src/data/quarter-summaries.toml`。',
               '构建期只读不生成，所以同一季度不会被重复总结。',
               '',
               `触发：${context.workflow} · ${context.sha.slice(0, 7)}`,

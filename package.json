@@ -48,6 +48,7 @@
     "puppeteer": "26.0.0",
     "sharp": "^0.35.6",
     "simple-icons": "^16.40.0",
+    "smol-toml": "^1.9.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "catalog:",

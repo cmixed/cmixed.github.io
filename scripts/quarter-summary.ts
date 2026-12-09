@@ -4,7 +4,7 @@
  *   pnpm quarter-summary          # 本地：各季度状态、指纹、统计与待补写素材
  *   pnpm quarter-summary --ci     # CI：额外写 GitHub 注解 / Step Summary / outputs
  *
- * 总结写在 `src/data/quarter-summaries.json`，一个季度一条，写完提交进仓库。
+ * 总结写在 `src/data/quarter-summaries.toml`，一个季度一条，写完提交进仓库。
  * 构建期只读取它（见 site-meta.ts 的 selectQuarterSummaries），所以同一个季度
  * 不会被重新总结；指纹用来提醒「该季度的提交历史变了，人工复核一次」。
  *
@@ -31,7 +31,7 @@ const CI = process.argv.includes('--ci');
 /** 只要季度条目；defaults.inProgress 之类的默认文案不参与补写判定。 */
 const { entries: stored } = readSummaryArchive();
 if (Object.keys(stored).length === 0) {
-  console.log('（quarter-summaries.json 里还没有季度总结，以下已完结季度都需要补写）');
+  console.log('（quarter-summaries.toml 里还没有季度总结，以下已完结季度都需要补写）');
 }
 
 const { changelog } = readCommits();
@@ -76,7 +76,7 @@ function annotate(gap: QuarterGap): string {
   const label = gap.kind === 'missing' ? '待补写' : '指纹变化待复核';
   const detail =
     gap.kind === 'missing'
-      ? `${gap.quarter} 已完结（${gap.commits} 条，${gap.from} — ${gap.to}，指纹 ${gap.fingerprint}），请补写 src/data/quarter-summaries.json`
+      ? `${gap.quarter} 已完结（${gap.commits} 条，${gap.from} — ${gap.to}，指纹 ${gap.fingerprint}），请补写 src/data/quarter-summaries.toml`
       : `${gap.quarter} 提交指纹变了（存档 ${gap.storedFingerprint} / 当前 ${gap.fingerprint}），旧总结仍会复用，请人工复核`;
   return `::warning title=季度总结 · ${label}::${detail.replace(/\n/g, '%0A')}`;
 }
@@ -103,7 +103,7 @@ function summaryMarkdown(): string {
     '',
     gaps.length === 0
       ? '所有已完结季度都写过总结，本次不需要动笔。'
-      : '补写入口：`pnpm quarter-summary`（打印素材），手写后提交 `src/data/quarter-summaries.json`。',
+      : '补写入口：`pnpm quarter-summary`（打印素材），手写后提交 `src/data/quarter-summaries.toml`。',
     '',
   ].join('\n');
 }

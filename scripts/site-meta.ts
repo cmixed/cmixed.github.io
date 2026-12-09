@@ -23,13 +23,14 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { marked } from 'marked';
+import { parse as parseToml } from 'smol-toml';
 import type { Plugin } from 'vite-plus';
 import { getGitLastModified } from '../src/lib/build-utils';
 
 const ROOT = join(import.meta.dirname, '..');
 const README_PATH = join(ROOT, 'README.md');
 /** 季度总结是人工写好、提交进仓库的静态数据；构建期只读，绝不在这里生成。 */
-const SUMMARIES_PATH = join(ROOT, 'src', 'data', 'quarter-summaries.json');
+const SUMMARIES_PATH = join(ROOT, 'src', 'data', 'quarter-summaries.toml');
 
 /** 产物文件名。首页按相对路径 fetch（生产 `./xxx.json`、开发 `/xxx.json`）。 */
 export const ABOUT_FILE = 'site-about.json';
@@ -76,14 +77,14 @@ export interface QuarterSummaryStored {
 
 /**
  * 「进行中」占位公告的文案（`defaults.inProgress`）。
- * 内容住在 quarter-summaries.json，构建期只透传，**不生成、不兜底**。
+ * 内容住在 quarter-summaries.toml，构建期只透传，**不生成、不兜底**。
  */
 export interface QuarterNotice {
   headline: string;
   body: string;
 }
 
-/** quarter-summaries.json 解析结果：季度条目与默认文案分开，互不混淆。 */
+/** quarter-summaries.toml 解析结果：季度条目与默认文案分开，互不混淆。 */
 export interface SummaryArchive {
   /** 只有 `26Q3` 这样的季度键；`defaults` 之类绝不混进来 */
   entries: Record<string, QuarterSummaryStored>;
@@ -136,7 +137,7 @@ export interface CommitsMeta {
    */
   liveStats: Record<string, QuarterStats>;
   /**
-   * 「进行中」公告的文案（透传自 quarter-summaries.json 的 defaults.inProgress）。
+   * 「进行中」公告的文案（透传自 quarter-summaries.toml 的 defaults.inProgress）。
    * 文案归数据、状态归构建，前端只渲染；为 null 时前端不出公告卡。
    */
   inProgressNotice: QuarterNotice | null;
@@ -252,7 +253,7 @@ export function inProgressQuarters(changelog: ChangelogEntry[], now: Date = new 
  * 已完结季度里「该动笔却还没动笔」的清单。
  *
  * 构建期用它自动判断要不要提醒（脚本 / workflow 直接消费这份结构化结果），
- * 但它**不生成**任何总结文本 —— 文本只在 `quarter-summaries.json` 里人写一次。
+ * 但它**不生成**任何总结文本 —— 文本只在 `quarter-summaries.toml` 里人写一次。
  */
 export function quarterSummaryGaps(
   changelog: ChangelogEntry[],
@@ -284,7 +285,7 @@ export function quarterSummaryGaps(
  * 挑出可以显示总结的季度。
  *
  * 「不重复总结」靠两件事保证：
- *   1. 构建期**从不生成**总结文本，只读 `quarter-summaries.json` 里已经写好的；
+ *   1. 构建期**从不生成**总结文本，只读 `quarter-summaries.toml` 里已经写好的；
  *      缺总结只提醒补写（见 quarterSummaryGaps），不会自动补一份。
  *   2. 输出按季度键控，每个季度最多一条，进行中的季度直接排除。
  * 指纹对不上时也仍然复用旧总结、只提醒人工复核 —— 不覆盖、不重写。
@@ -307,7 +308,7 @@ export function selectQuarterSummaries(
   for (const gap of quarterSummaryGaps(changelog, stored, now)) {
     if (gap.kind === 'missing') {
       warn(
-        `[changelog] ${gap.quarter} 已完结但还没有总结（${gap.commits} 条提交，指纹 ${gap.fingerprint}）；请补写 src/data/quarter-summaries.json`
+        `[changelog] ${gap.quarter} 已完结但还没有总结（${gap.commits} 条提交，指纹 ${gap.fingerprint}）；请补写 src/data/quarter-summaries.toml`
       );
     } else {
       warn(
@@ -319,13 +320,13 @@ export function selectQuarterSummaries(
 }
 
 /**
- * 读 quarter-summaries.json：`defaults` 归默认文案，其余只有形如 `26Q3`
+ * 读 quarter-summaries.toml：`defaults` 归默认文案，其余只有形如 `26Q3`
  * 的键才算季度条目 —— 两处分开，缺口判定 / 总结挑选永远看不到 defaults。
  */
 export function readSummaryArchive(): SummaryArchive {
   let raw: Record<string, unknown>;
   try {
-    raw = JSON.parse(readFileSync(SUMMARIES_PATH, 'utf-8')) as Record<string, unknown>;
+    raw = parseToml(readFileSync(SUMMARIES_PATH, 'utf-8')) as Record<string, unknown>;
   } catch {
     /* 文件缺失 / 格式坏掉不阻断构建，只是没有总结、也没有公告文案 */
     return { entries: {}, inProgressNotice: null };
