@@ -192,6 +192,74 @@
             margin-bottom: 0.75rem;
         }
 
+        .blog-toc-search {
+            margin-bottom: 0.65rem;
+        }
+
+        .blog-toc-search input {
+            width: 100%;
+            height: 32px;
+            padding: 0 0.55rem;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--surface-card);
+            color: var(--text);
+            font: inherit;
+            font-size: 0.78rem;
+        }
+
+        .blog-toc-search input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* 原生清除钮是浏览器蓝 X，和目录的材质不是一套语言；用退格清空即可。 */
+        .blog-toc-search input::-webkit-search-cancel-button {
+            -webkit-appearance: none;
+            appearance: none;
+            display: none;
+        }
+
+        .blog-toc-search input:focus-visible {
+            border-color: var(--primary);
+            outline: 2px solid var(--primary);
+            outline-offset: 1px;
+        }
+
+        .blog-toc-links[hidden],
+        .toc-search-results[hidden] {
+            display: none;
+        }
+
+        .toc-search-results {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .toc-search-results a {
+            padding: 0.45rem 0.5rem;
+            border-radius: 6px;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            text-decoration: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .toc-search-results a:hover {
+            background: var(--chip-veil);
+            color: var(--primary-text);
+        }
+
+        .toc-search-empty {
+            margin: 0;
+            padding: 0.45rem 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+        }
+
         /* TOC item — flex row: arrow/spacer + link */
         .toc-item {
             display: flex;
@@ -771,6 +839,7 @@
         <div class="blog-nav-right">
             <button class="fab-btn" id="indentToggle" title="首行缩进">{{icon:indent}}</button>
             <button class="fab-btn" id="tocToggle" title="目录">{{icon:menu}}</button>
+            <button class="fab-btn" id="tocSearchToggle" title="搜索" aria-label="搜索本文标题">{{icon:search}}</button>
             <button class="fab-btn measure-toggle" id="measureToggle" type="button" aria-pressed="false"
                 aria-label="每行 64 字，点按切到 80 字" title="每行 64 字，点按切到 80 字">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -790,7 +859,11 @@
     <div class="blog-article-layout">
         <aside class="blog-toc" id="blogToc">
             <div class="blog-toc-title">目录</div>
+            <div class="blog-toc-search">
+                <input id="tocSearchInput" type="search" placeholder="搜索标题" aria-label="搜索本文标题" autocomplete="off" spellcheck="false">
+            </div>
             <div class="blog-toc-links" id="tocLinks">{{toc}}</div>
+            <div class="toc-search-results" id="tocSearchResults" hidden></div>
         </aside>
         <article class="blog-article">
             <h1>{{title}}</h1>
@@ -1064,7 +1137,37 @@
             var tocBtn = document.getElementById('tocToggle');
             var tocOverlay = document.getElementById('tocOverlay');
             var tocLinks = document.getElementById('tocLinks');
+            var tocSearchBtn = document.getElementById('tocSearchToggle');
+            var tocSearchInput = document.getElementById('tocSearchInput');
+            var tocSearchResults = document.getElementById('tocSearchResults');
             var desktopToc = window.matchMedia('(min-width: 1024px)');
+
+            /* 抽屉里的标题搜索：只列命中项，不对嵌套目录做隐藏 / 展开，
+               避免搜索一次就把用户的展开状态改掉。 */
+            function renderTocSearch() {
+                var query = tocSearchInput.value.trim().toLowerCase();
+                tocSearchResults.innerHTML = '';
+                tocSearchResults.hidden = !query;
+                tocLinks.hidden = !!query;
+                tocSearchBtn.classList.toggle('active', !!query);
+                if (!query) return;
+                var hits = Array.prototype.filter.call(tocLinks.querySelectorAll('a'), function (a) {
+                    return (a.textContent || '').toLowerCase().indexOf(query) !== -1;
+                }).slice(0, 20);
+                if (!hits.length) {
+                    var empty = document.createElement('p');
+                    empty.className = 'toc-search-empty';
+                    empty.textContent = '没有匹配的标题';
+                    tocSearchResults.appendChild(empty);
+                    return;
+                }
+                hits.forEach(function (source) {
+                    var link = document.createElement('a');
+                    link.href = source.getAttribute('href');
+                    link.textContent = source.textContent;
+                    tocSearchResults.appendChild(link);
+                });
+            }
 
             /* 打开 / 关闭只走这一个函数 —— 之前「点目录链接」「点标题项」「点遮罩」
                各写了一遍移除逻辑，漏掉一处就会卡在打开状态出不来（就是实测到的
@@ -1072,6 +1175,10 @@
             function setTocOpen(open) {
                 document.body.classList.toggle('toc-open', open);
                 tocBtn.classList.toggle('active', open);
+                if (!open && tocSearchInput) {
+                    tocSearchInput.value = '';
+                    renderTocSearch();
+                }
                 /* 只在桌面记住展开态：手机上目录是全屏抽屉，把「上次开着」记下来
                    会让下次进文章页时一上来就盖住正文，那个状态没人想要。 */
                 if (desktopToc.matches) {
@@ -1100,6 +1207,18 @@
             });
             tocOverlay.addEventListener('click', function () {
                 setTocOpen(false);
+            });
+            tocSearchBtn.addEventListener('click', function () {
+                setTocOpen(true);
+                window.setTimeout(function () {
+                    tocSearchInput.focus({ preventScroll: true });
+                }, 0);
+            });
+            tocSearchInput.addEventListener('input', renderTocSearch);
+            tocSearchResults.addEventListener('click', function (e) {
+                if (desktopToc.matches) return;
+                var target = e.target instanceof Element ? e.target : null;
+                if (target && target.closest('a')) setTocOpen(false);
             });
 
             /* 手机端：点目录里的任何一项跳转后收起抽屉。

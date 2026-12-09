@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vite-plus/test';
  *   3. 三个页面各自把「大纲作用域」标出来：主页是 `<main>`（按 section 分节），
  *      两个阅读页是正文容器（按 h2/h3/h4 分节）。模板不再各写一份大纲。
  *   4. 只有打印让 CSS 隐藏；≤1023px 收成 16px 短横，仍贴着正文右缘，
- *      不再整条消失。触屏没有短横，改为右侧三条横线的手柄，点开完整面板。
+ *      不再整条消失。触屏也保留短横列表，点短横直接跳转。
  *   5. 波峰只由 CSS 的 --grow 表达，脚本不写像素；出问题时改一个 token 就能调。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -127,16 +127,12 @@ describe('浮动大纲', () => {
     }
   });
 
-  it('触屏是右侧手柄，短横和面板交互不丢', () => {
-    expect(script).toContain(
-      "const TOUCH = window.matchMedia('(hover: none), (pointer: coarse)').matches"
-    );
-    expect(script).toContain("make('button', 'outline-trigger')");
-    expect(script).toContain("rail.classList.add('is-touch')");
-    expect(script).toContain("touchTrigger?.addEventListener('click'");
-    expect(css).toContain('.outline-trigger');
-    expect(css).toMatch(/\.outline-rail\.is-touch \.outline-dashes \{\s*display: none;/);
-    expect(css).toMatch(/\.outline-row \{\s*min-height: 44px;/);
+  it('触屏保留短横列表，末尾不挂伪元素点', () => {
+    expect(script).not.toContain("matchMedia('(hover: none)').matches");
+    expect(script).not.toContain('outline-trigger');
+    expect(css).not.toContain('.outline-trigger');
+    expect(css).not.toContain('.outline-search');
+    expect(css).toMatch(/\.outline-dashes::after \{\s*content: none;/);
   });
 
   it('打印 / 手动关闭不出现；≤1023px 保留 16px 短横', () => {
@@ -146,17 +142,6 @@ describe('浮动大纲', () => {
       /@media \(max-width: 1023px\) \{\s*\.outline-rail \{[\s\S]*?--outline-base: 8px;[\s\S]*?--outline-extra: 8px;/
     );
     // 不再有按宽度直接 display:none 的整条隐藏（打印规则除外）
-  });
-
-  it('面板顶部可以按标题搜索，不匹配的行隐藏', () => {
-    expect(script).toContain("className = 'outline-search-input'");
-    expect(script).toContain("placeholder = '搜索标题'");
-    expect(script).toContain("searchInput.addEventListener('input', filterRows)");
-    expect(script).toContain('row.hidden = !hit');
-    expect(script).toContain('resetSearch()');
-    expect(css).toContain('.outline-search-input');
-    expect(css).toContain('.outline-row[hidden]');
-    expect(css).toContain('.outline-empty');
   });
 
   it('跳转落点读同一条呼吸线', () => {

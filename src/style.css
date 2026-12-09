@@ -6869,54 +6869,6 @@ html.card-preview-mode [data-card] {
     --outline-extra: 8px;
 }
 
-/* 触屏：短横不出现，右侧只留一颗三条短横的手柄；点开完整面板。
-   24–28px 的视觉宽，高度 48px，手指能点到；背景用浮层实色，压在正文上也不糊字。 */
-.outline-rail.is-touch {
-    right: 2px;
-    padding: 0;
-}
-
-.outline-rail.is-touch .outline-dashes {
-    display: none;
-}
-
-.outline-trigger {
-    display: none;
-}
-
-.outline-rail.is-touch .outline-trigger {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 4px;
-    width: 24px;
-    height: 48px;
-    padding: 0 5px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface-popover);
-    box-shadow: var(--mica-elev-1);
-    color: var(--ink-2);
-    cursor: pointer;
-    pointer-events: auto;
-    touch-action: manipulation;
-}
-
-.outline-trigger-line {
-    display: block;
-    width: 14px;
-    height: 2px;
-    border-radius: 999px;
-    background: currentColor;
-    opacity: 0.7;
-}
-
-.outline-trigger:active,
-.outline-rail.is-open .outline-trigger {
-    color: var(--ink-accent);
-    background: var(--surface-popover);
-}
 
 .outline-dashes {
     display: flex;
@@ -6926,6 +6878,11 @@ html.card-preview-mode [data-card] {
     /* 固定宽度：不写的话容器宽度会跟着最长的短横一起变，
        预览卡与面板锚在 right: 100% 上就会跟着抖 */
     width: calc(var(--outline-base) + var(--outline-extra));
+}
+
+/* 导轨末尾不挂任何伪元素点：短横列表止于最后一道线。 */
+.outline-dashes::after {
+    content: none;
 }
 
 /* 短横是「2px 的线 + 8px 的 hit 区」：线用伪元素画，按钮自己撑出高度。
@@ -7003,68 +6960,6 @@ html.card-preview-mode [data-card] {
     transform: translateY(-50%);
 }
 
-/* 面板顶部的标题搜索：只过滤行，不改大纲数据 / 当前章节 */
-.outline-search {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 0 2px 6px;
-    background: var(--surface-popover);
-}
-
-.outline-search-input {
-    width: 100%;
-    height: 30px;
-    padding: 0 0.55rem;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--surface-raised);
-    color: var(--ink-1);
-    font: inherit;
-    font-size: 0.75rem;
-}
-
-.outline-search-input::placeholder {
-    color: var(--ink-3);
-}
-
-/* 原生搜索清除钮在 Chrome / Edge 里是一颗跟随 accent 的蓝 X，和面板的
-   体 + 受光不是一套语言；搜索框本身是即时过滤，清空用键盘退格即可。 */
-.outline-search-input::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-    display: none;
-}
-
-.outline-search-input:focus-visible {
-    border-color: var(--line-accent);
-    outline: 2px solid var(--line-accent);
-    outline-offset: 1px;
-}
-
-.outline-empty {
-    margin: 0;
-    padding: 8px 8px 10px;
-    color: var(--ink-3);
-    font-size: 0.76rem;
-    line-height: 1.5;
-}
-
-.outline-row[hidden],
-.outline-empty[hidden] {
-    display: none;
-}
-
-.outline-dashes::after {
-    content: none;
-}
-
-@media (hover: none) and (pointer: coarse) {
-    .outline-search-input {
-        height: 40px;
-        font-size: 16px;
-    }
-}
 
 .outline-row {
     display: block;
@@ -7166,6 +7061,16 @@ html.card-preview-mode [data-card] {
 
 /* 触屏面板的行至少 44px，和坞里的按钮同一触控档 */
 @media (hover: none) and (pointer: coarse) {
+    /* 触屏没有 hover 面板，短横本身就是跳转入口：把点击高度从 8px 放到 18px，
+       视觉线仍只有 2px，不靠加粗来提示。 */
+    .outline-dash {
+        height: 18px;
+    }
+
+    .outline-dashes {
+        gap: 4px;
+    }
+
     .outline-row {
         min-height: 44px;
         padding: 10px 8px;

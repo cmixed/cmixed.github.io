@@ -48,8 +48,6 @@ const CLOSE_MS = 180;
 const SIGMA = 30;
 /** 预览卡里正文的字数上限。 */
 const EXCERPT_LEN = 110;
-/** 触屏没有 hover：导轨不铺短横，只留一颗右侧「大纲」手柄，点开完整面板。 */
-const TOUCH = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
 function textOf(node: Element | null): string {
   if (!node) return '';
@@ -154,27 +152,12 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   const rail = make('div', 'outline-rail');
   rail.setAttribute('role', 'navigation');
   rail.setAttribute('aria-label', '页内大纲');
-  if (TOUCH) rail.classList.add('is-touch');
 
   const dashes = make('div', 'outline-dashes');
   const panel = make('div', 'outline-panel');
   panel.hidden = true;
   panel.setAttribute('role', 'group');
   panel.setAttribute('aria-label', '大纲');
-
-  const searchBar = make('div', 'outline-search');
-  const searchInput = document.createElement('input');
-  searchInput.type = 'search';
-  searchInput.className = 'outline-search-input';
-  searchInput.placeholder = '搜索标题';
-  searchInput.setAttribute('aria-label', '搜索大纲标题');
-  searchInput.autocomplete = 'off';
-  searchInput.spellcheck = false;
-  searchBar.append(searchInput);
-  const searchEmpty = make('p', 'outline-empty');
-  searchEmpty.textContent = '没有匹配的标题';
-  searchEmpty.hidden = true;
-  panel.append(searchBar, searchEmpty);
 
   const preview = make('div', 'outline-preview');
   preview.hidden = true;
@@ -184,18 +167,6 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   preview.append(previewTitle, previewText);
 
   rail.append(dashes, preview, panel);
-
-  /** 触屏唯一的入口：三条短横组成的手柄，点开后是完整大纲面板。 */
-  const touchTrigger = TOUCH ? make('button', 'outline-trigger') : null;
-  if (touchTrigger) {
-    touchTrigger.type = 'button';
-    touchTrigger.setAttribute('aria-label', '打开页内大纲');
-    touchTrigger.setAttribute('aria-expanded', 'false');
-    for (let i = 0; i < 3; i += 1) {
-      touchTrigger.append(make('span', 'outline-trigger-line'));
-    }
-    rail.append(touchTrigger);
-  }
 
   const dashNodes = dashIdx.map((itemIndex, at) => {
     const item = items[itemIndex];
@@ -227,29 +198,6 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     panel.append(row);
     return row;
   });
-
-  function filterRows(): void {
-    const query = searchInput.value.trim().toLowerCase();
-    let visible = 0;
-    rows.forEach((row, index) => {
-      const hit = !query || items[index].label.toLowerCase().includes(query);
-      row.hidden = !hit;
-      if (hit) visible += 1;
-    });
-    searchEmpty.hidden = !query || visible > 0;
-    panel.scrollTop = 0;
-  }
-
-  function resetSearch(): void {
-    if (!searchInput.value && !searchEmpty.hidden) return;
-    searchInput.value = '';
-    rows.forEach((row) => {
-      row.hidden = false;
-    });
-    searchEmpty.hidden = true;
-  }
-
-  searchInput.addEventListener('input', filterRows);
 
   document.body.append(rail);
 
@@ -427,7 +375,6 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     crestRow = -1;
     dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'true'));
     panel.hidden = false;
-    touchTrigger?.setAttribute('aria-expanded', 'true');
     // 当前章节先滚进面板视野，长文打开时才不会停在第 1 章
     const row = rows[active < 0 ? 0 : active];
     panel.scrollTop = Math.max(0, row.offsetTop - panel.clientHeight / 2);
@@ -442,9 +389,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     if (!open) return;
     open = false;
     rail.classList.remove('is-open');
-    resetSearch();
     dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'false'));
-    touchTrigger?.setAttribute('aria-expanded', 'false');
     if (immediate) {
       panel.hidden = true;
       return;
@@ -454,16 +399,6 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
       if (!open) panel.hidden = true;
     }, 180);
   }
-
-  touchTrigger?.addEventListener('click', () => {
-    if (open) {
-      closePanel(true);
-      touchTrigger.focus({ preventScroll: true });
-      return;
-    }
-    openPanel();
-    focusRow(active < 0 ? 0 : active);
-  });
 
   function armDwell(): void {
     window.clearTimeout(dwellTimer);
@@ -531,8 +466,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
       if (!open) return;
       event.preventDefault();
       closePanel(true);
-      if (TOUCH) touchTrigger?.focus({ preventScroll: true });
-      else if (row) focusDash(owner[active < 0 ? 0 : active]);
+      if (row) focusDash(owner[active < 0 ? 0 : active]);
       return;
     }
 

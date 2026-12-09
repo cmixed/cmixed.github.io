@@ -689,6 +689,14 @@
     borrow(tocToggle, '目录', 'fab-btn');
   }
 
+  /* 文章页的标题搜索：模板里的 #tocSearchToggle 打开目录并把焦点送进
+     #tocSearchInput；和目录一样，坞只是借用，不改内联监听器。 */
+  const tocSearchToggle = document.getElementById('tocSearchToggle');
+  if (tocSearchToggle) {
+    tocSearchToggle.setAttribute('aria-label', '搜索本文标题');
+    borrow(tocSearchToggle, '搜索', 'fab-btn');
+  }
+
   /* 搜索与筛选是列表页导航里的两颗「找到内容」工具，坞把它们借过来。
      顺序照抄导航里的书写顺序（搜索在前、筛选在后），换到坞里认的还是同一套。
 
