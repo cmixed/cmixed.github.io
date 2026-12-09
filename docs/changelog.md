@@ -510,3 +510,9 @@
 - **修正**：`filter-facet-head` 把「标签」和搜索框放到同一行，placeholder 改成「搜索…」，`aria-label` 仍保留「搜索标签」；搜索框省掉一整行高度。状态行改成数字强调的「8 篇」（数字 1.02rem / 600，单位 0.7rem / 弱化），头部分隔线收口；清除全部仍只在有筛选时出现。
 - **客户端**：`#filterCount` 的内部结构改为 `.filter-count-num` + `.filter-count-unit`，`filters.ts` 只更新这两个节点，不覆盖整个状态行。
 - **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 388 项**全过（筛选测试新增数字 / placeholder / 同行标题断言）；`npm run build` 通过；桌面 `8 篇`、窄屏 sheet 均已实测。
+
+## 2026-12-09 22:40 修正窄屏搜索展开的导航首行
+
+- **现象**：窄屏点搜索后，导航变成「首行 + 搜索行」两行，首行收缩到右组的 38px，左组 logo 和右侧设置 / 主题胶囊整体贴到导航顶部，和展开前的 58px 居中位置错开。
+- **修正**：`nav.search-open` 保留 `align-content: flex-start`，并给首行的 `.blog-nav-left / .blog-nav-right`（小窝对应 `.nook-*`）显式 `min-height: var(--nav-h)`。搜索展开时首行仍是 58px，左组 / 右组垂直位置不动；搜索行从 58px 之后开始，不再贴着右组底边。
+- **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 389 项**全过（导航测试新增首行高度断言）；`npm run build` 通过；481 / 390 / 360 / 320px 实测右组与搜索行右缘对齐，导航无横向溢出。
