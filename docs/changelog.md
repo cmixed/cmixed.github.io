@@ -531,3 +531,11 @@
 - **修正**：≤1023px 不再隐藏，只把短横收成 16px（`--outline-base: 8px` / `--outline-extra: 8px`），仍贴着正文右缘；鼠标设备缩到手机宽度也能看到。只有打印继续 `display: none`。
 - **保持不变**：触屏仍由目录抽屉接管（`outline.ts` 的 `(hover: none)` 短路），因为导轨的三拍交互依赖 hover；导轨与左侧目录托盘继续并存。
 - **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 389 项**全过（大纲测试改为「只有打印隐藏 + ≤1023 收成 16px」）；`npm run build` 通过；1023 / 900 / 800 / 768 / 767 / 600 / 481 / 390px 实测导轨均创建，窄屏 16px 短横不压正文卡片。
+
+
+## 2026-12-09 22:56 设置面板增加右侧大纲开关
+
+- **新增**：站点设置第四行「显示右侧大纲」，`data-setting="outline"` / `role="switch"`，状态写 `localStorage['outline']`，默认开。
+- **作用**：关掉时 `<html>` 挂 `data-outline-hidden`，CSS 把 `.outline-rail` 整条 `display: none`；重新打开立即恢复，不需要刷新。弹窗内的 `.site-modal-actions` 导轨不在这个开关范围内。
+- **图标**：设置行用三条右对齐短横的内联 SVG（`outline`），和页面右缘导轨同一形态；无字符依赖。
+- **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 390 项**全过（设置测试新增第 4 行 / localStorage / `data-outline-hidden` 断言）；`npm run build` 通过；实测关闭 → 导轨 `display:none`、刷新后仍关、再开恢复。
