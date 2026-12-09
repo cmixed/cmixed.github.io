@@ -37,9 +37,19 @@ hero 自己的光晕（`.hero::before`，6 秒呼吸）现在**显式居中在�
 
 玻璃（`backdrop-filter` + `saturate`）**常驻**给导航栏与弹窗面板 —— 它们底下真有内容在动，"背景的颜色被吸上来"才看得见，且漂移层让开了导航高度，重建模糊只发生在滚动时；小卡（项目 / 博客 / 小窝）只在**指针下的那一张**开真玻璃（`@media (hover: hover) and (pointer: fine)` + `:hover`，见 `src/style.css` 末尾），因为漂移层一直在卡片背后动、常驻会让每张卡每帧重模糊（屏上 6~9 张卡 ≈ 8~12 条导航的采样面积，且是持续的）。悬停时面板同步降到 `--mica-surface-glass`（0.62 / 0.58），否则 0.8 的膜会把模糊挡住九成、等于白做；指针一离开就归零，静止时全站依旧零每帧开销。**关于 / 联系这类大面积面板不参与 hover 真玻璃**：面积是项目卡的 4~5 倍，模糊重栅格化的收益远小于成本，它们 hover 只加 `border-color` + 2px 位移的轻反馈（位移走合成器，避免大卡阴影过渡每帧重画）。**卡片浮窗也不吃玻璃**：它是实色面（`--popover-surface`），原因见「卡片」一节 —— 浮窗盖在别的卡片上，4% 的透光就够把下面那张卡的粗体标题印上来。
 
-## 指针特效层
+## 指针特效层：一束落在材质上的光
 
-`src/client/cursor.ts`（和 `fab` / `scrollbar` 一起构建成 `dist/ui.js`，全站主页面共用一份；`public/404.html` 这个自带内联样式的独立页仍单独加载 `dist/cursor.js`）：折线尾迹（相邻采样点连直线、越新越粗越亮，280ms 淡出）+ 点击波纹（全站）+ 光标光晕（220px，80ms 缓动跟随）+ 卡片追光（把指针位置写进卡片的 `--mx/--my`，配合 `@property --glare` 做淡进淡出）。性能约定：单 canvas + 单 `requestAnimationFrame`，每帧只清"上一帧画过的包围盒"，指针静止后循环自停（实测静止 2 秒 `clearRect` 调用为 0 次）；触屏只保留点击波纹；`prefers-reduced-motion` 下整个文件不启动。**追光只开给小卡**（面积 ≤ 16 万 px²）：写 `--mx/--my` 会让整张卡的 `background-image` 每帧重画，关于卡 1000×448 时实测 1.5s 悬停产生约 13s 栅格任务、帧间隔掉到 ~40ms；限制后回到 60fps，大卡只保留 hover 描边 + 位移。canvas 的 DPR 上限压到 1.5 —— 光晕是软边，满 retina 换来的清晰度看不出来，显存和填充率却翻倍。
+2026-12-09 从零重写 `src/client/cursor.ts`：不再画 canvas，也不再是「尾迹 + 光晕 + 波纹 + 卡片追光」四件并列的东西，而是一束**光**落在 Mica 面上。
+
+- **光核 `.fx-core`**：跟随最快的一小团柔光，`CORE_FOLLOW` 缓动；
+- **余晖 `.fx-afterglow`**：更大更淡、慢半拍，制造「光有惯性」；两层都只是 fixed DOM，JS 只写 `transform` / `opacity`；
+- **速度尾迹 `.fx-streak`**：只在指针速度超过 `0.35 px/ms` 时出现一小段光，80ms 内没有新移动就收掉 —— 慢读时页面是静的；
+- **点击脉冲 `.fx-pulse`**：一次 DOM 环，WAAPI 播放 520ms 后删除，最多同时 3 个，不再维护 canvas 波纹数组；
+- **卡片受光 `.card-glare`**：`renderCard()` 统一输出独立覆盖层，固定尺寸的高光团只移动 `transform`，不写 `--mx/--my`，也不重绘卡片那几层背景图。
+
+**深浅是同一套几何、两套 token**：暗色是「光」（薄荷 / accent 青），浅色是「墨」（深青，不用白）；脚本不读 `data-theme`，也不每帧 `getComputedStyle`。触屏只保留点击脉冲；`prefers-reduced-motion` 下整个文件不启动，CSS 也会把 `.fx` 藏掉。
+
+**性能**：没有全屏 canvas、没有 `clearRect`、没有每帧渐变栅格化；光核 / 余晖 / 尾迹的渐变由 CSS 只画一次，移动交给合成器。指针静止后 rAF 自停；卡片光斑在 `pointermove` 时只读一次 rect，写入覆盖层的 transform。代价是失去了折线尾迹，速度尾迹只保留「快速移动的一小段光」；这是有意的取舍。
 
 ## 全站快捷键
 
@@ -93,7 +103,7 @@ hero 自己的光晕（`.hero::before`，6 秒呼吸）现在**显式居中在�
 
 `color-architecture.test.ts` 钉住三条：组件区不允许出现颜色字面量（mask 黑、阴影黑、图片压字渐变、打印样式除外）；组件区不允许 `var(--text)` / `var(--primary)` / `var(--border)` 这类纯色板，只能读角色；角色层每个值都必须指向色板。`scripts/inline-tokens.ts` 再把同一份暗色 token 注入 `public/404.html`（那一页不加载 `style.css`），`cursor.ts` 的指针颜色也改成读 `--fx-*` —— 三处旁路都收进同一来源。
 
-**完整色板在 [`docs/colors.md`](colors.md)**：106 个颜色 token × 两套主题，按 12 组列出色号与用途（主题 / 强调、底色与面板、文字、阅读页与玻璃面板、边界与阴影、控件材质、面板受光六层、页面背景层、卡片装饰、滚动条、浮层遮罩、指针特效）。色值由 `scripts/build-color-docs.ts` 从 `src/style.css` 直接生成；`color-docs.test.ts` 逐条比对文档与 CSS，并验证 404 的注入结果与 `:root` 一致。改动顺序固定为：改 `style.css` → `pnpm run color-docs` → `pnpm test`。
+**完整色板在 [`docs/colors.md`](colors.md)**：110 个颜色 token × 两套主题，按 12 组列出色号与用途（主题 / 强调、底色与面板、文字、阅读页与玻璃面板、边界与阴影、控件材质、面板受光六层、页面背景层、卡片装饰、滚动条、浮层遮罩、指针特效）。色值由 `scripts/build-color-docs.ts` 从 `src/style.css` 直接生成；`color-docs.test.ts` 逐条比对文档与 CSS，并验证 404 的注入结果与 `:root` 一致。改动顺序固定为：改 `style.css` → `pnpm run color-docs` → `pnpm test`。
 
 两套主题各自由**两个主题色**撑起：深色 `#0c1714` 底 / `#1c2a30` 面板，浅色 `#d0e2db` 底 / `#f2f8f9` 面板；强调青两主题共用 `#0f766e`，前景另分 `#5fd8c0` / `#0b5f57`。受光一律用**带青的白**：深色 `rgba(210, 255, 245, …)`、浅色 `rgba(246, 255, 252, …)` —— 纯白只留给 `--mica-wash-2`（刻意中性的洗色层）和压在实心块上的 `--accent-ink`。
 
@@ -239,11 +249,11 @@ footer { padding: 1.15rem 2rem 1.15rem; }        /* 宽屏：不预留 */
 
 **跨会话**再叠一层 `localStorage`（stale-while-revalidate，键名 `site-meta:about:v1` / `site-meta:commits:v1`）：点开先用上一次的内容同步渲染（0ms），同时后台刷新；新内容到了，只有用户还停在顶部、且打开不到 1.5s 时才原地替换，否则只更新缓存，不影响正在读的位置。GitHub Pages 的 `Cache-Control` 只有 10 分钟，过了就要重新走网络 —— 这一层让「打开页面立刻点」不再受它影响。写不进去（隐私模式、配额满）就静默退化成纯网络。直达链接（`#about-site` / `#changelog`）另在 `index.html` 的 `<head>` 里按 hash 注入 `<link rel="preload" as="fetch" crossorigin>`，解析阶段就开始下载。拿不到 git（比如源码压缩包）就降级成「暂无记录」，不影响页面。CI 的 build job 本来就 `fetch-depth: 0`，历史是完整的。
 
-**打开那一刻的开销**：数据到手之后，打开慢的根因不是网络，而是**排版**。README 精简前整篇排出来约 1.2 万像素高，一次 `innerHTML` 同步排完，6× CPU 下要 206ms；主线程一卡，指针事件和光标 canvas 都排不上队，用户看到的就是「卡一下，鼠标不动」。解法是构建期把 README 按 h1/h2 切成 14 个 `<div class="readme-sec">`（README 现在约 9,500px；不能用 `<section>`：全站 `section { padding: 5rem 2rem }` 会把每一节撑高一截），配合 `content-visibility: auto` + `contain-intrinsic-size: auto 550px`，弹窗只排视口附近那几节 —— 这套机制把一次整篇排版从 206ms 降到约 6ms，点击到弹窗出现（含 `showModal` 的 top layer / backdrop 首帧）1× 约 25ms、6× 约 35ms。分节会切断外边距合并，所以每节首元素的上边距收掉、节间按 h2 的 `margin-top` 补回 2.5rem，全部展开后的总高度与不分节时一致。更新日志同理：按天挂 `.changelog-day`，80 条约 3,700px，只排可见的那几天。
+**打开那一刻的开销**：数据到手之后，打开慢的根因不是网络，而是**排版**。README 精简前整篇排出来约 1.2 万像素高，一次 `innerHTML` 同步排完，6× CPU 下要 206ms；主线程一卡，指针事件和指针特效层都排不上队，用户看到的就是「卡一下，鼠标不动」。解法是构建期把 README 按 h1/h2 切成 14 个 `<div class="readme-sec">`（README 现在约 9,500px；不能用 `<section>`：全站 `section { padding: 5rem 2rem }` 会把每一节撑高一截），配合 `content-visibility: auto` + `contain-intrinsic-size: auto 550px`，弹窗只排视口附近那几节 —— 这套机制把一次整篇排版从 206ms 降到约 6ms，点击到弹窗出现（含 `showModal` 的 top layer / backdrop 首帧）1× 约 25ms、6× 约 35ms。分节会切断外边距合并，所以每节首元素的上边距收掉、节间按 h2 的 `margin-top` 补回 2.5rem，全部展开后的总高度与不分节时一致。更新日志同理：按天挂 `.changelog-day`，80 条约 3,700px，只排可见的那几天。
 
 **锁背景滚动**：打开时给 `<html>` 加 `modal-open`，只写 `overflow: hidden`。不要用 `body { position: fixed; top: -<Y> }`：那会让整页重新排版（长文等于整篇 reflow 一遍），关闭时还得 `scrollTo` 回去、把 sticky 导航临时改成 `fixed`，只为了一件滚动锁定的事。实测 `html { overflow: hidden }` 滚动位置原样保留（900 → 900）、滚轮被拦住，`<dialog>` 在 top layer 里不受影响，关闭后什么都不用恢复。
 
-弹窗打开期间还有两处必须停：`html.modal-open body::after` 把背景漂移暂停、`.fx-layer`（整屏指针 canvas）隐藏。`::backdrop` 是全屏 6px 模糊，底下任何还在动的层都会让它每帧重模糊整屏；光标层画在 backdrop 下面，留着只会变成一层被模糊的残影，指针一动还会再次触发重模糊，读起来就是「鼠标静止」。关掉弹窗时画布会清空，避免闪回打开前那一帧的光晕。
+弹窗打开期间还有两处必须停：`html.modal-open body::after` 把背景漂移暂停、`.fx`（指针特效的 DOM 层）隐藏。`::backdrop` 是全屏 6px 模糊，底下任何还在动的层都会让它每帧重模糊整屏；指针层如果还留着，只会变成一层被模糊的残影。关闭弹窗时把坐标复位，下一帧从当前指针位置重新起光。
 
 框体是原生 `<dialog>` + `showModal()`：ESC 关闭、焦点陷阱、`::backdrop`、关闭后焦点回到页脚按钮，全是浏览器给的，没有手写焦点管理。材质同样没另写一份 —— `.site-modal` 直接进了文件末尾那条共享面板选择器，底色、受光边、颗粒、贴地阴影自动继承；新增的只有尺寸、圆角、`::backdrop`（`rgba(var(--bg-rgb), .55)` + 6px 模糊：暗色压一层底色、浅色铺一层薄纱，都不用纯黑）和进场的淡入位移（`prefers-reduced-motion` 下不做）。**圆角不靠父级 `overflow: hidden`**：原来是 `border: 1px` + `border-radius: 16px` + `overflow: hidden` 三件凑一起，非整数缩放（浏览器缩放、系统 125%）下弧线会掉一条 1px 毛边 —— 半个像素被裁掉、半个留在外面，看着就是边口缺了一块，点一下触发重绘又对上，于是表现成「缩放时出现、点一下消失」。现在面板自己不裁：正文滚动区用 `border-bottom-*-radius: 15px`（16 减 1px 边框）收下圆角，滚动条和最后一屏内容都跟着弧线走；头部在面板内部、没有底色，不裁也不会露。直达链接是 `#about-site` / `#changelog`（`replaceState`；关闭时把打开前的 hash 还回去 —— 页脚在主页，这个位置本来就属于锚点导航）。更新日志每行是「hash 编号 → 标题 → 分类标签」：hash 是定长 7 位，做成中性小方块放在行首（`min-width: 4.6rem`），分类标签 `.changelog-type` 用 `--wash-accent` 淡青芯 + `--ink-accent` 字、`margin-left: auto` 右对齐贴在行尾。**2026-11-30 把这几枚小牌的高光统一换成哑光档 `--sheen-matte`**（浅色 0.22 的带青白，而不是 0.52 / 0.24 的镜面白）：它们只有十几像素高，一条接近白的高光会读成塑料膜；同时 hash 的底色从青绿 `--chip-plate` 换成中性冷灰青 `--hash-body`，和右侧分类标签分开，读起来是一张编号贴纸而不是第二颗标签。季度标题胶囊 `.changelog-quarter-chip` 同款淡青芯 + 哑光受光，不再压白字；`.changelog-hash` 也从「中性描边块」改成中性薄芯。**定宽编号让所有行的正文左缘对齐** —— 此前 type 在左、长短不一（`docs` 与 `refactor/changelog` 差 60px），正文起点每行都不同。两颗标签材质也刻意分工：编号是技术元信息（中性冷灰薄芯、整行 hover 只提字色），分类是淡青标记（比编号显眼，但不与真正的选中态抢）。弹窗右侧导轨的短横与行沿用同一套材质：短横当前项用 `--ink-accent`，行选中用 2px 青条 + `--wash-accent`；面板本身是实色 `--surface-popover`，与页面大纲同源。
 

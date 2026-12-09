@@ -470,3 +470,12 @@
 - **小修**：`check-cls.ts` 的用法注释从并不存在的 `pnpm cls` / `--ci` 改成实际的 `pnpm check:cls`；`site-meta.ts` 头的体积注释更新为 38KB / 83KB；`readSummaryArchive()` 读取 TOML 失败时打一条 `console.warn`，不再静默当成空存档。
 - **`docs/colors.md` 的 404 说明**同步改为「构建期由 `inline-tokens.ts` 注入」，不再说手抄暗色子集。
 - **校验**：`npx vp check` 全绿；`npx vp test run` **46 文件 / 387 项**全过（新增 `css-root.test.ts` 3 项）；`npm run build` 通过；四个生成器的 `--check` 全部「已是最新」。
+
+## 2026-12-09 21:45 指针特效从 canvas 改为「一束光」
+
+- **从零重写 `src/client/cursor.ts`**：删掉全屏 canvas、`clearRect`、脏矩形和每帧径向渐变，改成 fixed DOM 小元素，只写 `transform` / `opacity`，移动交给合成器。
+- **四层一个隐喻**：`.fx-core` 光核（跟随最快）+ `.fx-afterglow` 余晖（更大更淡、慢半拍）+ `.fx-streak` 速度尾迹（> `0.35 px/ms` 才出现，80ms 无移动收掉）+ `.fx-pulse` 点击脉冲（WAAPI 520ms 播完即删，最多 3 个）。不再维护 canvas 尾迹 / 波纹数组。
+- **卡片受光改成独立覆盖层**：`renderCard()` 统一输出 `.card-glare` + `.card-glare-dot`，固定尺寸高光团只移动 `transform`，不写 `--mx/--my`，也不重绘卡片那几层背景图；旧的 `--glare` / `--mica-glare-*` 和背景图层一起删除。
+- **深浅各一套，但不是两套脚本**：暗色 `--fx-core/after/pulse/streak/surface` 走薄荷 / accent 青，浅色走深青「墨」色；脚本不读 `data-theme`，颜色全部由 CSS 消费。新增 `--fx-*-size` 尺寸 token，浅色光核 / 脉冲更小。
+- **降级**：触屏只保留点击脉冲，CSS 把光核 / 余晖 / 尾迹藏掉；`prefers-reduced-motion` 下脚本直接不启动，`.fx` 也 `display: none`；`public/404.html` 同步了新的 DOM 层样式并删掉旧 canvas 规则。
+- **校验**：`npx vp check` 全绿；`npx vp test run` **47 文件 / 392 项**全过（新增 `cursor-fx.test.ts` 5 项）；`npm run build` 通过；`pnpm color-docs --check` 110 个 token 已同步；404 页实测 `canvas=0`、`.fx-core` 正常创建、无控制台错误。
