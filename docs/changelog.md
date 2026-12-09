@@ -516,3 +516,11 @@
 - **现象**：窄屏点搜索后，导航变成「首行 + 搜索行」两行，首行收缩到右组的 38px，左组 logo 和右侧设置 / 主题胶囊整体贴到导航顶部，和展开前的 58px 居中位置错开。
 - **修正**：`nav.search-open` 保留 `align-content: flex-start`，并给首行的 `.blog-nav-left / .blog-nav-right`（小窝对应 `.nook-*`）显式 `min-height: var(--nav-h)`。搜索展开时首行仍是 58px，左组 / 右组垂直位置不动；搜索行从 58px 之后开始，不再贴着右组底边。
 - **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 389 项**全过（导航测试新增首行高度断言）；`npm run build` 通过；481 / 390 / 360 / 320px 实测右组与搜索行右缘对齐，导航无横向溢出。
+
+
+## 2026-12-09 22:45 窄屏筛选 sheet 也改两列
+
+- **问题**：桌面已经两列，窄屏 sheet 仍是一列 44px，24 个标签在 390px 里要滚很长；同一套分面在两个断点的密度不一致。
+- **修正**：`.filter-values` 的两列 grid 从 `@media (min-width: 1280px)` 提到基础规则。窄屏 sheet 每列约 166px，行高仍是 44px 触控档；长标签 `is-wide` 继续跨两列，计数在内。窄屏 sheet 用 `grid` 后不再有单列长列表。
+- **保持不变**：桌面 30px 行高、窄屏 44px 行高；选中整格淡青 + accent 字；长标签不截断。
+- **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 389 项**全过（筛选测试改为两列基础规则 + 窄屏 44px 断言）；`npm run build` 通过；390px sheet 实测 `grid-template-columns: 166px 166px`，内部滚动。
