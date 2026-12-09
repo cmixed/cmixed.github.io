@@ -1,0 +1,517 @@
+/**
+ * 浮动大纲：一条贴右缘的短横导轨，一格一个标题。
+ *
+ * 交互取自 gogoga-outline（Obsidian 插件），搬到 Web 上只保留四件事：
+ *   ① 静止：一列等长短横，正在读的那一节是强调色；
+ *   ② 悬停：短横按「指针到自己的距离」给高斯衰减的伸长，波峰连续跟着指针走，
+ *      不在两格之间跳；
+ *   ③ 停留：指针停住 420ms，整份大纲在导轨左侧展开（浮层，不推正文）；
+ *   ④ 面板打开时导轨变滚动条：指针扫过只换高亮，点击才跳转并收起。
+ *
+ * 为什么由脚本造 DOM，而不是写进模板：
+ *   三个页面（主页 / 博客文章 / 资源详情）各有自己的模板与构建脚本，大纲得从各自
+ *   的正文里现读标题。造在 ui.js 里，模板只需要多一个 `[data-outline]` 属性。
+ *
+ * 为什么博客文章页只在「目录收起」时出现导轨：
+ *   目录托盘是可以钉进版面的（body.toc-open 占一列栅格）。托盘在的时候已经有了一份
+ *   大纲，导轨再出现就是同一件事的第二个入口 —— 导轨是托盘的收起态，不是第二份目录。
+ *
+ * 尺寸全在 style.css（--outline-base / --outline-extra），脚本只写一个 0–1 的
+ * `--grow`：波峰宽度、间距、断点都归 CSS 管，脚本不碰像素。
+ */
+
+/** 导轨上的一格：一条短横，以及它代表的那一节。 */
+interface OutlineItem {
+  el: HTMLElement;
+  label: string;
+  level: number;
+  /** 这一节开头的几行文字，只给预览卡用（已抹掉标签）。 */
+  excerpt: string;
+}
+
+/** 少于三个标题不值得出一条导轨 —— 两格短横比「读到底部」还费事。 */
+const MIN_ITEMS = 3;
+/** 页面至少要有这么多个视口高。导轨是「在长文里定位」的工具，
+    一屏就读完的页面（当前五篇资源详情都是 1.0–1.3 屏）用它只是噪音。 */
+const MIN_SCREENS = 1.6;
+/** 导轨最多几道短横。26 × 10px 间距 = 260px，还在「一簇」的尺度内。 */
+const MAX_DASHES = 26;
+/** 指针停多久算「停住」。 */
+const DWELL_MS = 420;
+/** 动多少像素以内仍算停住（手抖不算移动）。 */
+const DWELL_TOL = 3;
+/** 离开导轨 / 面板后多久收起。这道宽限是「跨过中间那道缝」的唯一通道。 */
+const CLOSE_MS = 180;
+/** 高斯衰减半径（px）：约三格之内还能看出隆起。 */
+const SIGMA = 30;
+/** 预览卡里正文的字数上限。 */
+const EXCERPT_LEN = 110;
+
+function textOf(node: Element | null): string {
+  if (!node) return '';
+  return (node.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+/** 标题之后、下一个标题之前的那一段文字（只取第一个块，够预览用了）。 */
+function excerptAfter(heading: HTMLElement): string {
+  let out = '';
+  let node = heading.nextElementSibling;
+  while (node && out.length < EXCERPT_LEN) {
+    if (/^H[1-6]$/.test(node.tagName)) break;
+    // 代码块 / 图表的文字进预览没有意义，跳过去接着找下一段
+    if (!node.matches('pre, .code-block, .diagram-block')) out += ` ${textOf(node)}`;
+    node = node.nextElementSibling;
+  }
+  return out.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_LEN);
+}
+
+/**
+ * 从作用域里读标题。
+ *
+ * 首页是 `<main data-outline>`：一格一个 `section`，名字取区块标题（图标是 svg，
+ * 没有文字，textContent 拿到的就是「关于」这类词）。
+ * 阅读页是正文容器：一格一个 h2/h3/h4，层级直接拿来缩进。
+ */
+function collect(scope: HTMLElement): OutlineItem[] {
+  const items: OutlineItem[] = [];
+  if (scope.tagName === 'MAIN') {
+    scope.querySelectorAll<HTMLElement>(':scope > section').forEach((section) => {
+      // 首屏 hero 只有一个 <img> 字标，没有可念的名字 —— 它不是「一节」，跳过
+      const label = textOf(section.querySelector('.section-heading'));
+      if (!label) return;
+      const lede = textOf(section.querySelector('.section-lede'));
+      items.push({
+        el: section,
+        label,
+        level: 2,
+        // 不是每节都有导语（关于 / 联系没有），退回正文第一段，别让预览卡空着
+        excerpt: (lede || textOf(section.querySelector('.about-text, p'))).slice(0, EXCERPT_LEN),
+      });
+    });
+    return items;
+  }
+  scope.querySelectorAll<HTMLElement>('h2, h3, h4').forEach((heading) => {
+    items.push({
+      el: heading,
+      label: textOf(heading) || '未命名',
+      level: Number(heading.tagName.slice(1)) || 2,
+      excerpt: excerptAfter(heading),
+    });
+  });
+  return items;
+}
+
+/**
+ * 挑出导轨上留哪几格（返回 items 的下标）。
+ *
+ * 全文放得下就全放。放不下时先削层级 —— 隐藏的子标题算在它上面那道短横里，
+ * 这也是 gogoga 的做法：读者在导轨上认的是「第几章」，不是「第几小节」。
+ * 连最浅的一级都放不下（一篇文章 30 个 h2）才退到等距抽样。
+ */
+function pickDashes(items: OutlineItem[]): number[] {
+  const all = items.map((_, i) => i);
+  if (items.length <= MAX_DASHES) return all;
+
+  const levels = [...new Set(items.map((item) => item.level))].sort((a, b) => a - b);
+  for (const cap of levels) {
+    const kept = all.filter((i) => items[i].level <= cap);
+    if (kept.length <= MAX_DASHES) return kept;
+  }
+  const step = Math.ceil(items.length / MAX_DASHES);
+  return all.filter((i) => i % step === 0);
+}
+
+function make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  return node;
+}
+
+function createRail(items: OutlineItem[]): void {
+  const dashIdx = pickDashes(items);
+  const baseLevel = Math.min(...items.map((item) => item.level));
+
+  /* 每个 item 归到哪道短横：自己不在导轨上时，算在上面最近的那一格。
+     这样「正在读第 3.4 小节」时，第 3 章那道短横照样亮。 */
+  const owner: number[] = [];
+  let cursor = 0;
+  for (let i = 0; i < items.length; i += 1) {
+    const at = dashIdx.indexOf(i);
+    if (at >= 0) cursor = at;
+    owner[i] = cursor;
+  }
+
+  /* 是 <div> 不是 <nav>：站点的全局规则直接挂在不带类名的 `nav` 上
+     （width:100%、height:58px、sticky、backdrop-filter），rail 会被当成第二条导航栏。
+     语义靠 role 补，样式靠自己的类。 */
+  const rail = make('div', 'outline-rail');
+  rail.setAttribute('role', 'navigation');
+  rail.setAttribute('aria-label', '页内大纲');
+
+  const dashes = make('div', 'outline-dashes');
+  const panel = make('div', 'outline-panel');
+  panel.hidden = true;
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', '大纲');
+
+  const preview = make('div', 'outline-preview');
+  preview.hidden = true;
+  preview.setAttribute('aria-hidden', 'true');
+  const previewTitle = make('span', 'outline-preview-title');
+  const previewText = make('span', 'outline-preview-text');
+  preview.append(previewTitle, previewText);
+
+  rail.append(dashes, preview, panel);
+
+  const dashNodes = dashIdx.map((itemIndex, at) => {
+    const item = items[itemIndex];
+    const dash = make('button', 'outline-dash');
+    dash.type = 'button';
+    dash.setAttribute('aria-label', item.label);
+    dash.setAttribute('aria-expanded', 'false');
+    // 只有当前那一格在 Tab 序列里，其余靠方向键 —— 否则一篇长文光大纲就要按 20 下
+    dash.tabIndex = at === 0 ? 0 : -1;
+    dash.addEventListener('click', () => {
+      jump(itemIndex);
+      closePanel(true);
+    });
+    dashes.append(dash);
+    return dash;
+  });
+
+  const rows = items.map((item, index) => {
+    const row = make('button', 'outline-row');
+    row.type = 'button';
+    row.tabIndex = -1;
+    row.style.setProperty('--lvl', String(item.level - baseLevel));
+    row.style.setProperty('--i', String(index));
+    row.textContent = item.label;
+    row.addEventListener('click', () => {
+      jump(index);
+      closePanel(true);
+    });
+    panel.append(row);
+    return row;
+  });
+
+  document.body.append(rail);
+
+  /* --- 几何：短横中心相对容器顶的距离 ---
+     容器是 fixed 并且只装短横，滚动不改变它的位置，所以只在尺寸变化时重量。
+     一次读一批 rect 算完，别在 pointermove 里做布局查询。 */
+  let centers: number[] = [];
+  let containerTop = 0;
+  function measure(): void {
+    const box = rail.getBoundingClientRect();
+    containerTop = box.top;
+    centers = dashNodes.map((dash) => {
+      const rect = dash.getBoundingClientRect();
+      return rect.top + rect.height / 2 - box.top;
+    });
+  }
+
+  let active = -1;
+  function setActive(itemIndex: number): void {
+    if (itemIndex === active) return;
+    active = itemIndex;
+    const at = owner[itemIndex];
+    dashNodes.forEach((dash, i) => {
+      dash.classList.toggle('is-active', i === at);
+      dash.tabIndex = i === at ? 0 : -1;
+    });
+    rows.forEach((row, i) => row.classList.toggle('is-active', i === itemIndex));
+  }
+
+  function currentItem(): number {
+    /* 判定线取视口 32% 处：比导航下沿低一档，读者目光落在正文上部时，
+       指示的正是「正在读」的那一节，而不是刚滚过去的那一节。 */
+    const line = window.innerHeight * 0.32;
+    let index = 0;
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i].el.getBoundingClientRect().top <= line) index = i;
+    }
+    return index;
+  }
+
+  let scrollTick = 0;
+  function syncActive(): void {
+    // 整条被 CSS 藏起来时（目录托盘打开 / 窄屏）不做无用功
+    if (scrollTick || !rail.offsetWidth) return;
+    scrollTick = requestAnimationFrame(() => {
+      scrollTick = 0;
+      setActive(currentItem());
+    });
+  }
+
+  function jump(itemIndex: number): void {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    items[itemIndex].el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    setActive(itemIndex);
+  }
+
+  /* --- 状态（开合与波峰都要读，声明放在最前面） --- */
+  let open = false;
+  let dwellTimer = 0;
+  let closeTimer = 0;
+  let pendingY = 0;
+  let lastY = Number.NEGATIVE_INFINITY;
+  let frame = 0;
+  /** 预览卡当前贴着的短横下标；-1 = 没有卡片。 */
+  let crestDash = -1;
+  /** 面板当前高亮的行下标；-1 = 没有高亮。 */
+  let crestRow = -1;
+
+  function setGrow(dash: HTMLElement, grow: number): void {
+    const value = Math.round(grow * 100) / 100;
+    const text = String(value);
+    if (dash.dataset.grow !== text) {
+      dash.dataset.grow = text;
+      dash.style.setProperty('--grow', text);
+    }
+  }
+
+  function resetWave(): void {
+    dashNodes.forEach((dash) => setGrow(dash, 0));
+    crestDash = -1;
+    preview.hidden = true;
+  }
+
+  /** 预览卡贴着当前那道短横，上下夹在容器里 —— 别让卡片滑出屏幕。 */
+  function showPreview(at: number): void {
+    if (crestDash === at && !preview.hidden) return;
+    crestDash = at;
+    const item = items[dashIdx[at]];
+    previewTitle.textContent = item.label;
+    previewText.textContent = item.excerpt;
+    previewText.hidden = !item.excerpt;
+    preview.hidden = false;
+    const height = preview.offsetHeight;
+    const room = rail.offsetHeight;
+    preview.style.top = `${Math.round(Math.max(0, Math.min(centers[at] - height / 2, room - height)))}px`;
+  }
+
+  /** 面板打开时，波峰不叠一张预览卡，改成选中面板里对应的那一行。 */
+  function highlightRow(at: number): void {
+    const index = dashIdx[at];
+    if (crestRow === index) return;
+    crestRow = index;
+    rows.forEach((row, i) => row.classList.toggle('is-crest', i === index));
+    // 手动滚动面板，不用 scrollIntoView：后者会连带滚动文档
+    const row = rows[index];
+    if (row.offsetTop < panel.scrollTop) panel.scrollTop = row.offsetTop - 8;
+    else if (row.offsetTop + row.offsetHeight > panel.scrollTop + panel.clientHeight) {
+      panel.scrollTop = row.offsetTop + row.offsetHeight - panel.clientHeight + 8;
+    }
+  }
+
+  function paint(): void {
+    frame = 0;
+    let best = 0;
+    let bestDy = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < dashNodes.length; i += 1) {
+      const dy = pendingY - (containerTop + centers[i]);
+      setGrow(dashNodes[i], Math.exp(-((dy / SIGMA) ** 2)));
+      const distance = Math.abs(dy);
+      if (distance < bestDy) {
+        bestDy = distance;
+        best = i;
+      }
+    }
+    if (open) highlightRow(best);
+    else showPreview(best);
+  }
+
+  function scrollRowIntoPanel(row: HTMLElement): void {
+    if (row.offsetTop < panel.scrollTop) panel.scrollTop = row.offsetTop - 8;
+    else if (row.offsetTop + row.offsetHeight > panel.scrollTop + panel.clientHeight) {
+      panel.scrollTop = row.offsetTop + row.offsetHeight - panel.clientHeight + 8;
+    }
+  }
+
+  function openPanel(): void {
+    if (open || !items.length) return;
+    open = true;
+    preview.hidden = true;
+    crestDash = -1;
+    crestRow = -1;
+    dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'true'));
+    panel.hidden = false;
+    // 当前章节先滚进面板视野，长文打开时才不会停在第 1 章
+    const row = rows[active < 0 ? 0 : active];
+    panel.scrollTop = Math.max(0, row.offsetTop - panel.clientHeight / 2);
+    // 逐行入场要等面板有尺寸之后再挂类，否则第一次过渡会被 display 的变化吃掉
+    requestAnimationFrame(() => rail.classList.add('is-open'));
+  }
+
+  function closePanel(immediate?: boolean): void {
+    window.clearTimeout(closeTimer);
+    window.clearTimeout(dwellTimer);
+    dwellTimer = 0;
+    if (!open) return;
+    open = false;
+    rail.classList.remove('is-open');
+    dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'false'));
+    if (immediate) {
+      panel.hidden = true;
+      return;
+    }
+    // 留一档退场：面板直接消失会像被切掉
+    closeTimer = window.setTimeout(() => {
+      if (!open) panel.hidden = true;
+    }, 180);
+  }
+
+  function armDwell(): void {
+    window.clearTimeout(dwellTimer);
+    dwellTimer = window.setTimeout(() => {
+      dwellTimer = 0;
+      if (!open) openPanel();
+    }, DWELL_MS);
+  }
+
+  rail.addEventListener('pointerenter', () => {
+    window.clearTimeout(closeTimer);
+    window.clearTimeout(dwellTimer);
+    dwellTimer = 0;
+  });
+
+  rail.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    pendingY = event.clientY;
+    /* 只有「真的动了」才重置停留计时。反过来，扫动时每次移动都把计时推后，
+       所以扫过导轨永远不会展开面板 —— 停住才展开，这是它唯一的意义。 */
+    if (Math.abs(pendingY - lastY) > DWELL_TOL) {
+      lastY = pendingY;
+      armDwell();
+    } else if (!dwellTimer && !open) {
+      armDwell();
+    }
+    if (!frame) frame = requestAnimationFrame(paint);
+  });
+
+  rail.addEventListener('pointerleave', () => {
+    window.clearTimeout(dwellTimer);
+    dwellTimer = 0;
+    resetWave();
+    if (!open) return;
+    // 指针跨过导轨与面板之间那 8px 时会先 leave、再 enter：这道宽限就是那座桥
+    window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => closePanel(), CLOSE_MS);
+  });
+
+  rail.addEventListener('pointercancel', () => {
+    resetWave();
+    closePanel(true);
+  });
+
+  /* --- 键盘：导轨是一个 Tab 停靠点，方向键在格间走，回车展开完整大纲 --- */
+  function focusDash(at: number): void {
+    dashNodes.forEach((dash, i) => {
+      dash.tabIndex = i === at ? 0 : -1;
+    });
+    dashNodes[at].focus();
+  }
+
+  function focusRow(index: number): void {
+    rows[index].focus({ preventScroll: true });
+    scrollRowIntoPanel(rows[index]);
+  }
+
+  rail.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const dash = target.closest<HTMLElement>('.outline-dash');
+    const row = target.closest<HTMLElement>('.outline-row');
+
+    if (event.key === 'Escape') {
+      if (!open) return;
+      event.preventDefault();
+      closePanel(true);
+      if (row) focusDash(owner[active < 0 ? 0 : active]);
+      return;
+    }
+
+    if (row) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      const next = rows.indexOf(row as HTMLButtonElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next >= 0 && next < rows.length) focusRow(next);
+      return;
+    }
+
+    if (!dash) return;
+    const at = dashNodes.indexOf(dash as HTMLButtonElement);
+
+    // 回车不是「跳过去」，是「展开完整大纲」—— 导轨上的大纲是按层级削过的
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openPanel();
+      focusRow(active < 0 ? 0 : active);
+      return;
+    }
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      openPanel();
+      focusRow(active < 0 ? 0 : active);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const next = at + (event.key === 'ArrowDown' ? 1 : -1);
+    if (next < 0 || next >= dashNodes.length) return;
+    focusDash(next);
+    setActive(dashIdx[next]);
+  });
+
+  // 焦点 / 指针落到导轨外（点了别处）就收起：面板是浮层，不该挂在屏幕上
+  document.addEventListener('pointerdown', (event) => {
+    if (!open) return;
+    const target = event.target;
+    if (target instanceof Node && rail.contains(target)) return;
+    closePanel();
+  });
+
+  window.addEventListener(
+    'resize',
+    () => {
+      measure();
+      syncActive();
+    },
+    { passive: true }
+  );
+  /* 导轨会整条 display: none（目录托盘打开 / 窄屏），而它一露出来尺寸就变了。
+     用 ResizeObserver 而不是在 pointerenter 里补一次量：显隐、断点、字号变化
+     都走同一条路径，也不会在每次进导轨时多做一次布局查询。 */
+  new ResizeObserver(() => {
+    measure();
+    syncActive();
+  }).observe(rail);
+  window.addEventListener('scroll', syncActive, { passive: true });
+
+  measure();
+  setActive(currentItem());
+}
+
+function init(): void {
+  /* 触屏没有 hover：这套交互的前三拍（悬停 / 停留 / 扫动）一个都不成立，
+     与其在手机上留一条只会挡字的短横，不如交回各自原有的导航（目录抽屉 / 导航图标）。 */
+  if (window.matchMedia('(hover: none)').matches) return;
+  const scope = document.querySelector<HTMLElement>('[data-outline]');
+  if (!scope) return;
+  const items = collect(scope);
+  if (items.length < MIN_ITEMS) return;
+  /* 高度判据必须等资源就位再量：DOMContentLoaded 时字体和图片还没撑开，
+     同一个小窝详情页能差出半屏，判据会随加载时机变。导轨是 fixed 的，
+     晚一步出现不引起布局偏移，所以宁可等到 load。 */
+  if (document.documentElement.scrollHeight < window.innerHeight * MIN_SCREENS) return;
+  createRail(items);
+}
+
+if (document.readyState === 'complete') {
+  init();
+} else {
+  window.addEventListener('load', init, { once: true });
+}
