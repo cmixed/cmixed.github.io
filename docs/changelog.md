@@ -479,3 +479,9 @@
 - **深浅各一套，但不是两套脚本**：暗色 `--fx-core/after/pulse/streak/surface` 走薄荷 / accent 青，浅色走深青「墨」色；脚本不读 `data-theme`，颜色全部由 CSS 消费。新增 `--fx-*-size` 尺寸 token，浅色光核 / 脉冲更小。
 - **降级**：触屏只保留点击脉冲，CSS 把光核 / 余晖 / 尾迹藏掉；`prefers-reduced-motion` 下脚本直接不启动，`.fx` 也 `display: none`；`public/404.html` 同步了新的 DOM 层样式并删掉旧 canvas 规则。
 - **校验**：`npx vp check` 全绿；`npx vp test run` **47 文件 / 392 项**全过（新增 `cursor-fx.test.ts` 5 项）；`npm run build` 通过；`pnpm color-docs --check` 110 个 token 已同步；404 页实测 `canvas=0`、`.fx-core` 正常创建、无控制台错误。
+
+## 2026-12-09 21:55 修正速度尾迹的指针锚点
+
+- **现象**：快速移动时 `.fx-streak` 与鼠标尾部错位。原因是元素用 `translate3d(midX, midY)` 定位时，`midX` 已经扣掉半条长度，但元素自身中心还停在 `midX + 宽度/2`，等于整条线以指针为中心向两侧展开（还会向前探出半条）。
+- **修正**：`.fx-streak` 用 `margin-left: calc(var(--fx-streak-len) / -2)`、`margin-top: -1px` 先把元素中心移到原点；JS 继续把中心放在「指针后方半条」的位置，右端因此落在指针上。尾迹长度同时收到 96px、最大不透明度收到 0.45，避免像一条脱离指针的直线。
+- **护栏**：`cursor-fx.test.ts` 增加 `STREAK_LEN / 2` 与 `margin-left: calc(...)` 两条断言。
