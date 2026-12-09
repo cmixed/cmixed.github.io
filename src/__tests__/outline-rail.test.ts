@@ -121,12 +121,15 @@ describe('浮动大纲', () => {
     const hiding = [...css.matchAll(/[^}]*\.outline-rail[^{]*\{[^}]*display:\s*none/g)].map(
       (m) => m[0]
     );
-    expect(hiding.length, '应当只剩打印一条隐藏规则').toBe(1);
-    expect(hiding[0]).toMatch(/@media print/);
+    expect(hiding.length, '应当只剩打印与手动关闭两条隐藏规则').toBe(2);
+    for (const rule of hiding) {
+      expect(rule).toMatch(/@media print|data-outline-hidden/);
+    }
   });
 
-  it('打印不出现；≤1023px 保留 16px 短横', () => {
+  it('打印 / 手动关闭不出现；≤1023px 保留 16px 短横', () => {
     expect(css).toMatch(/@media print \{\s*\.outline-rail \{\s*display: none;/);
+    expect(css).toContain('html[data-outline-hidden] .outline-rail');
     expect(css).toMatch(
       /@media \(max-width: 1023px\) \{\s*\.outline-rail \{[\s\S]*?--outline-base: 8px;[\s\S]*?--outline-extra: 8px;/
     );

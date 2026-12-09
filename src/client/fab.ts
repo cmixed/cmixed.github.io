@@ -74,6 +74,8 @@
     /* 页面入口：两张叠起来的页面（后一张露出右上角）。 */
     pages:
       '<rect x="4.6" y="5.6" width="9.8" height="13" rx="1.8"/><path d="M7.8 3.6h9.4a2 2 0 0 1 2 2v10.8"/>',
+    /* 右侧大纲：三条右对齐的短横，和页面右缘的导轨同一形态。 */
+    outline: '<path d="M12.6 7h6.8"/><path d="M15.2 12h4.2"/><path d="M17.4 17h2"/>',
   } as const;
 
   type IconName = keyof typeof ICONS;
@@ -451,12 +453,18 @@
       <span class="settings-row-icon">${svg('pages')}</span>
       <span class="settings-row-text"><span class="settings-row-label">显示坞内页面入口</span><span class="settings-row-hint">主页 / 个人博客 / 资源小窝三颗</span></span>
       <span class="settings-switch" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="settings-row" role="switch" aria-checked="true" data-setting="outline">
+      <span class="settings-row-icon">${svg('outline')}</span>
+      <span class="settings-row-text"><span class="settings-row-label">显示右侧大纲</span><span class="settings-row-hint">页面右侧的浮动目录条</span></span>
+      <span class="settings-switch" aria-hidden="true"></span>
     </button>`;
   document.body.append(settingsPanel);
 
   const DOCK_KEY = 'dock';
   const PIN_KEY = 'pins';
   const DOCK_PAGES_KEY = 'dockPages';
+  const OUTLINE_KEY = 'outline';
 
   function setRow(key: string, on: boolean): void {
     settingsPanel
@@ -545,13 +553,20 @@
     setRow('dockPages', show);
   }
 
+  function applyOutline(show: boolean): void {
+    document.documentElement.toggleAttribute('data-outline-hidden', !show);
+    setRow('outline', show);
+  }
+
   let dockOn = true;
   let pinsOn = true;
   let dockPagesOn = true;
+  let outlineOn = true;
   try {
     dockOn = localStorage.getItem(DOCK_KEY) !== 'off';
     pinsOn = localStorage.getItem(PIN_KEY) !== 'off';
     dockPagesOn = localStorage.getItem(DOCK_PAGES_KEY) !== 'off';
+    outlineOn = localStorage.getItem(OUTLINE_KEY) !== 'off';
   } catch {
     // 隐私模式下 localStorage 不可用，按默认显示处理
   }
@@ -588,6 +603,16 @@
       applyDockPages(dockPagesOn);
       try {
         localStorage.setItem(DOCK_PAGES_KEY, dockPagesOn ? 'on' : 'off');
+      } catch {
+        // 同上
+      }
+      return;
+    }
+    if (key === 'outline') {
+      outlineOn = next;
+      applyOutline(outlineOn);
+      try {
+        localStorage.setItem(OUTLINE_KEY, outlineOn ? 'on' : 'off');
       } catch {
         // 同上
       }
@@ -719,4 +744,5 @@
   applyDock(dockOn);
   applyPins(pinsOn);
   applyDockPages(dockPagesOn);
+  applyOutline(outlineOn);
 })();

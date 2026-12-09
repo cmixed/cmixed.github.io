@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test';
  *
  * 主页原来的五个本页锚点（关于 / 项目 / 博客 / 资源 / 联系）与移动端抽屉一起撤掉：
  * 右侧目录导轨和底部坞已经承担「跳到哪一节 / 去哪一页」，导航右组只留设置与主题。
- * 设置面板把三件事收进一块：坞显隐、置顶标记显隐、坞内页面入口显隐。
+ * 设置面板把四件事收进一块：坞显隐、置顶标记显隐、坞内页面入口显隐、右侧大纲显隐。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (p: string): string => readFileSync(join(ROOT, p), 'utf-8');
@@ -50,15 +50,16 @@ describe('导航右组', () => {
     expect(css).toContain('.nav-tools .settings-toggle');
   });
 
-  it('设置面板是三行 role=switch，状态写回 localStorage', () => {
+  it('设置面板是四行 role=switch，状态写回 localStorage', () => {
     expect(fab).toContain("settingsPanel.className = 'nav-settings'");
     expect(fab).toContain('role="switch"');
-    for (const key of ['dock', 'pins', 'dockPages']) {
+    for (const key of ['dock', 'pins', 'dockPages', 'outline']) {
       expect(fab).toContain(`data-setting="${key}"`);
     }
     expect(fab).toContain('localStorage.getItem(DOCK_KEY)');
     expect(fab).toContain('localStorage.getItem(PIN_KEY)');
     expect(fab).toContain('localStorage.getItem(DOCK_PAGES_KEY)');
+    expect(fab).toContain('localStorage.getItem(OUTLINE_KEY)');
     expect(fab).toContain("setAttribute('aria-checked', String(on))");
     // 三行是按钮，键盘 Enter / Space 天然可用；Esc 收起并把焦点还给设置钮
     expect(fab).toContain("event.key === 'Escape'");
@@ -82,5 +83,12 @@ describe('导航右组', () => {
     expect(fab).toContain("toggleAttribute('data-pin-hidden', !show)");
     expect(css).toContain('html[data-pin-hidden] .pin-mark');
     expect(css).toContain('.card.is-pinned::before');
+  });
+
+  it('右侧大纲开关只藏页面导轨，不影响弹窗内导轨', () => {
+    expect(fab).toContain("toggleAttribute('data-outline-hidden', !show)");
+    expect(fab).toContain("const OUTLINE_KEY = 'outline'");
+    expect(css).toContain('html[data-outline-hidden] .outline-rail');
+    expect(css).not.toContain('html[data-outline-hidden] .site-modal-actions');
   });
 });
