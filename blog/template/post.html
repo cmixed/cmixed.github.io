@@ -479,7 +479,7 @@
 
         /* 正文排版（标题 / 段落 / 代码 / 引用 / 表格 / 图片）在 style.css 的 .md-body 里，
            和首页「关于本站」悬浮框共用同一份；这里只留文章页自己的东西：
-           区块虚拟化、首行缩进开关、代码块语言角标、mermaid 图。 */
+           区块虚拟化、首行缩进开关、代码块语言角标、图表。 */
         /* 正文区块不是「页面分区」。全局 `section { padding: 4rem 2rem }` 是给首页那些
            整屏分带用的，套进文章里就变成：每个区块上下各 64px、左右各 32px ——
            两段之间因此有 64 + 64 + h2 的 40 = 168px 空白，正文还被整体缩进 32px。
@@ -541,15 +541,21 @@
             pointer-events: none;
         }
 
-        .blog-article-content .mermaid-diagram {
+        /* 图表：源是 Mermaid 语法，构建期由 pele 内联成 SVG（见 blog/build.ts）。
+           内联而不出图文件，是因为 pele 的配色全部挂在 --pele-* 变量上：
+           内联才能跟着 [data-theme] 一起换色，也就不必再「浅/深各一张位图、
+           用 CSS 互相隐藏」——那种写法下两张图都得下载，且第二张永远用不上。 */
+        .diagram-block {
             position: relative;
             margin: 1.5rem 0;
             padding-top: 2.3rem;
             text-align: center;
         }
 
-        .blog-article-content .mermaid-diagram::before {
-            content: 'mermaid';
+        /* 角标取渲染器报出的图种（classDiagram / flowchart …），字号材质与
+           代码块的语言角标同一档，读者一眼能认出这是「图」而不是代码。 */
+        .diagram-block::before {
+            content: attr(data-type);
             position: absolute;
             top: 0.55rem;
             left: 0.75rem;
@@ -566,25 +572,24 @@
             pointer-events: none;
         }
 
-        .mermaid-img-dark,
-        .mermaid-img-light {
+        /* 站点 token → pele 变量，只在这一处出现。
+           --pele-bg 取面板色而不是 transparent：序列图的备注框、边标签的垫底
+           都直接铺它，透明会把正文行的笔画透上来。
+           字号/字形不设：不写 --pele-font 时 pele 沿用容器字体，正文与图里的字
+           因此是同一个字体栈（写死一份变量反而会让它和正文分家）。 */
+        .diagram-block .pele {
+            --pele-bg: var(--bg-card);
+            --pele-fg: var(--text);
+            --pele-muted: var(--text-dim);
+            --pele-line: var(--text-dim);
+            --pele-surface: var(--bg-secondary);
+            --pele-surface-alt: var(--bg-card);
+            --pele-border: var(--text-muted);
+            --pele-accent: var(--accent-solid);
             display: block;
+            margin: 0 auto;
             max-width: 100%;
             height: auto;
-            margin: 0 auto;
-            border-radius: 8px;
-        }
-
-        .mermaid-img-dark {
-            display: none;
-        }
-
-        [data-theme="dark"] .mermaid-img-dark {
-            display: block;
-        }
-
-        [data-theme="dark"] .mermaid-img-light {
-            display: none;
         }
 
         /* Prev/Next navigation */

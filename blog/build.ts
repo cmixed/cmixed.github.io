@@ -1,20 +1,10 @@
-import {
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  mkdirSync,
-  copyFileSync,
-  statSync,
-  unlinkSync,
-} from 'fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync, statSync } from 'fs';
 import { join, basename } from 'path';
 import { marked } from 'marked';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
-import { execFile } from 'child_process';
-import { promisify } from 'util';
-import { tmpdir } from 'os';
-import { randomBytes, createHash } from 'crypto';
+import { createHash } from 'crypto';
+import { PeleError, render as renderDiagramSvg } from 'pele';
 import {
   countAndSortNames,
   countImages,
@@ -29,9 +19,7 @@ import {
 import { renderCard } from '../src/lib/card';
 import { cardAttribute, replaceIcons } from '../src/lib/icons';
 
-const execFileAsync = promisify(execFile);
-
-// --- Mermaid pre-rendering via mmdc → SVG → sharp → AVIF ---
+// --- Diagram pre-rendering: Mermaid source → pele → inline SVG ---
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 /* 产物脚本是固定文件名，浏览器/CDN 按 URL 缓存 —— 改了内容、用户拿到的还是旧版。
@@ -53,126 +41,60 @@ function withScriptVersions(html: string): string {
   );
 }
 
-const MERMAID_CACHE_DIR = join(__dirname, 'mermaid-cache');
-const MAX_WIDTH = 1200;
-const DPR = 2;
+function escapeCode(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-async function renderMermaidPng(def: string, theme: string): Promise<Buffer> {
-  const tmpId = randomBytes(6).toString('hex');
-  const tmpDir = tmpdir();
-  const inputFile = join(tmpDir, `mermaid-${tmpId}.mmd`);
-  const outputFile = join(tmpDir, `mermaid-${tmpId}.png`);
+/* pele（obsidianmd/pele）在构建期把 Mermaid 源码渲成 SVG，同步、无浏览器、无网络。
+   相比原来 mmdc → PNG → AVIF 那一套：不再为每张图各出一份浅色/深色位图，
+   因为 pele 的配色全挂在 `--pele-*` 自定义属性上（映射写在 post.html 的「图表」一节），
+   同一份内联 SVG 随 [data-theme] 换色，也就不用两张 <img> 靠 CSS 互相隐藏。
+   SVG 带 viewBox 与 width/height，图片尺寸在 HTML 里就确定，不产生 CLS。 */
+const DIAGRAM_PADDING = 10;
 
-  writeFileSync(inputFile, def);
-
+function renderDiagram(def: string): string {
+  const hash = createHash('md5').update(def).digest('hex').slice(0, 10);
   try {
-    const binPath = join(__dirname, '..', 'node_modules', '.bin', 'mmdc');
-    const puppeteerConfig = join(__dirname, 'puppeteer-config.json');
-    await execFileAsync(binPath, [
-      '-i',
-      inputFile,
-      '-o',
-      outputFile,
-      '-t',
-      theme === 'dark' ? 'dark' : 'default',
-      '-b',
-      'transparent',
-      '-s',
-      String(DPR),
-      '--quiet',
-      '--puppeteerConfigFile',
-      puppeteerConfig,
-    ]);
-    return readFileSync(outputFile);
-  } finally {
-    try {
-      unlinkSync(inputFile);
-    } catch {
-      /* ignore */
-    }
-    try {
-      unlinkSync(outputFile);
-    } catch {
-      /* ignore */
-    }
+    const { svg, mermaidType } = renderDiagramSvg(def, {
+      // SVG 内部的 id 全是全局的：同一页多张图必须各带前缀，否则 defs/marker 互相覆盖
+      idPrefix: `dg-${hash}`,
+      padding: DIAGRAM_PADDING,
+    });
+    return `<div class="diagram-block" data-type="${escapeCode(mermaidType)}">${svg}</div>`;
+  } catch (error) {
+    const detail =
+      error instanceof PeleError
+        ? `${error.code}${error.line ? ` @${error.line}:${error.column}` : ''} ${error.message}`
+        : String(error);
+    console.error(`Diagram render failed (${detail}): ${def.slice(0, 80)}`);
+    // 失败时退回源码块：读者看到的是能读的 Mermaid 原文，而不是一个空占位
+    return `<pre><code class="language-mermaid">${escapeCode(def)}</code></pre>`;
   }
 }
 
-function hashMermaidDef(def: string): string {
-  return createHash('md5').update(def).digest('hex').slice(0, 12);
-}
-
-async function renderMermaidBlocks(html: string, outDir: string): Promise<string> {
-  const placeholderRe = /<!--MERMAID:(\S+?)-->/g;
+function renderDiagramBlocks(html: string): string {
+  const placeholderRe = /<!--DIAGRAM:(\S+?)-->/g;
   if (!placeholderRe.test(html)) return html;
 
-  mkdirSync(MERMAID_CACHE_DIR, { recursive: true });
-  const mermaidDir = join(outDir, 'mermaid');
-  mkdirSync(mermaidDir, { recursive: true });
+  const rendered = new Map<string, string>();
+  let count = 0;
 
-  let counter = 0;
-  const results = new Map<string, string>();
-
-  const defs = new Map<string, string>();
-  html.replace(placeholderRe, (_match, b64) => {
-    if (!defs.has(b64)) defs.set(b64, Buffer.from(b64, 'base64').toString('utf-8'));
-    return '';
+  const out = html.replace(placeholderRe, (_match, b64: string) => {
+    let html = rendered.get(b64);
+    if (html === undefined) {
+      html = renderDiagram(Buffer.from(b64, 'base64').toString('utf-8'));
+      rendered.set(b64, html);
+      count++;
+    }
+    return html;
   });
 
-  for (const [b64, def] of defs) {
-    const hash = hashMermaidDef(def);
-    const lightPath = join(mermaidDir, `${hash}-light.avif`);
-    const darkPath = join(mermaidDir, `${hash}-dark.avif`);
-    const cacheFile = join(MERMAID_CACHE_DIR, `${hash}.json`);
-
-    // Skip if AVIF already exists
-    try {
-      statSync(lightPath);
-      statSync(darkPath);
-      const cached = JSON.parse(readFileSync(cacheFile, 'utf-8'));
-      results.set(b64, buildMermaidImgHtml(hash, cached.w, cached.h));
-      counter++;
-      continue;
-    } catch {
-      // AVIF not cached, render below
-    }
-
-    try {
-      const lightPng = await renderMermaidPng(def, 'default');
-      const darkPng = await renderMermaidPng(def, 'dark');
-
-      const lightMeta = await sharp(lightPng).metadata();
-      const origW = lightMeta.width || 100;
-      const origH = lightMeta.height || 100;
-
-      const scale = Math.min(1, MAX_WIDTH / (origW / DPR));
-      const outW = Math.round((origW / DPR) * scale);
-      const outH = Math.round((origH / DPR) * scale);
-
-      await Promise.all([
-        sharp(lightPng).resize(outW, outH).avif({ quality: 70, effort: 4 }).toFile(lightPath),
-        sharp(darkPng).resize(outW, outH).avif({ quality: 70, effort: 4 }).toFile(darkPath),
-      ]);
-
-      writeFileSync(cacheFile, JSON.stringify({ w: outW, h: outH }));
-      results.set(b64, buildMermaidImgHtml(hash, outW, outH));
-      counter++;
-    } catch (err) {
-      console.error(`Mermaid render failed for: ${def.slice(0, 60)}...`, err);
-      results.set(b64, `<pre><code class="language-mermaid">${def}</code></pre>`);
-    }
-  }
-
-  if (counter > 0) console.log(`  ✓ Rendered ${counter} mermaid diagram(s) as AVIF`);
-
-  return html.replace(placeholderRe, (_match, b64) => results.get(b64) || '');
-}
-
-function buildMermaidImgHtml(hash: string, w: number, h: number): string {
-  return `<div class="mermaid-diagram">
-<img class="mermaid-img-light" src="mermaid/${hash}-light.avif" width="${w}" height="${h}" alt="Mermaid diagram" loading="lazy" decoding="async">
-<img class="mermaid-img-dark" src="mermaid/${hash}-dark.avif" width="${w}" height="${h}" alt="Mermaid diagram" loading="lazy" decoding="async">
-</div>`;
+  if (count > 0) console.log(`  ✓ Rendered ${count} diagram(s) as inline SVG`);
+  return out;
 }
 
 interface PostInfo {
@@ -216,17 +138,13 @@ marked.use({
     },
     code({ text, lang }: { text: string; lang?: string; escaped?: boolean }): string {
       if (lang === 'mermaid') {
-        // Encode definition as base64 in a comment placeholder for build-time rendering
+        /* 源码 base64 进注释占位，构建期再换成 SVG：渲染是同步的，但占位让
+           「先跑完整性检查、后渲染」这个顺序不受影响，也让同一段图只渲一次。 */
         const b64 = Buffer.from(text.trim()).toString('base64');
-        return `<!--MERMAID:${b64}-->`;
+        return `<!--DIAGRAM:${b64}-->`;
       }
-      const escaped = text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
       const langClass = lang ? ` class="language-${lang}"` : '';
-      return `<pre><code${langClass}>${escaped}</code></pre>`;
+      return `<pre><code${langClass}>${escapeCode(text)}</code></pre>`;
     },
   },
   extensions: [
@@ -366,9 +284,9 @@ async function build(): Promise<void> {
     const htmlMarked = (marked(body) as string)
       .replace(/<table>/g, '<div class="table-wrapper"><table>')
       .replace(/<\/table>/g, '</table></div>');
-    // Pre-render mermaid diagrams to AVIF images (dark + light)
-    const htmlWithMermaid = await renderMermaidBlocks(htmlMarked, outDir);
-    const htmlBase = await addImageDimensions(htmlWithMermaid, info.assetsDir);
+    // Pre-render Mermaid diagrams as inline SVG (themed by CSS variables)
+    const htmlWithDiagrams = renderDiagramBlocks(htmlMarked);
+    const htmlBase = await addImageDimensions(htmlWithDiagrams, info.assetsDir);
     const readTime = estimateReadTime(body);
 
     // 最后修改日期：frontmatter > 最后一次 git 提交 > 文件 mtime
@@ -384,7 +302,7 @@ async function build(): Promise<void> {
       description: meta.description || '',
       readTime,
       wordCount: countWords(body),
-      imageCount: countImages(htmlWithMermaid),
+      imageCount: countImages(htmlWithDiagrams),
       pinned: meta.pinned === true,
     });
 
@@ -703,7 +621,7 @@ ${sitemapUrls}
   if (cssFiles.length > 0)
     writeFileSync(join(outDir, 'style.css'), readFileSync(join(cssDir, cssFiles[0]), 'utf-8'));
 
-  // Copy vendor scripts (self-hosted highlight.js, mermaid.js)
+  // Copy vendor scripts (self-hosted highlight.js)
   const vendorDir = join(__dirname, 'vendor');
   if (statSync(vendorDir).isDirectory()) {
     copyDirSync(vendorDir, join(outDir, 'vendor'));

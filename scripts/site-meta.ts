@@ -2,7 +2,7 @@
  *
  * 两份内容都只在「构建时」存在：
  *   - 关于本站 = README.md 渲染成 HTML（marked，和博客同一套解析器，但用默认配置：
- *     不要博客那套 mermaid / 代码块角标的自定义 renderer）
+ *     不要博客那套图表 / 代码块角标的自定义 renderer）
  *   - 更新日志 = git 提交记录（约定式提交拆出 type / scope）
  *
  * 拆成两个文件（和 scripts/client-scripts.ts 一样用 Vite 插件发）：

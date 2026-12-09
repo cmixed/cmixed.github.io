@@ -6052,7 +6052,7 @@ html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
 /* ===== MARKDOWN 正文（唯一来源） =====
    博客文章页（.blog-article-content）与首页「关于本站」悬浮框（.md-body）共用这一份：
    标题 / 段落 / 代码 / 引用 / 表格 / 图片的排版只在这里改，改一次两边都变。
-   文章页独有的东西（TOC、mermaid、代码语言角标、首行缩进开关）留在 blog/template/post.html。
+   文章页独有的东西（TOC、图表、代码语言角标、首行缩进开关）留在 blog/template/post.html。
    代码块用不透明面板（--bg-card）：0.78 的膜压在代码上会读不动。 */
 .md-body {
     line-height: 1.9;
