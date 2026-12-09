@@ -206,7 +206,10 @@
     edgeAt = now;
     const layers = Array.from(document.querySelectorAll<HTMLElement>('main, footer'));
     for (const el of layers) el.classList.remove('edge-bounce');
-    void document.body.offsetWidth;
+    // 读一次几何量强制回流：不回流的话，同一个动画类在移除后立刻加回不会重播。
+    // 用 getBoundingClientRect 而不是 `void el.offsetWidth` —— 后者会被
+    // oxlint 的 no-meaningless-void-operator 判成无意义表达式。
+    document.body.getBoundingClientRect();
     for (const el of layers) el.classList.add('edge-bounce');
     window.setTimeout(() => {
       for (const el of layers) el.classList.remove('edge-bounce');

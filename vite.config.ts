@@ -184,6 +184,9 @@ export default defineConfig({
   },
   css: {
     transformer: 'lightningcss',
-    devSourcemap: false,
+  },
+  // Vite 8 起 `css.devSourcemap` 废弃，改名到 dev.sourcemap.css
+  dev: {
+    sourcemap: { css: false },
   },
 });

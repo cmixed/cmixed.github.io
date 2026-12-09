@@ -37,20 +37,20 @@
     "quarter-summary": "tsx scripts/quarter-summary.ts"
   },
   "devDependencies": {
-    "@iconify-json/logos": "^1.2.20",
-    "@mermaid-js/mermaid-cli": "^11.16.0",
-    "@types/node": "^26.2.0",
+    "@iconify-json/logos": "^1.2.21",
+    "@mermaid-js/mermaid-cli": "^12.2.0",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
-    "markdownlint": "0.42.1",
-    "marked": "^18.0.10",
-    "mermaid": "^11.17.0",
-    "puppeteer": "25.10.0",
-    "sharp": "^0.35.3",
-    "simple-icons": "^16.38.0",
-    "tsx": "^4.23.12",
-    "typescript": "^6.0.3",
+    "markdownlint": "0.42.2",
+    "marked": "^18.4.1",
+    "mermaid": "^12.4.1",
+    "puppeteer": "26.0.0",
+    "sharp": "^0.35.6",
+    "simple-icons": "^16.40.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }

@@ -34,7 +34,9 @@
   function playSheen(): void {
     if (sheenTimer) clearTimeout(sheenTimer);
     h.removeAttribute('data-sheen');
-    void h.offsetWidth;
+    // 强制回流，确保同名动画能重新播（getBoundingClientRect 同效，且不会被
+    // no-meaningless-void-operator 判成无意义表达式）
+    h.getBoundingClientRect();
     h.setAttribute('data-sheen', '');
     sheenTimer = setTimeout(() => {
       h.removeAttribute('data-sheen');
