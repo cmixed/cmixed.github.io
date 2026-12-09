@@ -19,7 +19,7 @@
 - **语言**：TypeScript 6；前端零框架，无运行时依赖
 - **样式**：原生 CSS，深色 / 浅色双主题，无预处理器
 - **Markdown**：marked（自定义扩展，支持 `==高亮==` 语法）
-- **图表**：Mermaid（构建时预渲染为 AVIF 图片）
+- **图表**：pele（`mermaid` 代码块在构建期渲染成内联 SVG，配色跟随主题变量）
 - **图片处理**：sharp（PNG → AVIF 转换）
 - **语法高亮**：highlight.js（按需构建，仅包含实际使用的语言）
 - **测试**：Vitest（由 Vite+ 提供）
@@ -31,7 +31,7 @@
 - 自定义 Markdown 博客引擎：目录（长文自动折叠）、代码高亮、Mermaid、阅读时长与字数统计、置顶、上一篇 / 下一篇、RSS、标签筛选
 - 自定义资源下载中心（nook）：分类 + 置顶、文件下载或外链访问、详情页 Markdown 正文
 - 博客与资源列表支持实时搜索（标题 / 摘要 / 标签 / 分类，可与标签、分类筛选叠加）；索引在构建时写进列表项的 `data-search`，纯前端、无后端
-- 图片 AVIF 优先：构建脚本把文章图片转成 AVIF；Mermaid 图表在构建时预渲染，运行时零渲染开销
+- 图片 AVIF 优先：构建脚本把文章图片转成 AVIF；图表（`mermaid` 代码块）在构建时渲染成内联 SVG —— 不占图片请求、浅深色共用同一份 DOM，运行时零渲染开销
 - 深色 / 浅色主题切换（localStorage 持久化；首次访问按系统 `prefers-color-scheme` 初始化）
 - 全站导航栏统一：主页、博客列表 / 文章、资源列表 / 详情、三套 404 页共用同一套 58px 高的 sticky 导航（同一材质层、同一内边距断点）；导航左组写 URL slug 的大写形态（BLOG / NOOK），中文全称（个人博客 / 资源小窝）沉在底部坞的标签与 `aria-label`；移动端抽屉关闭时不产生横向溢出，极窄屏（≤360px）自动让位
 - 可访问性与动效降级：语义化标签与 aria 标注（主题开关 / 搜索 / 搜索清除 / 菜单都有可读名称）、键盘可达；动效统一完整播放（不再提供站内「降级动效」开关），仅在系统开启 `prefers-reduced-motion` 时降级 —— 漂移、掠光、指针特效层全部停掉（`src/client/cursor.ts` 直接不启动），hero 打字机也不再逐字循环、直接显示首句（CSS 管不到 JS 定时器，`main.ts` 里单独短路）；系统开启 `prefers-reduced-transparency` 时则整体退回不透明表面并隐藏全部光效层
@@ -89,7 +89,6 @@
 │   ├── build.ts         # 生成列表、文章页、RSS、sitemap 与供主页用的 data.json
 │   ├── build-hljs.ts    # 按实际用到的语言裁剪 highlight.js
 │   ├── vendor/          # 裁出来的 highlight.js 与明暗两套主题（自托管，不进打包图）
-│   └── mermaid-cache/   # 渲染过的 Mermaid 图（按源码 hash 缓存，命中就不重渲染）
 ├── nook/
 │   ├── file/            # 资源：<category>/<slug>/index.md（+ 附带文件）
 │   ├── template/        # 详情页模板
@@ -133,7 +132,7 @@ dist/
 ├── ui.js                 # cursor + fab + scrollbar + card-popover + card-preview + card-action + keys + caret + focus-scroll，全站主页面共用
 ├── list.js               # search + sort + filter-panel，博客 / 资源小窝列表页共用
 ├── assets/               # 打包后的 CSS / JS，外加 public/assets 原样拷来的图
-├── blog/                 # 列表页、文章页、data.json、feed.xml、sitemap.xml、vendor/、mermaid/
+├── blog/                 # 列表页、文章页、data.json、feed.xml、sitemap.xml、vendor/
 ├── nook/                 # 列表页、详情页、data.json、feed.xml、sitemap.xml
 ├── 404.html              # 来自 public/404.html
 ├── robots.txt

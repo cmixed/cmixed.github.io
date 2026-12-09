@@ -840,7 +840,68 @@ pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素�
 **为什么改成常驻**：早期是「滚过一段才淡入」，因为坞常驻会盖住首屏的简介第二段与事实区横线。现在显隐交给导航栏右上角的 `.dock-toggle`（`aria-pressed` 表状态，`localStorage['dock']` 记忆，默认开），用户想收起就自己收 —— 比「滚到某个位置才出现」更可预期，也顺手解决了 `/nook/` 列表页不足一屏、阈值永远达不到的问题。它与主题钮原本都是 32px 圆形 + 同样的边框，并排像两个同义按钮，**现在合进 `.nav-tools` 一条薄底胶囊**（体 + 顶受光 + 中间 1px 压痕，两格各有独立 hit area；`#themeToggle` 的 id 不变）。图标用内联 SVG：缺字体时 `U+2302`（⌂）会变成方框，字体字符在不同平台上的字重 / 字形也不一致；导航主题 / 目录 / 缩进统一到 `src/lib/icons.ts`，RSS 图标则随导航入口一起撤掉。
 
 胶囊的材质取 `--mica-chrome` + `--mica-nav-glass`，模糊只做在容器上：按钮各自 `backdrop-filter` 会在接缝处叠出多块暗带，也会在漂移层背后每帧重模糊。按钮底静止透明，hover / 当前页才叠一层淡青键（`--chip-veil` + 顶受光）；焦点环 `outline-offset: -2px` 向胶囊内收，不撞那道唯一的压痕。整条从下方 8px 淡入（滚过可滚距离的 15%，夹在 120～400px），显隐只切一个 `.visible` class。
-**正文排版只有一份**：README 是 Markdown，博客文章也是，所以原来写在 `blog/template/post.html` 内联样式里的 `.blog-article-content h1 … table` 整块搬进了 `src/style.css`、改名 `.md-body`，文章页容器同时挂 `md-body` 类（`body.indent` 首行缩进、TOC、mermaid、代码块语言角标这类文章页独有的东西仍留在模板里）。搬家前后逐页比对过：2 篇文章 × 2 主题 × 桌面 / 移动 × 3 个滚动位置，**像素级 0 差异**；之后调正文字号只改一处。
+**正文排版只有一份**：README 是 Markdown，博客文章也是，所以原来写在 `blog/template/post.html` 内联样式里的 `.blog-article-content h1 … table` 整块搬进了 `src/style.css`、改名 `.md-body`，文章页容器同时挂 `md-body` 类（`body.indent` 首行缩进、TOC、图表、代码块语言角标这类文章页独有的东西仍留在模板里）。搬家前后逐页比对过：2 篇文章 × 2 主题 × 桌面 / 移动 × 3 个滚动位置，**像素级 0 差异**；之后调正文字号只改一处。
+
+
+## 文章里的图表：Mermaid 语法，构建期渲成内联 SVG
+
+正文里的 `mermaid` 代码块只是普通代码块，但图表要的是矢量图形，所以渲染挪到了构建期。
+渲染器是 [pele](https://pele.run)（`pele@1.13.0`，Obsidian 的 Mermaid 渲染器，零依赖、
+全同步、支持 Mermaid 12.1 的全部图种）：
+
+````text
+```mermaid 代码块
+  → marked 的 code() 把它换成 <!--DIAGRAM:<base64>--> 占位
+  → blog/build.ts 的 renderDiagramBlocks() 解出源码，pele.render() 出 SVG
+  → <div class="diagram-block" data-type="classDiagram"> 内联进正文
+````
+
+**为什么是内联 SVG 而不是图文件**：pele 的配色全部走 `--pele-*` 自定义属性。只有内联，
+同一份 DOM 才能跟着 `[data-theme]` 一起换色 —— 换成 `<img src="x.svg">` 就拿不到
+外层主题，又得回到「浅色一张、深色一张、CSS 互相隐藏」那套，代价是两张都下载、
+其中一张永远用不上。
+
+替换掉的是原来的 `mmdc` 流水线：puppeteer 起 Chromium、每张图渲两遍（default / dark）、
+sharp 再转 AVIF、产物落在 `dist/blog/mermaid/`，另有 `blog/mermaid-cache/` 按源码 hash
+跳过重渲染。现在这条链整条消失，4 张图从构建时**两次浏览器启动**变成同步函数调用
+（单张 0.5–5ms），`@mermaid-js/mermaid-cli` + `mermaid` 连带 **173 个传递依赖**一起移除；
+`puppeteer` / `sharp` 保留给 `og-image` / `optimize-images` / `check-cls`。
+
+### 站点 token → pele 变量
+
+映射只写在 `blog/template/post.html` 一处，页面里不再出现第二种颜色来源：
+
+| pele 变量 | 来源 | 用途 |
+| --- | --- | --- |
+| `--pele-bg` | `--bg-card` | 备注框、边标签垫底（**不用 `transparent`**：这些块直接铺它，透明会透上正文笔画） |
+| `--pele-fg` | `--text` | 节点与标签文字 |
+| `--pele-muted` | `--text-dim` | 次级文字 |
+| `--pele-line` | `--text-dim` | 连线与箭头 |
+| `--pele-surface` / `-alt` | `--bg-secondary` / `--bg-card` | 节点填充 / 子图与分组 |
+| `--pele-border` | `--text-muted` | 节点与容器描边 |
+| `--pele-accent` | `--accent-solid` | 高亮 |
+
+**字号与字体不设**：不写 `--pele-font` 时 pele 沿用容器字体，图里的字和正文同一个字体栈；
+反过来写死一份，两者一旦分家就得同时改两处。代价是 Node 侧量字走 pele 内置的宽度表
+（没有 canvas），CJK 按全角估算，与浏览器实际排版可能有 1–2px 出入 —— 由图内留白吃掉，
+实测四张图无溢出。
+
+### 两个必须知道的约束
+
+- **边标签在 200px 处自动换行**，这是 pele 的硬编码上限、不可配置。长标签用 `<br/>`
+  自己指定断点（`<<uses-in-interface>><br/>（在接口中使用）`），比让它在
+  「（在接口 / 中使用）」中间折断好读 —— 这属于**写作侧**的约束，`docs/standards.md`
+  里记了一条。
+- **SVG 内部 id 是全局的**，同一页多张图必须各带前缀。`renderDiagram()` 传
+  `idPrefix: dg-<源码 md5 前 10 位>`，否则第二张图的 `defs` / `marker` 会覆盖第一张。
+
+渲染失败（语法错、图种不支持）不吞掉内容：`PeleError` 打出 `code @行:列 + 说明` 后，
+把那一段退回成 `<pre><code class="language-mermaid">` 源码块 —— 读者看到的是可读的
+Mermaid 原文，不是一个空占位。
+
+实测体量：4 张图合计 8.8 KB 原始标注、gzip 后 **1.4 KB**（四张几乎同构，压缩率极高），
+对比原来 8 个 AVIF（2.6–4.1 KB / 张，共约 24 KB）。SVG 自带 `viewBox` + `width`/`height`，
+尺寸在 HTML 里就确定，不产生 CLS。
 
 
 ## 卡片：一套结构，三种枚举

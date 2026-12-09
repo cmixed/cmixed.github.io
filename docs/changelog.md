@@ -390,3 +390,14 @@
 - **实测与升级前逐项相同**：`vp check` 全绿、**357 项测试**全过、`npm run build` 通过；`check:cls` 的 docH 与 CLS 完全一致（首页 0.0015 / 文章非目录 0.0007 / 全页 drift 0）；产物 `index.js` 38.93 kB（gzip 15.29）、`index.css` 96.79 kB（gzip 19.29）与升级前同值。测试耗时从约 3s 降到 1.16s，构建 234ms，dev 启动 269–309ms。
 - **Mermaid 12 重渲染的 4 张图与旧图同量级**（275–380px 宽；缓存里 8 月的旧图为 282–466px），图形完整、深/浅两套主题色正常，AVIF 各 2.6–4.1 kB。
 - **TS 7 只用于 `tsc --noEmit`**：`pnpm typecheck` 零输出通过；`vp check` 的类型检查走 oxlint 的 typeAware，与 TS 版本无关。
+
+## 2026-12-09 16:30 图表换成 pele：构建期出内联 SVG，浅深色共用一份
+
+- **整条 `mmdc` 流水线撤掉**。原来每张图要 `execFile` 起一次 `mmdc`（内部再起 Chromium），浅色 / 深色各渲一遍 PNG，`sharp` 转 AVIF 落 `dist/blog/mermaid/`，另有 `blog/mermaid-cache/<hash>.json` 按源码 hash 跳过重渲染。现在换成 `pele@1.13.0` 的 `render()`：零依赖、全同步、**单张 0.5–5ms**，构建日志从「Rendered 4 mermaid diagram(s) as AVIF」变成「Rendered 4 diagram(s) as inline SVG」。
+- **为什么是内联 SVG**：pele 的配色全挂在 `--pele-*` 自定义属性上，只有内联才能跟着 `[data-theme]` 换色。原来那套「两张 `<img>` 按主题互相 `display:none`」的代价是**两张都得下载、其中一张永远用不上**；现在一张图一份 DOM，两份配色由变量切换，`post.html` 里那六条 `.mermaid-img-*` 规则整块删除。
+- **体积**：4 张图合计 8.8 KB 标注、gzip **1.4 KB**（四张同构，压缩率极高；单张 gzip 819–897 B），对比原来 8 个 AVIF（2.6–4.1 KB / 张，共约 24 KB）。SVG 自带 `viewBox` + `width` / `height`，尺寸在 HTML 里就定死 —— `check:cls` 实测文章页 docH 158716 → 158442，全程 drift 仍为 0、非目录 CLS 仍 0.0007。
+- **依赖反而少了一层**：`@mermaid-js/mermaid-cli` + `mermaid` 移除，连带 **173 个传递依赖**（Chromium 下载、puppeteer 的 peer 群）一起消失。**顺带暴露一个隐性依赖**：`blog/build-hljs.ts` 一直 `import 'highlight.js/lib/core'`，而 `highlight.js` 从来不是直接依赖 —— 它是 `mermaid-cli` 的传递依赖，靠 pnpm 提升才解析得到。移除 mermaid 后 `pnpm blog` 立刻报 `Could not resolve "highlight.js/lib/core"`，于是把 `highlight.js@11.12.0` 显式写进 devDependencies（之前升依赖时没暴露，是因为那棵树还在）。
+- **配色只在 `post.html` 映射一次**：`--pele-bg` ← `--bg-card`（**不用 `transparent`**：序列图备注框、边标签垫底都直接铺它，透明会透上正文笔画）、`--pele-fg` ← `--text`、`--pele-muted` / `--pele-line` ← `--text-dim`、`--pele-surface` ← `--bg-secondary`、`--pele-border` ← `--text-muted`、`--pele-accent` ← `--accent-solid`。**不设 `--pele-font`**：不写时 pele 沿用容器字体，图里的字与正文同一个字体栈；写死一份反而会让两者分家。
+- **两个约束写进 `docs/standards.md`**：① 边标签在 **200px 处硬换行**且不可配置 —— 那篇文章里两条长标签改成 `<<uses-in-interface>><br/>（在接口中使用）`，图宽从 405px 收到 349px，断点也落在语义上；② SVG 内部 id 是全局的，同一页多张图必须带前缀，`renderDiagram()` 传 `idPrefix: dg-<源码 md5 前 10 位>`，否则第二张图的 `defs` / `marker` 会覆盖第一张。
+- **失败不吞内容**：捕获 `PeleError` 并打印 `code @行:列 + 说明`，那一段退回 `<pre><code class="language-mermaid">` 源码块，读者看到可读原文而不是空占位。
+- **校验**：`vp check` 全绿、**357 项测试**全过、`pnpm build` 通过；`pnpm check:cls` 首页 0.0018 / 博客列表 0 / 文章（非目录）0.0007 / 资源 0.0005，**全部 drift 0**。深浅两主题逐块截图核对：节点填充、描边、箭头、角标在 `#0c1714` 与 `#d0e2db` 两种底上都可读；角标沿用代码块语言角标那一档材质，内容取渲染器报出的图种（`data-type="classDiagram"`）。

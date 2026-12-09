@@ -171,6 +171,9 @@
 - 位置：`blog/post/<slug>.md`；带图用目录 `blog/post/<slug>/<slug>.md` + `asset/`。
 - front-matter：`title`、`date`、`tags`、`description`、`pinned`（可选 `updated`）。
 - 正文支持 `==高亮==`、表格、代码块、`mermaid` 代码块；图片先转 AVIF（`pnpm optimize-images`）。
+- `mermaid` 代码块在构建期由 pele 渲成内联 SVG，颜色由 `--pele-*` 从站点 token 继承，
+  **正文里不要再手写 `style` / `classDef` 的颜色**（会钉死一个不跟主题走的色）。
+  边标签超过 200px 会被渲染器硬换行，长标签自己用 `<br/>` 指定断点。
 - 发布日与更新日并存：`date` 是发布，`updated` / git 最后提交用于「更新于」。
 
 ### 资源小窝
