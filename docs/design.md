@@ -1004,7 +1004,7 @@ Web 代码，只有行为可借鉴），落成全站一份 `src/client/outline.t
 补一次重量；窗口缩放与正文尺寸变化走 `ResizeObserver`。实测 1024 / 1280 / 1400 / 1440 / 1920 /
 2560 六档，短横不压字、不盖滚动条，`scrollWidth` 无溢出。
 
-**窄屏不再整条消失**：≤1023px 只把短横收成 16px，仍在正文右缘；只有打印让 CSS 隐藏。**触屏仍不进**：前三拍全靠 hover，`matchMedia('(hover: none)')` 直接返回，手机由目录抽屉接管；鼠标设备缩到手机宽度时导轨仍可见。设置面板新增 `data-setting="outline"`，状态存 `localStorage['outline']`，关掉时给 `<html>` 挂 `data-outline-hidden`，`.outline-rail` 整条隐藏；弹窗内的 `.site-modal-actions` 不受这个开关影响。
+**窄屏不再整条消失**：≤1023px 只把短横收成 16px，仍在正文右缘；只有打印让 CSS 隐藏。**触屏改用右侧手柄**：短横不出现，只留一颗 24×48px 的三横手柄（`.outline-trigger`），点击打开完整面板；面板行至少 44px，点行跳转。`outline.ts` 不再在 `(hover: none)` 时直接返回，而是给导轨加 `.is-touch`。设置面板新增 `data-setting="outline"`，状态存 `localStorage['outline']`，关掉时给 `<html>` 挂 `data-outline-hidden`，`.outline-rail` 整条隐藏；弹窗内的 `.site-modal-actions` 不受这个开关影响。
 
 **两个闸门**：标题少于 3 个、或页面不足 1.6 屏，都不出导轨。第二个是为资源详情页设的 —— 当前
 五篇详情各只有 2–4 个 `h2`、文档高 900–1199px（**1.0–1.3 屏**），一屏读完的页面挂一条导轨只是噪音，

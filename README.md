@@ -71,7 +71,7 @@
 | 整页滚动 | 文档级过卷关闭：触摸板在页顶 / 页底继续外拖，不会把整页连同 sticky 导航一起拖动；边界回弹只留站内 `main` / `footer` 的 6px | `html { overscroll-behavior-y: none }` |
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |
 | 指针特效 | 一束光：光核 + 余晖 + 速度尾迹 + 点击脉冲，全部 DOM `transform` / `opacity`；卡片受光走独立覆盖层，不再重绘卡片背景；深浅各一套 `--fx-*` token | `.fx-core` / `.fx-afterglow` / `.fx-streak` / `.fx-pulse` / `.card-glare` / `--fx-*` |
-| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 14px 下限）；一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板滚动条与弹窗 / 代码块共用同一套皮肤。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px 收成 16px 短横、打印 / 触屏不出现；标题 < 3 或页面 < 1.6 屏也不出；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `[data-outline]` |
+| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 14px 下限）；一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板滚动条与弹窗 / 代码块共用同一套皮肤。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px 收成 16px 短横，触屏收成右侧三条横线的手柄（点开完整面板），仅打印不出现；标题 < 3 或页面 < 1.6 屏也不出；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `[data-outline]` |
 
 回归断言分散在 `nav-meta-rss.test.ts`、`fab-dock.test.ts`、`changelog-layout.test.ts`、`list-filters.test.ts` 等文件。**改任何一处视觉，除了在 [`docs/changelog.md`](docs/changelog.md) 末尾追加演进记录，还要回头修订 [`docs/design.md`](docs/design.md) 里描述当前状态的段落；本表有变化时同步本表** —— 只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。
 

@@ -539,3 +539,11 @@
 - **作用**：关掉时 `<html>` 挂 `data-outline-hidden`，CSS 把 `.outline-rail` 整条 `display: none`；重新打开立即恢复，不需要刷新。弹窗内的 `.site-modal-actions` 导轨不在这个开关范围内。
 - **图标**：设置行用三条右对齐短横的内联 SVG（`outline`），和页面右缘导轨同一形态；无字符依赖。
 - **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 390 项**全过（设置测试新增第 4 行 / localStorage / `data-outline-hidden` 断言）；`npm run build` 通过；实测关闭 → 导轨 `display:none`、刷新后仍关、再开恢复。
+
+
+## 2026-12-09 23:02 触屏增加右侧大纲手柄
+
+- **问题**：电脑缩窄能看到导轨，手机仍没有 —— 因为 `outline.ts` 在 `matchMedia('(hover: none)')` 下直接返回，触屏根本不创建导轨。
+- **修正**：触屏不再短路。导轨加 `.is-touch`，隐藏短横，右侧只留一颗 24×48px 的三横手柄（`.outline-trigger`）；点击打开完整面板，面板行至少 44px，点行跳转，点手柄 / 点外面 / Esc 收起。桌面 hover 版本完全不变。
+- **保留**：设置面板「显示右侧大纲」继续控制整条导轨（含手柄），`localStorage['outline']` 生效；触屏的左侧目录抽屉不受影响。
+- **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 390 项**全过（大纲测试新增触屏手柄 / 44px 行断言）；`npm run build` 通过；390px 触屏实测手柄 24×48、短横 `display:none`、面板 16 行、点行跳转。
