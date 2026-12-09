@@ -102,7 +102,7 @@
 │   ├── sitemap-pages.xml #  /sitemap-pages.xml（首页等静态页）
 │   └── assets/          #   站内引用的图：og-image.png / icons/ / 签名 / 头像
 ├── scripts/             # 构建期脚本：都由 vp 调起，不进前端打包图
-│   ├── optimize-images.ts   # PNG → AVIF
+│   ├── optimize-images.ts   # 源图（png / jpg / webp）→ AVIF；`--check` 只查不写，`--recompress` 重编码存量
 │   ├── client-scripts.ts    # src/client/*.ts → dist/{theme,cursor,ui,list}.js（固定文件名，按共用场景分组）
 │   ├── icon-tokens.ts       # HTML 里的 {{icon:…}} → 内联 SVG（首页 Vite 入口）
 │   ├── site-meta.ts         # README + git log → dist/site-about.json / site-commits.json（页脚两个悬浮框）
@@ -196,7 +196,7 @@ pinned: false
 ```
 
 - 正文支持 `==高亮==`、表格、代码块、Mermaid（`mermaid` 代码块）
-- 图片放 `asset/`；`vp run optimize-images` 会把 `blog/post/**/*.png` 转成同名 `.avif`，正文引用 `.avif` 即可
+- 图片放 `asset/`，源文件可以是 png / jpg / jpeg / webp；`vp run optimize-images` 转成同名 `.avif`（q75 / effort 6，宽超过 1440 会等比缩到 1440），正文引用 `.avif` 即可。`vp run build` 不会代转，只跑 `check:images` —— 忘了转会直接构建失败
 - 构建自动产出：列表页、文章页、上一篇 / 下一篇、`feed.xml`、`sitemap.xml`，以及主页预览用的 `data.json`
 
 ### 资源小窝
@@ -240,7 +240,8 @@ tags: [标签1, 标签2]
 | `vp fmt` | Oxfmt 格式化（`vp fmt --check` 只检查不写入） |
 | `vp run typecheck` | TypeScript 类型检查（`typecheck:watch` 监听） |
 | `vp test` | 运行测试（`vp test watch` 监听模式） |
-| `vp run optimize-images` | PNG → AVIF 图片转换 |
+| `vp run optimize-images` | 源图（png / jpg / jpeg / webp）→ 同名 `.avif`，增量：已有且不比源图旧就跳过 |
+| `vp run check:images` | 只查不写：有源图没转成 `.avif`（或比源图旧）就失败。`build` 里跑的是这个 |
 | `vp run og-image` | 重新生成分享卡 `public/assets/og-image.png` |
 | `vp run color-docs` | 从 `style.css` 重新生成 `docs/colors.md`（改色后必跑） |
 | `vp run check:cls` | **构建后**量真实 CLS：滚完全页，报每页 CLS 与「滚动中文档高度的变化」 |

@@ -170,10 +170,22 @@
 
 - 位置：`blog/post/<slug>.md`；带图用目录 `blog/post/<slug>/<slug>.md` + `asset/`。
 - front-matter：`title`、`date`、`tags`、`description`、`pinned`（可选 `updated`）。
-- 正文支持 `==高亮==`、表格、代码块、`mermaid` 代码块；图片先转 AVIF（`pnpm optimize-images`）。
+- 正文支持 `==高亮==`、表格、代码块、`mermaid` 代码块；图片见下方「图片」条。
 - `mermaid` 代码块在构建期由 pele 渲成内联 SVG，颜色由 `--pele-*` 从站点 token 继承，
   **正文里不要再手写 `style` / `classDef` 的颜色**（会钉死一个不跟主题走的色）。
   边标签超过 200px 会被渲染器硬换行，长标签自己用 `<br/>` 指定断点。
+
+### 图片
+
+- 放在文章同目录的 `asset/` 下，源文件可以是 **png / jpg / jpeg / webp**；
+  正文一律引用同名 **`.avif`**（相对路径 `./asset/x.avif`）。
+- 转换是**手工一步**：`pnpm optimize-images`（增量，已有且不比源图旧就跳过）。
+  `pnpm build` 只跑 `--check`，**不再代转** —— 忘了转会构建失败，而不是往工作树里写文件。
+- 统一编码参数：`quality: 75` / `effort: 6`，宽超过 **1440px**（内容列 720 × 2x）等比缩到 1440。
+  这组值是实测出来的（文字截图 41.5–42.4dB，3x 放大后无差异），改之前先重测。
+- 存量图要统一到新参数时跑一次 `pnpm optimize-images --recompress`（幂等：省不到 8% 的跳过）。
+- **nook 暂不支持正文内嵌图片**：`nook/build.ts` 只拷 `r.file` 这一张下载文件，
+  同目录的图不会进 `dist/`。要支持得先改那里的拷贝逻辑。
 - 发布日与更新日并存：`date` 是发布，`updated` / git 最后提交用于「更新于」。
 
 ### 资源小窝
