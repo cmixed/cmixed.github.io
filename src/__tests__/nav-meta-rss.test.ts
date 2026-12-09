@@ -147,41 +147,7 @@ describe('设置钮与主题钮是一枚双格胶囊', () => {
   });
 });
 
-describe('移动端筛选片与首帧折叠', () => {
-  it('长尾在脚本跑之前就由 nth-child 收起，断点与 --filters-visible 对齐', () => {
-    expect(css).toContain('.list-filters > .list-chip:nth-child(n + 13)');
-    const tabletRule = css.indexOf('.list-filters > .list-chip:nth-child(n + 9)');
-    const tabletScope = css.lastIndexOf('@media (max-width: 1279px)', tabletRule);
-    expect(tabletScope).toBeGreaterThan(-1);
-    expect(css.slice(tabletScope, tabletRule)).not.toContain('@media (min-width:');
-    expect(css).toContain('.list-filters > .list-chip:nth-child(n + 7)');
-    expect(css).toMatch(
-      /\.list-filters\.expanded \.list-chip\.is-tail \{[^}]*display: inline-flex/
-    );
-  });
-
-  it('移动端胶囊是体 + 受光，视觉 36px、热区仍 44px', () => {
-    const block = css.slice(
-      css.indexOf('@media (max-width: 1279px) {\n    .list-filters-panel .list-chip:not(.active)')
-    );
-    expect(block).toContain('background: var(--chip-plate)');
-    expect(block).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
-    expect(block).toContain('min-height: 36px');
-    expect(block).toContain('inset: -4px 0');
-    // 统计牌不再用两侧压线：它和胶囊一样是「体 + 受光」
-    expect(css).not.toContain('.list-chip.list-chip-all::before');
-  });
-
-  it('展开键停在可见标签之后，长尾在它下面，展开区限高', () => {
-    const script = read('src/client/filter-panel.ts');
-    expect(script).toContain('frag.appendChild(moreBtn)');
-    expect(script.indexOf('frag.appendChild(moreBtn)')).toBeLessThan(
-      script.indexOf('tail.forEach((chip) => frag.appendChild(chip))')
-    );
-    expect(css).toContain('.list-filters-panel .list-filters.expanded');
-    expect(css).toMatch(/\.list-filters\.expanded \{[^}]*max-height: 52vh/);
-  });
-
+describe('移动端列表排版', () => {
   it('排序与标语在手机上压回一行，选中格是实心重点', () => {
     const mobile = css.slice(
       css.indexOf(

@@ -17,6 +17,7 @@ import {
   toYmd,
 } from '../src/lib/build-utils';
 import { renderCard } from '../src/lib/card';
+import { renderFilterPanel } from '../src/lib/filters';
 import { cardAttribute, replaceIcons } from '../src/lib/icons';
 
 // --- Diagram pre-rendering: Mermaid source → pele → inline SVG ---
@@ -546,31 +547,22 @@ ${sitemapUrls}
 
   // Generate static blog list page
   const indexTemplate = withScriptVersions(readFileSync(join(__dirname, 'index.html'), 'utf-8'));
-  // 「全部」与筛选标签用同一套胶囊（.list-chip），和资源小窝的分类栏同构：
-  // 首项是「全部」、默认激活，点它等于清掉筛选。
-  // 标签宽度不再量化：等宽字体本身字距一致，`--chip-cols` 那套最小步长已撤。
-  // 计数为 1 的算长尾：默认收起，由「其他 N 个」展开 —— 23 个标签平铺时，
-  // 真正高频的几项（C++ 4、大规模 2）要往下滑才看得到。
-  // 标签按热度降序输出，末尾放一颗「其他 N 个」。显示几条由 list.js 按断点决定
-  // （--filters-visible：桌面 12、平板 8、手机 6）—— 构建期分不清设备，
-  // 硬编码成「只显示 count>1」会让桌面只剩三四个。
-  const chipHtml = (name: string, count: number): string =>
-    `<a href="./?tag=${encodeURIComponent(name)}" class="list-chip" data-tag="${escapeXml(
-      name
-    )}"><span class="list-chip-label"><span class="list-chip-text">${escapeXml(
-      name
-    )}</span></span><span class="list-chip-count">${count}</span></a>`;
-  // 栏顶这一行既是面板的说明、也是「全部」复位动作：共 N 篇 · X 个标签。
-  // 统计原先挂在页头副标题前面，离它描述的这片标签隔着半个屏幕；搬上来之后
-  // 数字和胶囊第一次挨在一起，页头就只剩标语。
-  // 仍然保留 .list-chip / .list-chip-all 与空 data-tag —— 筛选脚本按它们绑定
-  // 「当前是否全选」，去掉就丢了复位入口与状态同步。
-  // aria-label 补一个动作说明：「共 8 篇 · 23 个标签」单看不像一个可点的链接。
-  const allChip = `<a href="./" class="list-chip list-chip-all active" data-tag="" aria-label="显示全部：共 ${posts.length} 篇 · ${tagStats.length} 个标签"><span class="list-chip-text">共 ${posts.length} 篇 · ${tagStats.length} 个标签</span></a>`;
-  const tagsHtml = [
-    ...tagStats.map((t) => chipHtml(t.name, t.count)),
-    `<button type="button" class="list-chip-more" id="filterMore" aria-expanded="false" aria-controls="filterScroll" hidden></button>`,
-  ].join('');
+  /* 筛选栏由 src/lib/filters.ts 统一渲染：标签分面，客户端负责多选 /
+     实时计数 / URL 状态；模板只留 {{filterPanel}} 一个占位。 */
+  const filterPanel = renderFilterPanel({
+    facets: [
+      {
+        key: 'tag',
+        label: '标签',
+        param: 'tags',
+        cardAttr: 'data-tags',
+        values: tagStats.map((t) => ({ value: t.name, label: t.name, count: t.count })),
+      },
+    ],
+    total: posts.length,
+    unit: '篇',
+    ariaLabel: '标签筛选',
+  });
   const postsHtml = posts
     .map((p) => {
       // 客户端搜索的匹配源：标题 + 摘要 + 标签（仅元数据，不含正文）
@@ -604,10 +596,7 @@ ${sitemapUrls}
     })
     .join('');
   const indexHtml = replaceIcons(
-    indexTemplate
-      .replace('{{allChip}}', allChip)
-      .replace('{{tags}}', tagsHtml)
-      .replace('{{posts}}', postsHtml)
+    indexTemplate.replace('{{filterPanel}}', filterPanel).replace('{{posts}}', postsHtml)
   );
   writeFileSync(join(outDir, 'index.html'), indexHtml);
 

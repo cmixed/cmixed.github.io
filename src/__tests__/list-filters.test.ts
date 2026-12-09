@@ -1,123 +1,146 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
+import { renderFilterPanel } from '../lib/filters';
 
 /**
- * 列表页筛选栏顶部那一行：统计说明 + 「全部」复位，两个列表页同构。
+ * 列表页筛选工作台（2026-12-09 重构）。
  *
- * 这一版之前是「—— 全部 ——」横线标题压在栏顶，统计（共 N 篇 · X 个标签）挂在
- * 页头副标题前面 —— 一个描述着标签栏的数字，离标签栏隔着半个屏幕；而栏顶那颗
- * 复位按钮反倒什么信息都不带。现在统计搬进栏顶，页头只剩标语。
- *
- * 这里钉四件事：
- *   1. 栏顶是统计文案，不再是「全部」；
- *   2. 复位语义没丢（空 data-* + .list-chip 类，脚本靠它们同步「是否全选」）；
- *   3. 页头副标题里不再有统计，旧的 .list-sub-stat / .list-sub-sep 也没了；
- *   4. 栏顶居中压线、与底部「其他 N 个」同字号，下划线只给真正的标签。
+ * 旧版博客只筛标签、小窝只筛分类，筛选 HTML / URL 逻辑各写一份，长尾标签
+ * 还会把当前项藏进「其他 N 个」。现在：
+ *   - 构建期 renderFilterPanel() 输出统一分面；
+ *   - 客户端 filters.ts 负责多选 / 实时计数 / URL / active 摘要；
+ *   - 博客有标签分面，小窝有分类 + 标签两个分面；
+ *   - 当前项永远可见，不再有 is-tail / list-chip-more。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf-8');
+const css = read('src/style.css');
 
-describe('列表页栏顶：统计说明兼复位', () => {
-  const css = read('src/style.css');
-  const blogBuild = read('blog/build.ts');
-  const nookBuild = read('nook/build.ts');
-  const blogList = read('blog/index.html');
-  const nookList = read('nook/index.html');
-
-  it('两页的栏顶都是统计文案，单位各自成句', () => {
-    expect(blogBuild).toContain('共 ${posts.length} 篇 · ${tagStats.length} 个标签');
-    expect(nookBuild).toContain('共 ${resourceCount} 个 · ${categoryCount} 个分类');
-    expect(blogBuild).not.toContain('>全部<');
-    expect(nookBuild).not.toContain('>全部<');
+describe('筛选工作台：构建期结构', () => {
+  const html = renderFilterPanel({
+    facets: [
+      {
+        key: 'tag',
+        label: '标签',
+        param: 'tags',
+        cardAttr: 'data-tags',
+        values: Array.from({ length: 12 }, (_, i) => ({
+          value: `tag-${i}`,
+          label: `标签 ${i}`,
+          count: i + 1,
+        })),
+      },
+    ],
+    total: 8,
+    unit: '篇',
+    ariaLabel: '标签筛选',
   });
 
-  it('统计行仍然是「全部」复位：空 data-* 与 .list-chip 类都在', () => {
-    expect(blogBuild).toContain('class="list-chip list-chip-all active" data-tag=""');
-    expect(nookBuild).toContain('class="list-chip list-chip-all active" data-category=""');
-    // 只看文字读不出它是个链接 / 按钮，aria-label 补一句动作
-    expect(blogBuild).toContain('aria-label="显示全部：');
-    expect(nookBuild).toContain('aria-label="显示全部：');
+  it('输出分面、计数、已选摘要与搜索框', () => {
+    expect(html).toContain('id="filterPanel"');
+    expect(html).toContain('data-unit="篇"');
+    expect(html).toContain('id="filterCount"');
+    expect(html).toContain('共 8 篇');
+    expect(html).toContain('id="filterSelected"');
+    expect(html).toContain('id="filterClear"');
+    expect(html).toContain('class="filter-facet" data-facet="tag"');
+    expect(html).toContain('data-param="tags"');
+    expect(html).toContain('data-card-attr="data-tags"');
+    expect(html).toContain('data-value="tag-0"');
+    expect(html).toContain('data-count="1"');
+    expect(html).toContain('class="filter-facet-search"');
+    // 旧结构彻底消失
+    expect(html).not.toContain('list-chip-all');
+    expect(html).not.toContain('list-chip-more');
+    expect(html).not.toContain('is-tail');
   });
 
-  it('页头副标题只留标语，不再拼统计', () => {
-    for (const html of [blogList, nookList]) {
-      expect(html).not.toContain('{{listStat}}');
-      expect(html).not.toContain('list-sub-stat');
-      expect(html).toMatch(/<p class="list-sub">[^<{]/);
+  it('博客 / 小窝都走同一份渲染器，小窝多一个标签分面', () => {
+    const blog = read('blog/build.ts');
+    const nook = read('nook/build.ts');
+    for (const source of [blog, nook]) {
+      expect(source).toContain('renderFilterPanel');
+      expect(source).toContain('{{filterPanel}}');
+      expect(source).not.toContain('renderAllChip');
+      expect(source).not.toContain('list-chip-all');
+    }
+    expect(blog).toContain("key: 'tag'");
+    expect(blog).toContain("cardAttr: 'data-tags'");
+    expect(nook).toContain("key: 'category'");
+    expect(nook).toContain("key: 'tag'");
+    expect(nook).toContain("cardAttr: 'data-category'");
+    expect(nook).toContain("cardAttr: 'data-tags'");
+  });
+});
+
+describe('筛选工作台：页面与客户端', () => {
+  it('模板只留占位，筛选逻辑不再内联两份', () => {
+    for (const file of ['blog/index.html', 'nook/index.html']) {
+      const html = read(file);
+      expect(html, file).toContain('{{filterPanel}}');
+      expect(html, file).toContain('window.initListFilters');
+      expect(html, file).not.toContain('applyTagButtons');
+      expect(html, file).not.toContain('applyFilterButtons');
+      expect(html, file).not.toContain("getAttribute('data-tags')");
+      expect(html, file).not.toContain("getAttribute('data-category')");
     }
   });
 
-  it('旧的统计样式已清除，不再有人引用', () => {
-    expect(css).not.toContain('.list-sub-stat');
-    expect(css).not.toContain('.list-sub-sep');
-    expect(blogBuild).not.toContain('listStat');
-    expect(nookBuild).not.toContain('listStat');
+  it('客户端支持多选、实时计数、URL 与 active 摘要', () => {
+    const script = read('src/client/filters.ts');
+    expect(script).toContain('matchesFacet');
+    expect(script).toContain('matchesOtherFacets');
+    expect(script).toContain('data-remove-facet');
+    expect(script).toContain('params.set(facet.param');
+    expect(script).toContain("params.delete('tag')");
+    expect(script).toContain('aria-pressed');
+    expect(script).toContain('matchesQuery');
+    expect(script).toContain('button.disabled');
+    // 搜索模块提供只判断 query 的匹配器，筛选计数不叠加标签
+    expect(read('src/client/search.ts')).toContain('matches: (card, queryTokens)');
   });
 
-  it('栏顶是一颗统计小牌：居中、与胶囊同字号、不再压线', () => {
-    const block = css.slice(
-      css.indexOf('.list-chip.list-chip-all {'),
-      css.indexOf('.list-chip.list-chip-all:hover')
+  it('筛选面板打开 / 关闭仍由 filter-panel.ts 管，但长尾逻辑已删', () => {
+    const panel = read('src/client/filter-panel.ts');
+    expect(panel).toContain('filters-drawer-open');
+    expect(panel).toContain('focusFirst');
+    expect(panel).not.toContain('moreBtn');
+    expect(panel).not.toContain('applyLimit');
+    expect(css).not.toContain('.list-chip-more');
+    expect(css).not.toContain('.is-tail');
+  });
+});
+
+describe('筛选工作台：视觉与响应式', () => {
+  it('桌面是左侧栏，窄屏是底部 sheet', () => {
+    expect(css).toContain('.filter-facets');
+    expect(css).toContain('.filter-facet-title');
+    expect(css).toContain('.filter-values');
+    expect(css).toMatch(/html\.filters-open \.list-layout \{[^}]*grid-template-columns/);
+    expect(css).toMatch(/html\.filters-drawer-open \.list-filters-panel \{[^}]*display: flex/);
+    expect(css).toMatch(/html\.filters-drawer-open \.list-filters-overlay \{[^}]*display: block/);
+    // 窄屏不再把整片标签铺在列表上方
+    expect(css).toMatch(
+      /@media \(max-width: 1279px\) \{[\s\S]*?\.list-filters-panel \{\s*display: none;/
     );
-    expect(block).toContain('justify-content: center');
-    // 字号不写死：栏顶这行和胶囊里的标签是同一号字（--chip-font = 13px）
-    expect(block).toContain('font-size: var(--chip-font)');
-    // 容器本身已经收口，里面不再画两条线把说明包成标题
-    expect(block).toContain('min-height: 30px');
-    expect(block).toContain('border-radius: 8px');
-    expect(css).not.toContain('.list-chip.list-chip-all::before');
-    expect(css).not.toContain('.list-chip.list-chip-all::after');
+    expect(css).toMatch(/#filterToggle \{\s*display: inline-flex;/);
   });
 
-  it('底部「其他 N 个」与胶囊里的标签字同号', () => {
-    const block = css.slice(css.indexOf('.list-chip-more {'), css.indexOf('.list-chip-more:hover'));
-    expect(block).toContain('font-size: var(--chip-font)');
-    // 字小了，触屏 44px 的热区要靠 min-height 撑住
-    expect(block).toContain('min-height: 44px');
-    // 两颗压线标题都改读 --chip-font 之后，这档 15px 的字号没人用了
-    expect(css).not.toContain('--filter-action-font');
-  });
-
-  it('下划线只给真正的标签，不再画到栏顶那行统计上', () => {
-    expect(css).toContain('.list-chip.active:not(.list-chip-all) .list-chip-text');
-    expect(css).not.toContain('.list-chip-all.active .list-chip-text');
-  });
-
-  it('≥1280 的标签栏是一列行，不再是 12 颗胶囊', () => {
+  it('当前行是整行淡青，不再用左侧 2px 线', () => {
     const block = css.slice(
-      css.indexOf('@media (min-width: 1280px) {\n    .list-filters-panel .list-filters {'),
-      css.indexOf('.list-chip-label {')
+      css.indexOf('.list-filters-panel .filter-values .list-chip.active,'),
+      css.indexOf('.list-filters-panel .filter-values .list-chip.active .list-chip-count')
     );
-    expect(block).toContain('flex-direction: column');
-    expect(block).toContain('width: 100%');
-    expect(block).toContain('background: transparent');
-    // 选中是淡青底 + 左侧 2px 青条，不再铺实心胶囊
     expect(block).toContain('background: var(--wash-accent)');
-    expect(block).toContain('box-shadow: inset 2px 0 0 var(--ink-accent)');
+    expect(block).not.toContain('inset 2px');
+    expect(css).toContain('.list-filters-panel .filter-values .list-chip.active .list-chip-text');
   });
 
-  it('展开键停在可见标签之后，长尾从它下面长出来（键不挪位）', () => {
-    const script = read('src/client/filter-panel.ts');
-    const more = script.indexOf('frag.appendChild(moreBtn)');
-    const tail = script.indexOf('tail.forEach((chip) => frag.appendChild(chip))');
-    expect(more).toBeGreaterThan(-1);
-    expect(tail).toBeGreaterThan(more);
-    expect(script).toContain('visible.forEach((chip) => frag.appendChild(chip))');
-  });
-
-  it('筛选只藏卡片，不改页面 / 卡片宽度：页容器显式 width:100%', () => {
-    // body 是纵向 flex；只写 margin:0 auto 时子项会退化成内容宽，
-    // 筛到只剩一张卡时整页跟着缩成一团。页容器必须显式撑满。
-    expect(blogList).toContain('max-width: var(--list-max); width: 100%; margin: 0 auto');
-    expect(nookList).toContain('max-width: var(--list-max); width: 100%; margin: 0 auto');
-    expect(read('blog/template/post.html')).toContain(
-      'width: 100%;\n            max-width: 1100px;'
-    );
-    expect(read('nook/template/detail.html')).toContain(
-      '.nook-detail-layout { display: block; width: 100%; }'
-    );
-    // 资源列表用 auto-fill：筛到一个分类时保留空轨道，卡片不被 1fr 拉宽
+  it('筛选只藏卡片，不改页面 / 卡片宽度', () => {
+    for (const file of ['blog/index.html', 'nook/index.html']) {
+      expect(read(file)).toContain('max-width: var(--list-max); width: 100%; margin: 0 auto');
+    }
     expect(read('nook/index.html')).toContain('repeat(auto-fill, minmax(min(100%, 250px), 1fr))');
   });
 });

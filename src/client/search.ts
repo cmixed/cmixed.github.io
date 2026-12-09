@@ -59,6 +59,7 @@
       return {
         refresh: () => {},
         getQuery: () => '',
+        matches: () => true,
       };
     /* 单独取一个非空别名：TS 不会把「外层 const 的收窄」带进下面的闭包 */
     const field: HTMLInputElement = input;
@@ -122,6 +123,7 @@
       }
       if (emptyEl) emptyEl.hidden = visible !== 0;
       if (clearBtn) clearBtn.hidden = !field.value;
+      opts.onChange?.(visible);
       return visible;
     }
 
@@ -222,6 +224,7 @@
     return {
       refresh: apply,
       getQuery: () => query,
+      matches: (card, queryTokens) => matches(card, queryTokens ?? tokens),
     };
   };
 })();
@@ -243,12 +246,16 @@ interface ListSearchOptions {
   panelId?: string;
   /** 手机面板里的「取消」按钮。 */
   cancelId?: string;
+  /** 搜索可见数变化后通知页面（通常是 filters.refresh）。 */
+  onChange?: (visible: number) => void;
 }
 
 interface ListSearch {
   /** 重新跑一次过滤（切标签 / 排序后调用）。 */
   refresh: () => void;
   getQuery: () => string;
+  /** 只判断搜索词是否命中某张卡；分面计数用它，不叠加标签 / 分类。 */
+  matches: (card: Element, queryTokens?: string[]) => boolean;
 }
 
 declare global {

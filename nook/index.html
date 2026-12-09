@@ -117,7 +117,7 @@
 
         <div class="nook-nav-right">
             <button class="fab-btn" id="searchToggle" type="button" title="搜索" aria-label="搜索资源" aria-expanded="false" aria-controls="navSearch">{{icon:search}}</button>
-            <button class="fab-btn" id="filterToggle" type="button" title="分类" aria-label="筛选分类" aria-expanded="false" aria-controls="filterPanel">
+            <button class="fab-btn" id="filterToggle" type="button" title="筛选" aria-label="筛选资源" aria-expanded="false" aria-controls="filterPanel">
                 {{icon:tag}}
             </button>
             <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
@@ -151,15 +151,7 @@
                 </div>
             </div>
 
-            <aside class="list-filters-panel" id="filterPanel" aria-label="分类筛选">
-                <div class="list-filters-head">
-                    {{allChip}}
-                    <button type="button" class="list-filters-close" id="filterClose" aria-label="关闭筛选">&times;</button>
-                </div>
-                <div class="list-filters-scroll" id="filterScroll">
-                    <div class="list-filters">{{filters}}</div>
-                </div>
-            </aside>
+            {{filterPanel}}
         </div>
     </div>
 
@@ -170,46 +162,7 @@
                 window.toggleTheme();
             });
 
-            var cards = Array.from(document.querySelectorAll('.card[data-kind="nook"]'));
-            var categoryByCard = new Map();
-            cards.forEach(function(card) {
-                categoryByCard.set(card, card.getAttribute('data-category'));
-            });
-
-            if ('IntersectionObserver' in window) {
-                var fadeObserver = new IntersectionObserver(function(entries) {
-                    entries.forEach(function(entry) {
-                        if (entry.isIntersecting) {
-                            entry.target.classList.add('visible');
-                            fadeObserver.unobserve(entry.target);
-                        }
-                    });
-                }, { threshold: 0.1 });
-                cards.forEach(function(card) {
-                    card.classList.add('fade-in-item');
-                    fadeObserver.observe(card);
-                });
-            }
-
-            var params = new URLSearchParams(location.search);
-            var activeFilter = params.get('category') || '';
-            var filterToggle = document.getElementById('filterToggle');
-
-            function applyFilterButtons() {
-                document.querySelectorAll('.list-chip').forEach(function(btn) {
-                    btn.classList.toggle('active', (btn.getAttribute('data-category') || '') === activeFilter);
-                });
-                if (filterToggle) filterToggle.toggleAttribute('data-filtered', !!activeFilter);
-            }
-
-            // 只改自己的 URL 参数，保留 ?q= / ?sort= 等其它参数
-            function syncUrl() {
-                var p = new URLSearchParams(location.search);
-                if (activeFilter) p.set('category', activeFilter); else p.delete('category');
-                var qs = p.toString();
-                history.pushState(null, '', location.pathname + (qs ? '?' + qs : ''));
-            }
-
+            var filters;
             var search = window.initListSearch({
                 inputId: 'searchInput',
                 clearId: 'searchClear',
@@ -220,22 +173,16 @@
                 cancelId: 'searchCancel',
                 cardSelector: '.card[data-kind="nook"]',
                 countUnit: '个资源',
-                extraFilter: function(card) {
-                    return !activeFilter || categoryByCard.get(card) === activeFilter;
-                }
+                extraFilter: function(card) { return filters ? filters.matches(card) : true; },
+                onChange: function() { if (filters) filters.refresh(); }
             });
 
-            document.querySelectorAll('.list-chip').forEach(function(btn) {
-                btn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    var cat = btn.getAttribute('data-category') || '';
-                    activeFilter = activeFilter === cat ? '' : cat;
-                    applyFilterButtons();
-                    syncUrl();
-                    search.refresh();
-                });
+            filters = window.initListFilters({
+                cardSelector: '.card[data-kind="nook"]',
+                matchesQuery: function(card) { return search.matches(card); },
+                onChange: function() { search.refresh(); }
             });
-            applyFilterButtons();
+            search.refresh();
 
             // 排序（默认 / 创建时间 / 更新时间）由 list.js（search + sort）统一处理，两个列表页共用一份
             window.initListSort({
@@ -243,13 +190,6 @@
                 card: '.card[data-kind="nook"]',
                 button: '.list-sort-btn',
                 onChange: function() { search.refresh(); }
-            });
-
-            // 前进 / 后退：分类由本页同步；排序由 list.js 自己监听
-            window.addEventListener('popstate', function() {
-                activeFilter = new URLSearchParams(location.search).get('category') || '';
-                applyFilterButtons();
-                search.refresh();
             });
 
             window.initFilterPanel();

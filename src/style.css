@@ -4352,13 +4352,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     color: var(--ink-2);
 }
 
-.list-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 2rem;
-}
-
 /* ===== 列表页筛选栏（博客 / 资源小窝共用） =====
    桌面 ≥1280：停靠在卡片左侧的 sticky 栏；页面同时加宽「栏宽 + gap」，
    卡片宽度基本不变，栏占的是页面原来的左侧留白。
@@ -4374,9 +4367,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     display: none;
     flex-direction: column;
     min-width: 0;
-    /* 默认显示多少个标签胶囊（不是「全部」，全部固定在第一行）。
-       构建期分不清设备，由 list.js 按这个值截断。 */
-    --filters-visible: 12;
 }
 
 .list-filters-head {
@@ -4417,23 +4407,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    一行能放 2–3 个短标签，长标签独占一行，栏高因此缩短。
    行距从 0.4rem 收到 2px：胶囊已经去掉了描边（见下一条），间距再留在 6.4px，
    它们会读成「散落的几颗」；收到 2px 才是一片连续的、可扫视的填充块。 */
-.list-filters-panel .list-filters {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    /* 2px 是「去描边」那一轮的间距：那时胶囊只剩一层 5% 的体，靠贴紧才连成一片。
-       体与受光都上来之后，2px 反而把 12 颗压成一整块 —— 行距 5px 让每行独立，
-       列距 4px 让相邻两颗不至于黏在一起。窄屏横排有自己的 0.4rem，不受这条影响。 */
-    gap: 5px 4px;
-    margin: 0;
-}
-
-/* 栏内标签是一块「被照亮的键」：极淡的体 + 顶部 1px 受光，不画描边。
-   上一版把填充和描边一起收掉（全透明），静止时整栏读成散落的文字、底部尤其空；
-   可每颗再画一条 1px 描边又是 12 条线叠在 240px 里 —— 那正是这一栏最初显吵的原因。
-   所以分割感改由**明度差 + 2px 间隙 + 受光边**承担：看得见形状，但读不出线条。
-   字号取 --chip-font（13px）：栏内 12 颗按同一字号排，右缘才会对齐到同一列；
-   这里写 0.875rem 会把每颗胶囊再放大约 7%，右缘因此参差。 */
 .list-filters-panel .list-chip {
     /* 宽度交给内容：量化那套（--chip-cols）已撤，等宽字体自带对齐感 */
     height: 30px;
@@ -4478,44 +4451,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
    hover / 选中用淡青底 + 左侧 2px 青条，不再每颗都套一个 999px 胶囊。
    行高仍是 30px，点击区反而比原来的胶囊更宽（整行 100%）。
    选中不再压实心：一列实心块连起来比一排胶囊更吵，青条 + 淡底已经够指路。 */
-@media (min-width: 1280px) {
-    .list-filters-panel .list-filters {
-        flex-direction: column;
-        flex-wrap: nowrap;
-        gap: 2px;
-    }
-
-    .list-filters-panel .list-filters .list-chip {
-        width: 100%;
-        height: 30px;
-        padding: 0 0.55rem 0 0.6rem;
-        justify-content: space-between;
-        border-radius: 7px;
-        background: transparent;
-        box-shadow: none;
-        color: var(--ink-2);
-    }
-
-    .list-filters-panel .list-filters .list-chip:hover {
-        background: var(--chip-veil);
-        color: var(--ink-accent);
-    }
-
-    .list-filters-panel .list-filters .list-chip.active,
-    .list-filters-panel .list-filters .list-chip.active:hover {
-        background: var(--wash-accent);
-        color: var(--ink-accent);
-        box-shadow: inset 2px 0 0 var(--ink-accent);
-    }
-
-    .list-filters-panel .list-filters .list-chip.active .list-chip-count {
-        color: var(--ink-accent);
-    }
-
-    .list-filters.expanded .list-chip.is-tail {
-        display: flex;
-    }
-}
 
 .list-chip-label {
     display: flex;
@@ -4698,90 +4633,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     }
 }
 
-@media (max-width: 1279px) {
-    .list-filters-panel {
-        --filters-visible: 8;
-    }
-
-    /* 移动 / 平板不再用抽屉：标签区变成列表上方的一片，按视口宽度换行填充。
-       抽屉要一层遮罩、一个关闭按钮、一套 Esc 与滚动锁定 —— 为 23 个标签付这些不值，
-       而且抽屉盖住列表时看不到「筛完还剩几篇」。 */
-    .list-layout {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-    }
-
-    .list-filters-panel {
-        display: flex;
-        position: static;
-        order: -1;
-        width: auto;
-        height: auto;
-        padding: 0;
-        background: none;
-        background-image: none;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-        border: 0;
-        transform: none;
-        visibility: visible;
-        z-index: auto;
-    }
-
-    .list-filters-panel .list-filters {
-        flex-direction: row;
-        flex-wrap: wrap;
-        /* 0.4rem 的行距把 44px 的胶囊贴成一块砖：小屏放大到 0.55rem，
-           与托盘里 5px 的列距不同 —— 这里是手指要点的独立控件。 */
-        gap: 0.55rem;
-    }
-
-    /* 横排没有托盘，胶囊必须自带边界：桌面那套「透明 + 无描边」是靠托盘的面
-       把边界画出来的，这里没有面可以靠；触屏更没有 hover 去提示「这里可点」。
-       下面这三行是早期的「淡填 + 描边」版本，实际材质由文件后段同断点的
-       `:not(.active)` 规则覆盖成「--chip-plate 体 + 顶受光」（后写优先），
-       本段只负责横排区的尺寸与 44px 热区档。
-       高度要单独写回来：桌面那条 `.list-filters-panel .list-chip { height: 30px }`
-       没有断点保护，直接把手机上 44px 的热区压成了 30px —— 30px 是鼠标的高度，
-       手指点不准，也会让「横向一片」读成一排细条。这里恢复 44px 的触屏档。 */
-    .list-filters-panel .list-chip {
-        background: var(--chip-fill);
-        border: 1px solid var(--chip-border);
-        color: var(--ink-1);
-        height: auto;
-        min-height: 44px;
-        border-radius: 999px;
-    }
-
-    /* 横排时整块跟着页面走：不要栏内滚动，也不要上下渐隐 */
-    .list-filters-scroll {
-        flex: 0 0 auto;
-        overflow: visible;
-        max-height: none;
-    }
-
-    .list-filters-close,
-    .list-filters-overlay {
-        display: none;
-    }
-
-    /* 标签区常显，导航里那颗筛选开关在移动端没有意义 */
-    #filterToggle {
-        display: none;
-    }
-
-    /* 手机上只留 6 颗：横向一片里再多就成两屏了 */
-    .list-filters-panel {
-        --filters-visible: 6;
-    }
-
-    /* 横排区没有「栏」这个概念了：抬头那颗统计小牌与下面的胶囊之间
-       需要一眼能分清的缝，0.5rem 太紧，统一到 0.75rem。 */
-    .list-filters-head {
-        margin-bottom: 0.75rem;
-    }
-}
 
 /* ===== 文本选中：全站默认关，只有「读者要复制的正文」开 =====
    旧做法是一张 22 项的白名单（button / .list-chip / .btn …），逐个给「不该落插入符」
@@ -5627,268 +5478,9 @@ html[data-pin-hidden] .pin-mark {
     .list-chip.active { animation: none; }
 }
 
-/* 长尾折叠：计数为 1 的标签由构建期打上 .is-tail、默认收起；
-   展开状态是 filter-panel.ts 在 .list-filters 上加的 .expanded。
-   不按固定条数折叠，是因为标签分布会随文章变化，按「计数为 1」分界不用回头调数字。 */
-/* 「全部」之后强制换行：让筛选栏的第一行只放「标题 + 全部」，其余胶囊从第二行起排。
-   flex-basis 100% + 高度 0，本身不占视觉位置。 */
-.filters-break {
-    flex: 0 0 100%;
-    height: 0;
-}
-
-.list-chip.is-tail {
-    display: none;
-}
-
-/* 首帧防线：.is-tail 是 list.js 在页面末尾才打的，脚本没跑到时 24 颗标签会
-   全量铺开，然后突然收成 12 颗 —— 这就是加载时「展开闪一下」。
-   按断点先用 nth-child 把长尾藏掉；断点值与 filter-panel.ts 的 --filters-visible
-   一一对应。JS 接手后 .is-tail 才是唯一来源，展开规则的特异性压过这里。 */
-.list-filters > .list-chip:nth-child(n + 13) {
-    display: none;
-}
-
-@media (max-width: 1279px) {
-    .list-filters > .list-chip:nth-child(n + 9) {
-        display: none;
-    }
-}
-
-@media (max-width: 640px) {
-    .list-filters > .list-chip:nth-child(n + 7) {
-        display: none;
-    }
-}
-
-.list-filters.expanded .list-chip.is-tail {
-    display: inline-flex;
-}
-
-/* 展开后按钮变成「收起」，所以不能隐藏 —— 否则没有回到折叠态的入口。
-   文案由 filter-panel.ts 切换。 */
-
-/* 「其他 N 个」是控件，不是一个筛选值：用虚线描边和实体标签分开 */
-/* 展开 / 收起不再做成胶囊：它是一次「展开更多」的动作，不是一个筛选值。
-   整行一条细线、文字压在线上（两侧各留一段线），和胶囊区自然分开。
-   触屏要 44px 的点击高度 —— 线只有 1px，靠 min-height 撑出热区。 */
-/* 栏顶这一行是「统计说明 + 复位」：共 8 篇 · 23 个标签。
-   它已经是托盘里的一颗安静小牌：与栏内胶囊同一层「薄芯 + 顶受光」，
-   30px 高、8px 圆角，不再用两侧压线把说明包成标题。
-   托盘本身已经是容器，里面再画两条线等于套了两层框；小牌只在顶部
-   留一条受光，既有收口，又不和下面的胶囊抢结构。
-   它仍然是复位动作（空 data-*，筛选脚本按它同步「当前是否全选」）：
-   hover 提色、加深一档体，但不位移、不变形。 */
-.list-chip.list-chip-all {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    min-height: 30px;
-    padding: 0 0.85rem;
-    font-size: var(--chip-font);
-    font-weight: 400;
-    line-height: 1.45;
-    color: var(--ink-3);
-    /* 数字等宽：篇数从 8 变成 18 时这颗牌不会整体挪位 */
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    background: var(--chip-plate);
-    border: 0;
-    border-radius: 8px;
-    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-    transition: background 0.2s, box-shadow 0.2s, color 0.2s;
-}
-
-.list-chip.list-chip-all:hover {
-    background: var(--chip-veil-hover);
-    color: var(--ink-accent);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-}
-
-/* 全选时只提一档灰阶：它是说明 + 复位，不该像被选中的标签那样抢眼 */
-.list-chip.list-chip-all.active {
-    background: var(--chip-plate);
-    color: var(--ink-2);
-    font-weight: 400;
-}
-
-/* 托盘内的胶囊状态特异性更高（`.list-filters-panel .list-chip.active`），
-   这里用带 html 的整组选择器把统计牌从「实心底 + 8px 圆角」的通用态里摘出来，
-   但保持它自己也是一颗键：薄芯 + 顶受光 + 8px 圆角。 */
-html.filters-open .list-filters-panel .list-chip.list-chip-all,
-html.filters-open .list-filters-panel .list-chip.list-chip-all.active,
-.list-filters-panel .list-chip.list-chip-all,
-.list-filters-panel .list-chip.list-chip-all.active {
-    background: var(--chip-plate);
-    box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-    border: 0;
-    border-radius: 8px;
-    color: var(--ink-2);
-    font-weight: 400;
-}
-
-html.filters-open .list-filters-panel .list-chip.list-chip-all:hover,
-.list-filters-panel .list-chip.list-chip-all:hover {
-    background: var(--chip-veil-hover);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    color: var(--ink-accent);
-}
-
-/* 选中的「强调」只落在文字上：实心底已经把整颗胶囊点亮，再画下划线就是同义重复 ——
-   而且 999px 胶囊里的下划线读起来像链接，与「胶囊 = 可点控件」的约定撞车。
-   所以这里从下划线改成加粗：字重只加在标签名上，计数保持轻（数字不该跟名字一样重）。
-   排除栏顶那行统计：它也是 .list-chip.active，但那是「说明 + 复位」，不是被选中的标签。 */
-.list-chip.active:not(.list-chip-all) .list-chip-text {
-    font-weight: 600;
-}
-
-.list-chip-more {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 0.85rem;
-    font-family: inherit;
-    /* 与胶囊里的标签字同号（--chip-font = 13px）：它夹在胶囊之间，比它们大一号
-       会显得像另一个层级的标题。 */
-    font-size: var(--chip-font);
-    font-weight: 400;
-    color: var(--ink-2);
-    /* 「其他 N 个」也是一颗键，不是一条压线：薄芯 + 顶受光，和栏内胶囊同族。
-       触屏 44px 热区靠 min-height 撑住，桌面托盘里收到 30px。 */
-    background: var(--chip-veil);
-    border: 0;
-    border-radius: 8px;
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    cursor: pointer;
-    transition: background 0.2s, box-shadow 0.2s, color 0.2s;
-}
-
-.list-chip-more:hover {
-    background: var(--chip-veil-hover);
-    color: var(--ink-accent);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-}
-
-/* 折叠指示：5px 方角旋转成 v，不引图标字体、不占额外节点。
-   aria-expanded 由 filter-panel.ts 维护，直接拿它翻转。 */
-.list-chip-more::after {
-    content: '';
-    flex: 0 0 auto;
-    width: 5px;
-    height: 5px;
-    border: 0;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    background: none;
-    transform: rotate(45deg) translate(-1px, -1px);
-    opacity: 0.7;
-    transition: transform 0.2s var(--spring-press), opacity 0.2s;
-}
-
-.list-chip-more[aria-expanded='true']::after {
-    transform: rotate(-135deg) translate(-1px, -1px);
-}
-
-/* 托盘里的收尾行是一块**真的控件**，不是一条压线。
-   它原来是「细线 + 居中文字」的 44px 行：文字 18px，上下各空 13px，加上托盘内边距，
-   最后一行胶囊底下留下 52px 的低墨区 —— 12 颗胶囊全都透明，静止时那一带几乎没有东西，
-   整栏就显「底部空」。
-   改成通栏键之后，那 52px 里 30px 是有填充的控件，真正的空只剩 8px；
-   同时与栏顶「共 N 篇 · X 个标签」那颗小牌凑成一对：上下都是键，一栏有了起收。
-   填充取 --mica-raised（它本来就是「面板上的可交互元素」那一档）：
-   --chip-fill 在浅色下是近白，压在同样是近白的托盘上等于没有。
-   基础规则的 44px 不动（触屏热区，测试也钉着它），只在托盘里收到 30px。 */
-@media (min-width: 1280px) {
-    html.filters-open .list-chip-more {
-        min-height: 30px;
-        height: 30px;
-        justify-content: center;
-        gap: 0.45rem;
-        /* 与栏内标签同一个 8px 键位（见上面 .list-chip 那条说明） */
-        border-radius: 8px;
-        background: var(--surface-raised);
-        color: var(--ink-2);
-        /* 与托盘里的胶囊同一条受光边：它是同一材质上的一个键，只是更靠下 */
-        box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    }
-
-    html.filters-open .list-chip-more:hover {
-        background: var(--wash-accent-hover);
-        color: var(--ink-accent);
-    }
-
-    html.filters-open .list-chip-more:hover::after {
-        opacity: 1;
-    }
-}
-
-/* ===== <1280 的筛选片：从整圈描边改成「体 + 顶部受光」 =====
-   横排区没有桌面那块托盘的面，但用户看到的是同一张页面里的一整片筛选区 ——
-   18px 的等亮线会把页面拆成网格，和刚统一的技能胶囊 / 卡片标签不同族。
-   这里把体给足（--chip-plate），边界只留顶部 1px 受光；选中态由
-   --accent-fill 实心渐变承担，是整片里唯一该有的硬边界。写在这条之后是为了压住
-   `.list-filters-panel .list-chip`（0,2,0）和基础 `:hover`。 */
-@media (max-width: 1279px) {
-    .list-filters-panel .list-chip:not(.active) {
-        background: var(--chip-plate);
-        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-        border: 0;
-        border-radius: 999px;
-    }
-
-    .list-filters-panel .list-chip:not(.active):hover {
-        background: var(--chip-veil-hover);
-        color: var(--ink-accent);
-    }
-
-    /* 44px 的整高让 13px 的字上下各空约 12px，读成一颗鼓胀的糖。
-       视觉高度收到 36px（每侧约 6px），再用透明伪元素把点击区补回 44px ——
-       热区不缩水，但画面上不再是一排厚 pill。 */
-    .list-filters-panel .list-chip {
-        position: relative;
-        min-height: 36px;
-    }
-
-    .list-filters-panel .list-chip::after {
-        content: '';
-        position: absolute;
-        inset: -4px 0;
-    }
-
-    /* 展开 / 收起做成和筛选片同族的一颗小键，排在最后一颗标签之后：
-       原来它是通栏 44px 大块、还夹在可见标签与长尾中间 —— 展开后整片被
-       劈成两段，手机上像一条横幅压在标签堆里。现在只占一颗标签的宽度。 */
-    .list-filters-panel .list-chip-more {
-        width: auto;
-        min-height: 36px;
-        align-self: flex-start;
-        gap: 0.45rem;
-        padding: 0 0.7rem;
-        border-radius: 999px;
-        background: var(--chip-plate);
-        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-        color: var(--ink-2);
-    }
-
-    /* 长尾全展开时限制高度：手机上 24 颗标签能把首屏整页占满，
-       滚半天才看到卡片。滚动只发生在这片标签里，不劫持整页。 */
-    .list-filters-panel .list-filters.expanded {
-        max-height: 52vh;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-}
-
 /* [hidden] 的 UA 规则是 display:none，但标签块写了 display:inline-flex，
    作者样式优先级更高会把它盖掉 —— 这里显式补回来。 */
-.card-tags span[hidden],
-.list-chip-more[hidden] {
+.card-tags span[hidden] {
     display: none;
 }
 
@@ -7455,5 +7047,310 @@ html.card-preview-mode [data-card] {
 
     .outline-row {
         transform: none;
+    }
+}
+
+/* ===== 筛选工作台（2026-12-09）=====
+   一套结构服务两个列表：facet（标签 / 分类）由构建期输出，客户端只切 active、
+   重算计数、写 URL。左侧不再有「全部」大胶囊和长尾折叠：状态行 + 已选 chip +
+   分面分组，当前项永远在可见区内。 */
+.list-filters-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+}
+
+.list-filters-status {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.list-filters-count {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+    white-space: nowrap;
+}
+
+.list-filters-clear {
+    padding: 0.15rem 0.45rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-accent);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.list-filters-clear:hover,
+.list-filters-clear:focus-visible {
+    background: var(--wash-accent);
+}
+
+.list-filters-selected[hidden],
+.list-filters-clear[hidden],
+.filter-value[hidden] {
+    display: none;
+}
+
+.list-filters-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.7rem;
+}
+
+.filter-selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    padding: 0.18rem 0.45rem 0.18rem 0.55rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filter-selected-chip:hover,
+.filter-selected-chip:focus-visible {
+    background: var(--wash-accent);
+    color: var(--ink-accent);
+}
+
+.filter-selected-x {
+    color: var(--ink-3);
+    font-size: 0.9em;
+    line-height: 1;
+}
+
+.filter-facets {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.filter-facet {
+    /* 全站 section 有 5rem 2rem 的内边距；分面是 section，必须显式归零 */
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    min-width: 0;
+}
+
+.filter-facet-title {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+}
+
+.filter-facet-search {
+    width: 100%;
+    height: 30px;
+    margin-bottom: 0.4rem;
+    padding: 0 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface-raised);
+    color: var(--ink-1);
+    font: inherit;
+    font-size: 0.76rem;
+}
+
+.filter-facet-search::placeholder {
+    color: var(--ink-3);
+}
+
+.filter-facet-search:focus-visible {
+    border-color: var(--line-accent);
+    outline: 2px solid var(--line-accent);
+    outline-offset: 1px;
+}
+
+.filter-values {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+/* 行是「目录行」而不是一颗颗胶囊：整行可点、左标签右计数 */
+.list-filters-panel .filter-values .list-chip {
+    width: 100%;
+    height: 30px;
+    padding: 0 0.5rem 0 0.6rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-2);
+    justify-content: space-between;
+    text-align: left;
+}
+
+.list-filters-panel .filter-values .list-chip:hover {
+    background: var(--chip-veil);
+    color: var(--ink-accent);
+}
+
+.list-filters-panel .filter-values .list-chip.active,
+.list-filters-panel .filter-values .list-chip.active:hover {
+    background: var(--wash-accent);
+    color: var(--ink-accent);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+}
+
+.list-filters-panel .filter-values .list-chip.active .list-chip-text {
+    font-weight: 600;
+}
+
+.list-filters-panel .filter-values .list-chip.active .list-chip-count {
+    color: var(--ink-accent);
+}
+
+.list-filters-panel .filter-values .list-chip.is-empty,
+.list-filters-panel .filter-values .list-chip[disabled] {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.filter-value-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-right: 0.4rem;
+    color: var(--ink-3);
+}
+
+.filter-value-icon svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+    stroke-width: 1.7;
+}
+
+.list-filters-panel .filter-values .list-chip.active .filter-value-icon {
+    color: var(--ink-accent);
+}
+
+@media (min-width: 1280px) {
+    html.filters-open .list-layout {
+        --filter-rail: 240px;
+        grid-template-columns: var(--filter-rail) minmax(0, 1fr);
+    }
+
+    html.filters-open .list-filters-panel {
+        width: auto;
+    }
+
+    .list-filters-scroll {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 0.15rem;
+    }
+}
+
+@media (max-width: 1279px) {
+    /* 窄屏不再把整片标签铺在列表上方：改成底部筛选 sheet，一套分面 + 搜索。 */
+    #filterToggle {
+        display: inline-flex;
+    }
+
+    .list-filters-panel {
+        display: none;
+        position: fixed;
+        z-index: 220;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 0.5rem;
+        top: auto;
+        max-height: min(80dvh, 720px);
+        padding: 0.9rem;
+        border: 1px solid var(--line);
+        border-top-color: var(--mica-panel-rim);
+        border-radius: 16px;
+        /* sheet 压在卡片上，必须不透明；桌面常驻栏才用半透明的 --surface-card */
+        background-color: var(--surface-popover);
+        background-image: linear-gradient(
+            180deg,
+            var(--mica-panel-top),
+            transparent var(--mica-panel-top-fade)
+        );
+        box-shadow: var(--mica-elev-2);
+    }
+
+    html.filters-drawer-open {
+        overflow: hidden;
+    }
+
+    html.filters-drawer-open .list-filters-panel {
+        display: flex;
+    }
+
+    .list-filters-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 210;
+        background: var(--scrim-page);
+    }
+
+    html.filters-drawer-open .list-filters-overlay {
+        display: block;
+    }
+
+    html.filters-drawer-open .list-filters-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--surface-raised);
+        box-shadow: inset 0 1px 0 var(--btn-sheen);
+        color: var(--ink-2);
+        font-size: 1.1rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .list-filters-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .list-filters-panel .filter-values .list-chip {
+        height: 44px;
+        min-height: 44px;
+        padding: 0 0.65rem;
+    }
+
+    .filter-facet-search {
+        height: 38px;
+        /* iOS 聚焦 <16px 会放大整页；筛选搜索框也按搜索框的 16px 档 */
+        font-size: 16px;
     }
 }

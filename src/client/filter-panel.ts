@@ -114,14 +114,6 @@
       remember(false);
     });
 
-    // 抽屉里点中标签后收起；桌面停靠时保持展开，方便连续换标签。
-    panel.addEventListener('click', (event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (!target.closest(chipSelector)) return;
-      if (!desktop.matches) close(true);
-    });
-
     // 视口跨过断点时先收起，避免「手机抽屉」和「桌面停靠」互相残留。
     desktop.addEventListener('change', () => {
       document.documentElement.classList.remove('filters-open', 'filters-drawer-open');
@@ -137,57 +129,6 @@
       syncToggle();
       requestAnimationFrame(syncFade);
     });
-
-    /* 标签的显示条数由断点决定（--filters-visible：桌面 12、平板 8、手机 6）。
-       构建期不知道设备，所以这里按索引截断：超出的打 .is-tail 并移到末尾，
-       「其他 N 个 / 收起」按钮始终排在所有标签之后 —— 手机上它原来夹在
-       前 6 颗和长尾之间，展开后就是一条通栏大块插在中间，整片被劈成两截。 */
-    const moreBtn = panel.querySelector<HTMLButtonElement>('.list-chip-more');
-    const filtersBox = panel.querySelector<HTMLElement>('.list-filters');
-    /* 顺序只取一次：反复 applyLimit 会重排 DOM，再 query 就拿到被打乱的顺序了 */
-    const allChips = filtersBox
-      ? Array.from(filtersBox.querySelectorAll<HTMLElement>('.list-chip'))
-      : [];
-
-    function applyLimit(): void {
-      if (!moreBtn || !filtersBox || allChips.length === 0) return;
-      const raw = getComputedStyle(panel).getPropertyValue('--filters-visible').trim();
-      const limit = Number.parseInt(raw, 10);
-      if (!Number.isFinite(limit)) return;
-
-      /* 顺序固定为「可见标签 → 展开/收起键 → 长尾」：
-         键停在可见区的收口处，展开时长尾从它**下面**长出来，键本身不挪位，
-         指针不用追着按钮走就能再收起。之前把长尾排在键前面，展开后键被推到
-         长尾末尾，每次收起都要重新找一次。 */
-      allChips.forEach((chip, index) => {
-        chip.classList.toggle('is-tail', index >= limit);
-      });
-      const visible = allChips.slice(0, limit);
-      const tail = allChips.slice(limit);
-      const frag = document.createDocumentFragment();
-      visible.forEach((chip) => frag.appendChild(chip));
-      frag.appendChild(moreBtn);
-      tail.forEach((chip) => frag.appendChild(chip));
-      filtersBox.appendChild(frag);
-
-      const hidden = tail.length;
-      moreBtn.hidden = hidden === 0;
-      moreBtn.textContent = `其他 ${hidden} 个`;
-      moreBtn.setAttribute('aria-expanded', 'false');
-      filtersBox.classList.remove('expanded');
-    }
-
-    if (moreBtn && filtersBox) {
-      moreBtn.addEventListener('click', () => {
-        const expanded = filtersBox.classList.toggle('expanded');
-        moreBtn.setAttribute('aria-expanded', String(expanded));
-        moreBtn.textContent = expanded
-          ? '收起'
-          : `其他 ${allChips.filter((chip) => chip.classList.contains('is-tail')).length} 个`;
-      });
-      applyLimit();
-      window.addEventListener('resize', applyLimit, { passive: true });
-    }
 
     scrollEl.addEventListener('scroll', syncFade, { passive: true });
     window.addEventListener('resize', syncFade, { passive: true });

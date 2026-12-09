@@ -140,8 +140,9 @@ describe('右上角角标：唯一，且不重复标签', () => {
       consumedTag: 'C++',
     });
     expect(html).toContain('data-tags="C++ API设计"');
-    // 列表页按标签筛选读的是这份数据，不是标签行里的 DOM
-    expect(read('blog/index.html')).toContain("card.getAttribute('data-tags')");
+    // 列表页筛选读的是这份数据，不是标签行里的 DOM
+    expect(read('blog/build.ts')).toContain("cardAttr: 'data-tags'");
+    expect(read('src/client/filters.ts')).toContain('card.getAttribute(facet.cardAttr)');
   });
 
   it('资源卡的角标只画分类，不再并排语言 / 平台', () => {

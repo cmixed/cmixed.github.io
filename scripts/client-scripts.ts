@@ -27,6 +27,7 @@ type SourceScript =
   | 'search'
   | 'sort'
   | 'filter-panel'
+  | 'filters'
   | 'card-popover'
   | 'card-preview'
   | 'card-action'
@@ -55,7 +56,7 @@ const BUNDLES = {
     'focus-scroll',
     'outline',
   ],
-  list: ['search', 'sort', 'filter-panel'],
+  list: ['search', 'sort', 'filter-panel', 'filters'],
 } as const satisfies Record<string, readonly SourceScript[]>;
 
 type BundleName = keyof typeof BUNDLES;

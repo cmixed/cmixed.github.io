@@ -7,9 +7,9 @@ import {
   parseFrontmatter as parseFrontmatterBase,
   escapeXml,
   getGitLastModified,
-  type NameCount,
 } from '../src/lib/build-utils';
 import { renderCard } from '../src/lib/card';
+import { renderFilterPanel } from '../src/lib/filters';
 import { cardAttribute, categoryIcon, icon, pinBadge, replaceIcons } from '../src/lib/icons';
 import { marked } from 'marked';
 
@@ -186,27 +186,6 @@ function discoverResources(): ResourceData[] {
 // 栏顶这一行既是面板的说明、也是「全部」复位动作：共 N 个 · X 个分类。
 // 统计从页头副标题搬上来，页头只剩标语；保留 .list-chip 类给筛选脚本绑状态。
 // aria-label 补一个动作说明：「共 5 个 · 4 个分类」单看不像一个可点的按钮。
-function renderAllChip(resourceCount: number, categoryCount: number): string {
-  const text = `共 ${resourceCount} 个 · ${categoryCount} 个分类`;
-  return `<button type="button" class="list-chip list-chip-all active" data-category="" aria-label="显示全部：${text}"><span class="list-chip-text">${text}</span></button>`;
-}
-
-function renderFilters(categories: NameCount[]): string {
-  const catBtns = categories
-    .map(({ name, count }) => {
-      const label = CATEGORY_NAMES[name] || name;
-      // 宽度不再量化：等宽字体字距一致，胶囊按内容自然宽度排
-      return `<button type="button" class="list-chip" data-category="${escapeXml(
-        name
-      )}"><span class="list-chip-label">${categoryIcon(name)}<span class="list-chip-text">${escapeXml(
-        label
-      )}</span></span><span class="list-chip-count">${count}</span></button>`;
-    })
-    .join('');
-  // 占位：分类少时 list.js 会自动隐藏它
-  return `${catBtns}<button type="button" class="list-chip-more" hidden></button>`;
-}
-
 function renderResources(resources: ResourceData[]): string {
   if (resources.length === 0) {
     return `<div class="nook-empty"><div class="nook-empty-icon">${icon('package')}</div><p>暂无资源</p></div>`;
@@ -348,17 +327,39 @@ async function build(): Promise<void> {
   const resources = discoverResources();
   const categories = [...new Set(resources.map((r) => r.category))];
   const categoryStats = countAndSortNames(resources.map((r) => r.category));
+  const tagStats = countAndSortNames(resources.flatMap((r) => r.tags));
 
-  const allChip = renderAllChip(resources.length, categories.length);
-  const filtersHtml = renderFilters(categoryStats);
+  const filterPanel = renderFilterPanel({
+    facets: [
+      {
+        key: 'category',
+        label: '分类',
+        param: 'category',
+        cardAttr: 'data-category',
+        values: categoryStats.map(({ name, count }) => ({
+          value: name,
+          label: CATEGORY_NAMES[name] || name,
+          count,
+          icon: categoryIcon(name),
+        })),
+      },
+      {
+        key: 'tag',
+        label: '标签',
+        param: 'tags',
+        cardAttr: 'data-tags',
+        values: tagStats.map(({ name, count }) => ({ value: name, label: name, count })),
+      },
+    ],
+    total: resources.length,
+    unit: '个',
+    ariaLabel: '资源筛选',
+  });
   const resourcesHtml = renderResources(resources);
 
   const template = withScriptVersions(readFileSync(join(__dirname, 'index.html'), 'utf-8'));
   const html = replaceIcons(
-    template
-      .replace('{{allChip}}', allChip)
-      .replace('{{filters}}', filtersHtml)
-      .replace('{{resources}}', resourcesHtml)
+    template.replace('{{filterPanel}}', filterPanel).replace('{{resources}}', resourcesHtml)
   );
   writeFileSync(join(outDir, 'index.html'), html);
 
