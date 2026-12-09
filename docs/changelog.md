@@ -381,3 +381,12 @@
 - **高度上限跟着改**：`max-height: calc(100dvh - var(--nav-h) - var(--read-gap) - 1.5rem)`（原 `100vh - 100px` 是按 80px 顶边估的），目录下沿回到视口内 24px。
 - **实测**：1280×900 / 1440×600 / 1024×768 / 2600×1400 四档，默认 48 / 滚到 600 仍 48 / 滚到 1500 仍 48 / 锚点落地 48；资源详情页侧栏托盘 48/48；390 宽（根字号 15px）下 22.5 与 `scroll-margin` 80.5 对齐；横向溢出全为 0。`pnpm check:cls` 全页 drift 0、非目录 CLS ≤ 0.0007 不变。
 - **护栏**：新增 `src/__tests__/reading-rhythm.test.ts`（6 项），钉「三处读同一个 calc」「不许再写死 `top: 80px`」「上限从吸顶后的顶边算」「`--read-gap` 只在 style.css 定义一次且四个断点都有覆盖」「共享的 90px 不许被顺手改掉」。反向验证：把 `top` 改回 80px 立刻挂两条。`read-paper.test.ts` 里固定 `margin: 3rem auto` 的那条同步改成 token。
+
+## 2026-12-09 16:00 第三方依赖全部升到最新：Vite+ 1.9 / Vite 8 / Vitest 5.1 / TS 7 / Mermaid 12 / Puppeteer 26
+
+- **14 个包升到 latest**（`pnpm outdated` 现为空）：`vite-plus` 1.3.0 → **1.9.0**、Vite core（catalog 里的 `vite`）1.3.0 → **8.4.0**、`vitest` 5.0.5 → **5.1.2**、`typescript` 6.0.3 → **7.0.2**、`mermaid` 11.17.2 → **12.4.1**、`@mermaid-js/mermaid-cli` 11.17.0 → **12.2.0**、`puppeteer` 25.10.0 → **26.0.0**，以及 `marked` / `sharp` / `simple-icons` / `markdownlint` / `tsx` / `@types/node` / `@iconify-json/logos` 的补丁版。
+- **Vite 8 的一处迁移**：`css.devSourcemap` 已废弃，报 `The css.devSourcemap option is deprecated`，改成 `dev.sourcemap.css: false`；`css.transformer: lightningcss` 与 `build.rolldownOptions` 在 8.x 仍然有效，无需改。
+- **新 lint 规则命中两处**：oxlint 1.96 新增 `no-meaningless-void-operator`，正好命中 `void el.offsetWidth` 这种强制回流写法（`src/client/fab.ts` 的内容层回弹、`src/client/theme.ts` 的导航掠光）。改成 `getBoundingClientRect()` —— 读一次几何量同样触发回流，而调用表达式不会被判成无意义表达式，动画重播行为不变。
+- **实测与升级前逐项相同**：`vp check` 全绿、**357 项测试**全过、`npm run build` 通过；`check:cls` 的 docH 与 CLS 完全一致（首页 0.0015 / 文章非目录 0.0007 / 全页 drift 0）；产物 `index.js` 38.93 kB（gzip 15.29）、`index.css` 96.79 kB（gzip 19.29）与升级前同值。测试耗时从约 3s 降到 1.16s，构建 234ms，dev 启动 269–309ms。
+- **Mermaid 12 重渲染的 4 张图与旧图同量级**（275–380px 宽；缓存里 8 月的旧图为 282–466px），图形完整、深/浅两套主题色正常，AVIF 各 2.6–4.1 kB。
+- **TS 7 只用于 `tsc --noEmit`**：`pnpm typecheck` 零输出通过；`vp check` 的类型检查走 oxlint 的 typeAware，与 TS 版本无关。
