@@ -69,7 +69,7 @@
 | 右上角角标 | 一张卡只有一枚：项目 = 语言 / 平台（带版本），资源 = 分类（中性图标），博客 = 借首标签；**借了就从标签行摘掉** | `.card-attr` / `.card-attr--category` / `cardAttribute().fromTag` |
 | 整页滚动 | 文档级过卷关闭：触摸板在页顶 / 页底继续外拖，不会把整页连同 sticky 导航一起拖动；边界回弹只留站内 `main` / `footer` 的 6px | `html { overscroll-behavior-y: none }` |
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |
-| 浮动大纲 | 右缘一条短横导轨（`outline.ts` 编进 `ui.js`）：一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板打开时导轨当滚动条。只做导轨不做底板，浮层实色；目录托盘打开 / ≤1023px / 打印 / 触屏都不出现；标题 < 3 或页面 < 1.6 屏也不出 | `--outline-base` / `--outline-extra` / `--grow` / `.outline-rail` / `[data-outline]` |
+| 浮动大纲 | 右缘一条短横导轨（`outline.ts` 编进 `ui.js`）：一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板打开时导轨当滚动条。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**（两者默认都开，托盘可关、导轨常驻）；≤1023px / 打印 / 触屏不出现；标题 < 3 或页面 < 1.6 屏也不出 | `--outline-base` / `--outline-extra` / `--grow` / `.outline-rail` / `[data-outline]` |
 
 回归断言分散在 `nav-meta-rss.test.ts`、`fab-dock.test.ts`、`changelog-layout.test.ts`、`list-filters.test.ts` 等文件。**改任何一处视觉，除了在 [`docs/changelog.md`](docs/changelog.md) 末尾追加演进记录，还要回头修订 [`docs/design.md`](docs/design.md) 里描述当前状态的段落；本表有变化时同步本表** —— 只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。
 
