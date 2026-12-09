@@ -207,7 +207,14 @@
       if (!countEl) return;
       let visible = 0;
       for (const card of cards) if (matchesAll(card)) visible += 1;
-      countEl.textContent = `共 ${visible} ${unit}`;
+      const numEl = countEl.querySelector('.filter-count-num');
+      const unitEl = countEl.querySelector('.filter-count-unit');
+      if (numEl && unitEl) {
+        numEl.textContent = String(visible);
+        unitEl.textContent = unit;
+      } else {
+        countEl.textContent = `${visible} ${unit}`;
+      }
     }
 
     function refresh(): void {

@@ -44,7 +44,8 @@ describe('筛选工作台：构建期结构', () => {
     expect(html).toContain('id="filterPanel"');
     expect(html).toContain('data-unit="篇"');
     expect(html).toContain('id="filterCount"');
-    expect(html).toContain('共 8 篇');
+    expect(html).toContain('class="filter-count-num">8');
+    expect(html).toContain('class="filter-count-unit">篇');
     expect(html).toContain('id="filterSelected"');
     expect(html).toContain('id="filterClear"');
     expect(html).toContain('class="filter-facet" data-facet="tag"');
@@ -57,6 +58,10 @@ describe('筛选工作台：构建期结构', () => {
       /class="list-chip filter-value[^"]*is-wide[^"]*"[^>]*data-value="tag-0"/
     );
     expect(html).toContain('class="filter-facet-search"');
+    expect(html).toContain('placeholder="搜索…"');
+    // 标题与搜索框同一行，不再把「标签 / 搜索标签」上下重复一遍
+    expect(html).toContain('class="filter-facet-head"');
+    expect(html).not.toContain('placeholder="搜索标签"');
     // 旧结构彻底消失
     expect(html).not.toContain('list-chip-all');
     expect(html).not.toContain('list-chip-more');

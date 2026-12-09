@@ -7060,6 +7060,8 @@ html.card-preview-mode [data-card] {
     justify-content: space-between;
     gap: 0.6rem;
     margin-bottom: 0.65rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--line);
 }
 
 .list-filters-status {
@@ -7070,11 +7072,25 @@ html.card-preview-mode [data-card] {
 }
 
 .list-filters-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.22rem;
     font-family: var(--font-mono);
-    font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
-    color: var(--ink-3);
     white-space: nowrap;
+}
+
+.filter-count-num {
+    font-size: 1.02rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink-1);
+}
+
+.filter-count-unit {
+    font-size: 0.7rem;
+    line-height: 1;
+    color: var(--ink-3);
 }
 
 .list-filters-clear {
@@ -7154,8 +7170,16 @@ html.card-preview-mode [data-card] {
     min-width: 0;
 }
 
+.filter-facet-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
 .filter-facet-title {
-    margin: 0 0 0.35rem;
+    flex: 0 0 auto;
+    margin: 0;
     font-family: var(--font-mono);
     font-size: 0.68rem;
     font-weight: 600;
@@ -7164,16 +7188,18 @@ html.card-preview-mode [data-card] {
 }
 
 .filter-facet-search {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
     height: 30px;
-    margin-bottom: 0.4rem;
+    margin: 0;
     padding: 0 0.55rem;
     border: 1px solid var(--line);
     border-radius: 7px;
     background: var(--surface-raised);
     color: var(--ink-1);
     font: inherit;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
 }
 
 .filter-facet-search::placeholder {
@@ -7393,5 +7419,9 @@ html.card-preview-mode [data-card] {
         height: 38px;
         /* iOS 聚焦 <16px 会放大整页；筛选搜索框也按搜索框的 16px 档 */
         font-size: 16px;
+    }
+
+    .filter-facet-head {
+        margin-bottom: 0.5rem;
     }
 }

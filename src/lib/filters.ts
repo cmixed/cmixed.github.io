@@ -56,6 +56,11 @@ const WIDE_LABEL_WIDTH = 80;
 function renderFacet(facet: FilterFacet): string {
   const searchable = facet.values.length > 10;
   const id = `facet-${escapeXml(facet.key)}`;
+  const search = searchable
+    ? `<input class="filter-facet-search" type="search" data-facet-search="${escapeXml(
+        facet.key
+      )}" placeholder="搜索…" aria-label="搜索${escapeXml(facet.label)}" />`
+    : '';
   const values = facet.values
     .map((item) => {
       const icon = item.icon
@@ -78,16 +83,10 @@ function renderFacet(facet: FilterFacet): string {
   )}" data-param="${escapeXml(facet.param)}" data-card-attr="${escapeXml(
     facet.cardAttr
   )}" aria-labelledby="${id}">
-    <h3 class="filter-facet-title" id="${id}">${escapeXml(facet.label)}</h3>
-    ${
-      searchable
-        ? `<input class="filter-facet-search" type="search" data-facet-search="${escapeXml(
-            facet.key
-          )}" placeholder="搜索${escapeXml(facet.label)}" aria-label="搜索${escapeXml(
-            facet.label
-          )}" />`
-        : ''
-    }
+    <div class="filter-facet-head">
+        <h3 class="filter-facet-title" id="${id}">${escapeXml(facet.label)}</h3>
+        ${search}
+    </div>
     <div class="filter-values">${values}</div>
   </section>`;
 }
@@ -102,9 +101,9 @@ export function renderFilterPanel(opts: FilterPanelOptions): string {
   )}" data-unit="${escapeXml(opts.unit)}">
     <div class="list-filters-head">
         <div class="list-filters-status">
-            <span class="list-filters-count" id="filterCount" role="status" aria-live="polite">共 ${opts.total} ${escapeXml(
+            <span class="list-filters-count" id="filterCount" role="status" aria-live="polite"><span class="filter-count-num">${opts.total}</span><span class="filter-count-unit">${escapeXml(
               opts.unit
-            )}</span>
+            )}</span></span>
             <button type="button" class="list-filters-clear" id="filterClear" hidden>清除全部</button>
         </div>
         <button type="button" class="list-filters-close" id="filterClose" aria-label="关闭筛选">&times;</button>
