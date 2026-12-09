@@ -524,3 +524,10 @@
 - **修正**：`.filter-values` 的两列 grid 从 `@media (min-width: 1280px)` 提到基础规则。窄屏 sheet 每列约 166px，行高仍是 44px 触控档；长标签 `is-wide` 继续跨两列，计数在内。窄屏 sheet 用 `grid` 后不再有单列长列表。
 - **保持不变**：桌面 30px 行高、窄屏 44px 行高；选中整格淡青 + accent 字；长标签不截断。
 - **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 389 项**全过（筛选测试改为两列基础规则 + 窄屏 44px 断言）；`npm run build` 通过；390px sheet 实测 `grid-template-columns: 166px 166px`，内部滚动。
+
+## 2026-12-09 22:52 窄屏保留浮动大纲
+
+- **问题**：`@media (max-width: 1023px)` 直接把整条 `.outline-rail` 设为 `display: none`，所以桌面窗口一缩到窄屏、右侧导轨就彻底消失；它不是被内容挤掉，也不是脚本没启动。
+- **修正**：≤1023px 不再隐藏，只把短横收成 16px（`--outline-base: 8px` / `--outline-extra: 8px`），仍贴着正文右缘；鼠标设备缩到手机宽度也能看到。只有打印继续 `display: none`。
+- **保持不变**：触屏仍由目录抽屉接管（`outline.ts` 的 `(hover: none)` 短路），因为导轨的三拍交互依赖 hover；导轨与左侧目录托盘继续并存。
+- **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 389 项**全过（大纲测试改为「只有打印隐藏 + ≤1023 收成 16px」）；`npm run build` 通过；1023 / 900 / 800 / 768 / 767 / 600 / 481 / 390px 实测导轨均创建，窄屏 16px 短横不压正文卡片。
