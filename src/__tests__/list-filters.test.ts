@@ -25,11 +25,14 @@ describe('筛选工作台：构建期结构', () => {
         label: '标签',
         param: 'tags',
         cardAttr: 'data-tags',
-        values: Array.from({ length: 12 }, (_, i) => ({
-          value: `tag-${i}`,
-          label: `标签 ${i}`,
-          count: i + 1,
-        })),
+        values: [
+          ...Array.from({ length: 12 }, (_, i) => ({
+            value: `tag-${i}`,
+            label: `标签 ${i}`,
+            count: i + 1,
+          })),
+          { value: 'large', label: '大规模软件开发', count: 2 },
+        ],
       },
     ],
     total: 8,
@@ -49,6 +52,10 @@ describe('筛选工作台：构建期结构', () => {
     expect(html).toContain('data-card-attr="data-tags"');
     expect(html).toContain('data-value="tag-0"');
     expect(html).toContain('data-count="1"');
+    expect(html).toMatch(/class="list-chip filter-value[^"]*is-wide[^"]*"[^>]*data-value="large"/);
+    expect(html).not.toMatch(
+      /class="list-chip filter-value[^"]*is-wide[^"]*"[^>]*data-value="tag-0"/
+    );
     expect(html).toContain('class="filter-facet-search"');
     // 旧结构彻底消失
     expect(html).not.toContain('list-chip-all');
@@ -125,6 +132,17 @@ describe('筛选工作台：视觉与响应式', () => {
       /@media \(max-width: 1279px\) \{[\s\S]*?\.list-filters-panel \{\s*display: none;/
     );
     expect(css).toMatch(/#filterToggle \{\s*display: inline-flex;/);
+  });
+
+  it('桌面是两列索引，长标签跨两列', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 1280px\)[\s\S]*?\.list-filters-panel \.filter-values \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/
+    );
+    expect(css).toContain('.filter-value.is-wide');
+    expect(css).toContain('grid-column: 1 / -1');
+    expect(css).toMatch(
+      /\.list-filters-panel \.filter-values \.list-chip-count \{[\s\S]*?flex: 0 0 auto/
+    );
   });
 
   it('当前行是整行淡青，不再用左侧 2px 线', () => {

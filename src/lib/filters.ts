@@ -41,6 +41,18 @@ export interface FilterPanelOptions {
   ariaLabel: string;
 }
 
+/* 按粗估的渲染宽度判断是否要跨两列：中文字宽约 13px，ASCII 约 7.4px。
+   阈值 80px 留出计数和左右内边距；真正的断行仍由 CSS grid 决定。 */
+function displayWidth(label: string): number {
+  let width = 0;
+  for (const char of label) {
+    width += /[\u2e80-\u9fff\uf900-\ufaff]/.test(char) ? 13 : 7.4;
+  }
+  return width;
+}
+
+const WIDE_LABEL_WIDTH = 80;
+
 function renderFacet(facet: FilterFacet): string {
   const searchable = facet.values.length > 10;
   const id = `facet-${escapeXml(facet.key)}`;
@@ -49,7 +61,8 @@ function renderFacet(facet: FilterFacet): string {
       const icon = item.icon
         ? `<span class="filter-value-icon" aria-hidden="true">${item.icon}</span>`
         : '';
-      return `<button type="button" class="list-chip filter-value" data-facet="${escapeXml(
+      const wide = displayWidth(item.label) > WIDE_LABEL_WIDTH ? ' is-wide' : '';
+      return `<button type="button" class="list-chip filter-value${wide}" data-facet="${escapeXml(
         facet.key
       )}" data-value="${escapeXml(item.value)}" data-count="${item.count}" aria-pressed="false">
         <span class="list-chip-label">${icon}<span class="list-chip-text">${escapeXml(
