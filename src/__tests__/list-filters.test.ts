@@ -139,15 +139,17 @@ describe('筛选工作台：视觉与响应式', () => {
     expect(css).toMatch(/#filterToggle \{\s*display: inline-flex;/);
   });
 
-  it('桌面是两列索引，长标签跨两列', () => {
+  it('桌面和窄屏都是两列索引，长标签跨两列', () => {
     expect(css).toMatch(
-      /@media \(min-width: 1280px\)[\s\S]*?\.list-filters-panel \.filter-values \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/
+      /\.filter-values \{[\s\S]*?display: grid;[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/
     );
     expect(css).toContain('.filter-value.is-wide');
     expect(css).toContain('grid-column: 1 / -1');
     expect(css).toMatch(
       /\.list-filters-panel \.filter-values \.list-chip-count \{[\s\S]*?flex: 0 0 auto/
     );
+    // 窄屏行仍是 44px 触控档，只是从单列变两列
+    expect(css).toMatch(/\.list-filters-panel \.filter-values \.list-chip \{[\s\S]*?height: 44px/);
   });
 
   it('当前行是整行淡青，不再用左侧 2px 线', () => {

@@ -7223,8 +7223,8 @@ html.card-preview-mode [data-card] {
 }
 
 .filter-values {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px;
     min-width: 0;
 }
@@ -7321,14 +7321,6 @@ html.card-preview-mode [data-card] {
 
     html.filters-open .list-filters-panel {
         width: auto;
-    }
-
-    /* 240px 栏里单列太长：两列索引，24 个标签约 12 行。
-       长标签由 data-wide 跨两列；计数仍贴各自格子的右缘。 */
-    .list-filters-panel .filter-values {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 2px;
     }
 
     .list-filters-panel .filter-values .list-chip {
