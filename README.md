@@ -31,7 +31,7 @@
 - 前端零框架：原生 DOM API + Canvas 实现全部交互，无运行时依赖，产物只有 HTML / CSS / 少量 JS
 - 自定义 Markdown 博客引擎：目录（长文自动折叠）、代码高亮、Mermaid、阅读时长与字数统计、置顶、上一篇 / 下一篇、RSS、标签筛选
 - 自定义资源下载中心（nook）：分类 + 标签筛选、置顶、文件下载或外链访问、详情页 Markdown 正文
-- 博客与资源列表支持实时搜索（标题 / 摘要 / 标签 / 分类），可与多选标签 / 分类筛选叠加；索引在构建时写进列表项的 `data-search`，纯前端、无后端
+- 博客与资源列表支持实时搜索（标题 / 摘要 / 标签 / 分类），可与多选标签 / 分类筛选叠加；文章阅读页的 dock 搜索键打开目录并按标题过滤；索引在构建时写进列表项的 `data-search`，纯前端、无后端
 - 图片 AVIF 优先：构建脚本把文章图片转成 AVIF；图表（`mermaid` 代码块）在构建时渲染成内联 SVG —— 不占图片请求、浅深色共用同一份 DOM，运行时零渲染开销
 - 深色 / 浅色主题切换（localStorage 持久化；首次访问按系统 `prefers-color-scheme` 初始化）
 - 全站导航栏统一：主页、博客列表 / 文章、资源列表 / 详情、三套 404 页共用同一套 58px 高的 sticky 导航（同一材质层、同一内边距断点）；导航左组写 URL slug 的大写形态（BLOG / NOOK），中文全称（个人博客 / 资源小窝）沉在底部坞的标签与 `aria-label`；右组只留设置与主题，设置面板管坞 / 置顶标记 / 坞内页面入口 / 右侧大纲的显隐；极窄屏（≤360px）自动让位
@@ -71,7 +71,8 @@
 | 整页滚动 | 文档级过卷关闭：触摸板在页顶 / 页底继续外拖，不会把整页连同 sticky 导航一起拖动；边界回弹只留站内 `main` / `footer` 的 6px | `html { overscroll-behavior-y: none }` |
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |
 | 指针特效 | 一束光：光核 + 余晖 + 速度尾迹 + 点击脉冲，全部 DOM `transform` / `opacity`；卡片受光走独立覆盖层，不再重绘卡片背景；深浅各一套 `--fx-*` token | `.fx-core` / `.fx-afterglow` / `.fx-streak` / `.fx-pulse` / `.card-glare` / `--fx-*` |
-| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 14px 下限）；一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板滚动条与弹窗 / 代码块共用同一套皮肤，面板顶部可按标题即时搜索。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px 收成 16px 短横，触屏收成右侧三条横线的手柄（点开完整面板），仅打印不出现；标题 < 3 或页面 < 1.6 屏也不出；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `[data-outline]` |
+| 文章标题搜索 | 文章阅读页 dock 新增搜索键 `#tocSearchToggle`：打开左侧目录并聚焦 `#tocSearchInput`，按当前目录标题即时过滤成结果列表；点结果跳转，手机点结果后收起抽屉；不改目录原有展开状态 | `.toc-search-results` / `#tocSearchToggle` / `#tocSearchInput` |
+| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 14px 下限）；一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板滚动条与弹窗 / 代码块共用同一套皮肤。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px 收成 16px 短横，触屏也保留短横列表（点短横跳转），仅打印不出现；标题 < 3 或页面 < 1.6 屏也不出；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `[data-outline]` |
 
 回归断言分散在 `nav-meta-rss.test.ts`、`fab-dock.test.ts`、`changelog-layout.test.ts`、`list-filters.test.ts` 等文件。**改任何一处视觉，除了在 [`docs/changelog.md`](docs/changelog.md) 末尾追加演进记录，还要回头修订 [`docs/design.md`](docs/design.md) 里描述当前状态的段落；本表有变化时同步本表** —— 只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。
 

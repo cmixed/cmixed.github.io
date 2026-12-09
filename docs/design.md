@@ -960,6 +960,17 @@ CI 里是一遍白转），而且只认 png：源图是 jpg / webp 就静默跳�
 **标签宽度不再量化**：`src/lib/chip-width.ts` 已删除。那套「按 1 个汉字向上取整 + `min-width: calc(var(--chip-cols) * 1em)`」
 是给比例字体补对齐感的，换等宽之后没有意义，副作用（`AI` 被撑到两格、`clang-format` 被截进整档）反倒全留着。
 
+## 文章页标题搜索
+
+搜索不再塞进浮动大纲面板，入口统一到文章阅读页 dock 的 `#tocSearchToggle`（放大镜）。点击它：
+
+- 打开左侧文章目录（桌面目录本来就常在，手机是抽屉），把焦点送进 `#tocSearchInput`；
+- 输入「搜索标题」时，目录树暂时收起，换成命中标题的扁平结果列表；不匹配时显示「没有匹配的标题」；
+- 结果链接复用原目录的 `href`，点一下跳转；手机点结果后自动收起抽屉；
+- 关闭目录时清空查询、恢复完整目录；搜索**不改目录本身的展开 / 收起状态**。
+
+这样列表页有站点搜索，文章阅读页也有一个真正可用的搜索入口；不再维护大纲面板内第二套搜索框。触屏的浮动大纲保留短横列表，点短横直接跳转，两者互不替代。
+
 ## 浮动大纲：右缘的短横导轨
 
 交互照抄 [gogoga-outline](https://github.com/jackweigogoga/gogoga-outline)（Obsidian 插件，没有可复用的
@@ -1004,7 +1015,7 @@ Web 代码，只有行为可借鉴），落成全站一份 `src/client/outline.t
 补一次重量；窗口缩放与正文尺寸变化走 `ResizeObserver`。实测 1024 / 1280 / 1400 / 1440 / 1920 /
 2560 六档，短横不压字、不盖滚动条，`scrollWidth` 无溢出。
 
-**窄屏不再整条消失**：≤1023px 只把短横收成 16px，仍在正文右缘；只有打印让 CSS 隐藏。**触屏改用右侧手柄**：短横不出现，只留一颗 24×48px 的三横手柄（`.outline-trigger`），点击打开完整面板；面板行至少 44px，点行跳转。`outline.ts` 不再在 `(hover: none)` 时直接返回，而是给导轨加 `.is-touch`。面板顶部新增「搜索标题」输入框（`.outline-search-input`），只过滤当前面板的行，不改大纲数据与当前章节；关闭面板时清空查询。设置面板新增 `data-setting="outline"`，状态存 `localStorage['outline']`，关掉时给 `<html>` 挂 `data-outline-hidden`，`.outline-rail` 整条隐藏；弹窗内的 `.site-modal-actions` 不受这个开关影响。
+**窄屏不再整条消失**：≤1023px 只把短横收成 16px，仍在正文右缘；只有打印让 CSS 隐藏。**触屏也保留短横列表**：不再在 `(hover: none)` 时直接返回；短横照常渲染，点击短横直接跳转（触屏命中高度 18px）。末尾不挂伪元素点（`.outline-dashes::after { content: none }`）。文章阅读页的标题搜索改到 dock 的 `#tocSearchToggle`，见「文章页标题搜索」。设置面板新增 `data-setting="outline"`，状态存 `localStorage['outline']`，关掉时给 `<html>` 挂 `data-outline-hidden`，`.outline-rail` 整条隐藏；弹窗内的 `.site-modal-actions` 不受这个开关影响。
 
 **两个闸门**：标题少于 3 个、或页面不足 1.6 屏，都不出导轨。第二个是为资源详情页设的 —— 当前
 五篇详情各只有 2–4 个 `h2`、文档高 900–1199px（**1.0–1.3 屏**），一屏读完的页面挂一条导轨只是噪音，

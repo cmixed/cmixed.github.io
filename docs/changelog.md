@@ -555,3 +555,10 @@
 - **行为**：搜索只影响面板显示，不改大纲数据与当前章节；关闭面板时清空查询，下次打开恢复全量；触屏 / 桌面共用同一套输入，触屏输入 40px / 16px 防 iOS 放大。
 - **末点**：触屏不再渲染短横列表，改为 `.outline-trigger` 手柄，旧短横末尾的伪元素点一并消失；`.outline-dashes::after` 也显式 `content: none` 兜底。
 - **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 391 项**全过（大纲测试新增搜索输入 / 行隐藏断言）；`npm run build` 通过；390px 触屏实测输入「配置」筛出 4 行、无匹配显示空态。
+
+
+## 2026-12-09 23:18 搜索移到文章页 dock
+
+- **撤销**：大纲面板里的 `.outline-search-input` 搜索框（丑、且与目录搜索重复）整段移除；触屏恢复短横列表，点短横直接跳转，18px 触屏命中高度；末尾不挂伪元素点（`.outline-dashes::after { content: none }`）。
+- **新增**：文章阅读页 dock 的 `#tocSearchToggle`（放大镜）。点击打开左侧目录并聚焦 `#tocSearchInput`，按当前目录标题即时过滤成结果列表；点结果跳转，手机点结果收起抽屉；关闭目录清空查询，不改目录展开状态。结果区 `.toc-search-results` 与空态 `.toc-search-empty` 在 `blog/template/post.html`。
+- **验证**：`npx vp check` 通过；`npx vp test run` **47 文件 / 394 项**全过（新增 `article-search.test.ts` 4 项）；`npm run build` 通过；390px 触屏实测 dock 搜索键打开目录、聚焦输入框、输入「配置」得到 4 条结果。
