@@ -4249,7 +4249,17 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         height: auto;
         min-height: var(--nav-h);
         flex-wrap: wrap;
+        align-content: flex-start;
     }
+
+    /* 搜索展开时首行仍保留导航的 58px，不要把左组 / 右组挤成 38px 贴顶 */
+    .blog-nav.search-open .blog-nav-left,
+    .blog-nav.search-open .blog-nav-right,
+    .nook-nav.search-open .nook-nav-left,
+    .nook-nav.search-open .nook-nav-right {
+        min-height: var(--nav-h);
+    }
+
     .blog-nav.search-open .nav-search,
     .nook-nav.search-open .nav-search {
         display: flex;

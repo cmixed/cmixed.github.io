@@ -185,3 +185,18 @@ describe('移动端列表排版', () => {
     expect(type).not.toContain('border: 1px solid');
   });
 });
+
+describe('窄屏搜索展开', () => {
+  it('首行保留导航高度，右组不会缩到 38px 贴顶', () => {
+    const block = css.slice(
+      css.indexOf('.blog-nav.search-open,\n    .nook-nav.search-open {'),
+      css.indexOf('.nav-search .search-bar {', css.indexOf('.blog-nav.search-open,'))
+    );
+    expect(block).toContain('align-content: flex-start');
+    expect(block).toContain('.blog-nav.search-open .blog-nav-left');
+    expect(block).toContain('.blog-nav.search-open .blog-nav-right');
+    expect(block).toContain('.nook-nav.search-open .nook-nav-left');
+    expect(block).toContain('.nook-nav.search-open .nook-nav-right');
+    expect(block).toContain('min-height: var(--nav-h)');
+  });
+});
