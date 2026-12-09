@@ -5,3 +5,4 @@ assets
 .mimocode/
 package-lock.json
 .vitest/
+.dsh-drop/
