@@ -485,3 +485,13 @@
 - **现象**：快速移动时 `.fx-streak` 与鼠标尾部错位。原因是元素用 `translate3d(midX, midY)` 定位时，`midX` 已经扣掉半条长度，但元素自身中心还停在 `midX + 宽度/2`，等于整条线以指针为中心向两侧展开（还会向前探出半条）。
 - **修正**：`.fx-streak` 用 `margin-left: calc(var(--fx-streak-len) / -2)`、`margin-top: -1px` 先把元素中心移到原点；JS 继续把中心放在「指针后方半条」的位置，右端因此落在指针上。尾迹长度同时收到 96px、最大不透明度收到 0.45，避免像一条脱离指针的直线。
 - **护栏**：`cursor-fx.test.ts` 增加 `STREAK_LEN / 2` 与 `margin-left: calc(...)` 两条断言。
+
+## 2026-12-09 22:15 列表筛选重构为分面工作台
+
+- **一份构建期结构**：新增 `src/lib/filters.ts`，用 `renderFilterPanel()` 输出状态行 / 已选摘要 / facet / 值按钮；博客和小窝不再各自拼「全部」统计牌和一排 chip。博客保留「标签」，小窝补上「分类 + 标签」两个分面。
+- **一份客户端状态**：新增 `src/client/filters.ts`（编进 `list.js`），统一做分面内多选 OR、分面间 AND、实时计数、URL、已选 chip、清除全部和 `aria-pressed`。搜索仍归 `search.ts`，筛选只提供 `matches()`，卡片显隐不会有两套 `display` 打架。
+- **计数与 URL**：分面计数按当前搜索 + 其他分面重算，0 的非选中项禁用；URL 写 `?tags=a,b` / `?category=code`，旧 `?tag=` 仍可打开，`?q=` / `?sort=` 原样保留。`#filterCount` 是 `aria-live` 的当前结果数。
+- **去掉长尾折叠**：删除 `.is-tail` / `.list-chip-more` / `.list-chip-all` / `--filters-visible` 和 `nth-child` 首帧防线；当前项始终在 DOM 中可见，深链到冷门标签不会再被藏起来。
+- **桌面 / 窄屏**：≥1280 仍是 240px 左侧托盘，每个 facet 一节；facet 内多时出现「搜索标签」，行是 30px 整行键，选中是整行 `--wash-accent` + accent 字，不再画左侧 2px 青条。≤1279 不再把几十个标签铺在列表上方，改由坞里的「筛选」按钮打开不透明底部 sheet，遮罩 / Esc / 关闭 / 焦点归位沿用 `filter-panel.ts`。`#filterToggle` 在窄屏恢复显示，`data-filtered` 小圆点继续表示有筛选。
+- **清理**：删除两份列表页内联筛选脚本、旧 `.list-filters` 布局 / 长尾规则和 `list-chip-all` 特例；`filter-panel.ts` 只保留开关 / 焦点 / 滚动渐隐。
+- **校验**：`npx vp check` 全绿；`npx vp test run` **47 文件 / 387 项**全过（`list-filters.test.ts` 重写为 8 项）；`npm run build` 通过；`pnpm check:cls` 博客列表 0.0000、资源列表 0.0003、文章非目录 0.0007；深链 / 多选 / 搜索叠加 / 清除 / Esc / 窄屏 sheet 均已实测。
