@@ -6869,6 +6869,55 @@ html.card-preview-mode [data-card] {
     --outline-extra: 8px;
 }
 
+/* 触屏：短横不出现，右侧只留一颗三条短横的手柄；点开完整面板。
+   24–28px 的视觉宽，高度 48px，手指能点到；背景用浮层实色，压在正文上也不糊字。 */
+.outline-rail.is-touch {
+    right: 2px;
+    padding: 0;
+}
+
+.outline-rail.is-touch .outline-dashes {
+    display: none;
+}
+
+.outline-trigger {
+    display: none;
+}
+
+.outline-rail.is-touch .outline-trigger {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    width: 24px;
+    height: 48px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-popover);
+    box-shadow: var(--mica-elev-1);
+    color: var(--ink-2);
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.outline-trigger-line {
+    display: block;
+    width: 14px;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.7;
+}
+
+.outline-trigger:active,
+.outline-rail.is-open .outline-trigger {
+    color: var(--ink-accent);
+    background: var(--surface-popover);
+}
+
 .outline-dashes {
     display: flex;
     flex-direction: column;
@@ -7049,6 +7098,18 @@ html.card-preview-mode [data-card] {
 @media print {
     .outline-rail {
         display: none;
+    }
+}
+
+/* 触屏面板的行至少 44px，和坞里的按钮同一触控档 */
+@media (hover: none) and (pointer: coarse) {
+    .outline-row {
+        min-height: 44px;
+        padding: 10px 8px;
+    }
+
+    .outline-panel {
+        width: min(280px, calc(100vw - 56px));
     }
 }
 

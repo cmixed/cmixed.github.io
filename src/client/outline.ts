@@ -48,6 +48,8 @@ const CLOSE_MS = 180;
 const SIGMA = 30;
 /** 预览卡里正文的字数上限。 */
 const EXCERPT_LEN = 110;
+/** 触屏没有 hover：导轨不铺短横，只留一颗右侧「大纲」手柄，点开完整面板。 */
+const TOUCH = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
 function textOf(node: Element | null): string {
   if (!node) return '';
@@ -152,6 +154,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   const rail = make('div', 'outline-rail');
   rail.setAttribute('role', 'navigation');
   rail.setAttribute('aria-label', '页内大纲');
+  if (TOUCH) rail.classList.add('is-touch');
 
   const dashes = make('div', 'outline-dashes');
   const panel = make('div', 'outline-panel');
@@ -167,6 +170,18 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   preview.append(previewTitle, previewText);
 
   rail.append(dashes, preview, panel);
+
+  /** 触屏唯一的入口：三条短横组成的手柄，点开后是完整大纲面板。 */
+  const touchTrigger = TOUCH ? make('button', 'outline-trigger') : null;
+  if (touchTrigger) {
+    touchTrigger.type = 'button';
+    touchTrigger.setAttribute('aria-label', '打开页内大纲');
+    touchTrigger.setAttribute('aria-expanded', 'false');
+    for (let i = 0; i < 3; i += 1) {
+      touchTrigger.append(make('span', 'outline-trigger-line'));
+    }
+    rail.append(touchTrigger);
+  }
 
   const dashNodes = dashIdx.map((itemIndex, at) => {
     const item = items[itemIndex];
@@ -375,6 +390,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     crestRow = -1;
     dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'true'));
     panel.hidden = false;
+    touchTrigger?.setAttribute('aria-expanded', 'true');
     // 当前章节先滚进面板视野，长文打开时才不会停在第 1 章
     const row = rows[active < 0 ? 0 : active];
     panel.scrollTop = Math.max(0, row.offsetTop - panel.clientHeight / 2);
@@ -390,6 +406,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     open = false;
     rail.classList.remove('is-open');
     dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'false'));
+    touchTrigger?.setAttribute('aria-expanded', 'false');
     if (immediate) {
       panel.hidden = true;
       return;
@@ -399,6 +416,16 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
       if (!open) panel.hidden = true;
     }, 180);
   }
+
+  touchTrigger?.addEventListener('click', () => {
+    if (open) {
+      closePanel(true);
+      touchTrigger.focus({ preventScroll: true });
+      return;
+    }
+    openPanel();
+    focusRow(active < 0 ? 0 : active);
+  });
 
   function armDwell(): void {
     window.clearTimeout(dwellTimer);
@@ -466,7 +493,8 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
       if (!open) return;
       event.preventDefault();
       closePanel(true);
-      if (row) focusDash(owner[active < 0 ? 0 : active]);
+      if (TOUCH) touchTrigger?.focus({ preventScroll: true });
+      else if (row) focusDash(owner[active < 0 ? 0 : active]);
       return;
     }
 
@@ -549,9 +577,6 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
 }
 
 function init(): void {
-  /* 触屏没有 hover：这套交互的前三拍（悬停 / 停留 / 扫动）一个都不成立，
-     与其在手机上留一条只会挡字的短横，不如交回各自原有的导航（目录抽屉 / 导航图标）。 */
-  if (window.matchMedia('(hover: none)').matches) return;
   const scope = document.querySelector<HTMLElement>('[data-outline]');
   if (!scope) return;
   const items = collect(scope);

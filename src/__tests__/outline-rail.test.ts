@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vite-plus/test';
  *   3. 三个页面各自把「大纲作用域」标出来：主页是 `<main>`（按 section 分节），
  *      两个阅读页是正文容器（按 h2/h3/h4 分节）。模板不再各写一份大纲。
  *   4. 只有打印让 CSS 隐藏；≤1023px 收成 16px 短横，仍贴着正文右缘，
- *      不再整条消失。触屏仍由目录抽屉 / 导航接管。
+ *      不再整条消失。触屏没有短横，改为右侧三条横线的手柄，点开完整面板。
  *   5. 波峰只由 CSS 的 --grow 表达，脚本不写像素；出问题时改一个 token 就能调。
  */
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -117,14 +117,26 @@ describe('浮动大纲', () => {
     // 2026-12-09 改：早先两者互斥（托盘开时隐藏导轨），现在并存 ——
     // 托盘是「可读的大纲」（可关闭、占一列），导轨是「位置指示器」（常驻、不占地）。
     expect(css).not.toMatch(/body\.reading\.toc-open[^{]*\.outline-rail/);
-    // 只有窄屏与打印让它让位，其它任何 CSS 都不许隐藏它
-    const hiding = [...css.matchAll(/[^}]*\.outline-rail[^{]*\{[^}]*display:\s*none/g)].map(
+    // 只有打印与设置手动关闭让它让位，其它任何 CSS 都不许隐藏它
+    const hiding = [...css.matchAll(/[^}]*\.outline-rail\s*\{[^}]*display:\s*none/g)].map(
       (m) => m[0]
     );
     expect(hiding.length, '应当只剩打印与手动关闭两条隐藏规则').toBe(2);
     for (const rule of hiding) {
       expect(rule).toMatch(/@media print|data-outline-hidden/);
     }
+  });
+
+  it('触屏是右侧手柄，短横和面板交互不丢', () => {
+    expect(script).toContain(
+      "const TOUCH = window.matchMedia('(hover: none), (pointer: coarse)').matches"
+    );
+    expect(script).toContain("make('button', 'outline-trigger')");
+    expect(script).toContain("rail.classList.add('is-touch')");
+    expect(script).toContain("touchTrigger?.addEventListener('click'");
+    expect(css).toContain('.outline-trigger');
+    expect(css).toMatch(/\.outline-rail\.is-touch \.outline-dashes \{\s*display: none;/);
+    expect(css).toMatch(/\.outline-row \{\s*min-height: 44px;/);
   });
 
   it('打印 / 手动关闭不出现；≤1023px 保留 16px 短横', () => {
@@ -141,10 +153,6 @@ describe('浮动大纲', () => {
     expect(block('[data-outline] :is(h2, h3, h4)')).toContain(
       'scroll-margin-top: calc(var(--nav-h) + var(--read-gap))'
     );
-  });
-
-  it('触屏不进这套交互（前三拍全靠 hover）', () => {
-    expect(script).toContain("matchMedia('(hover: none)').matches");
   });
 
   it('阈值写在一处：标题数 + 视口高度', () => {
