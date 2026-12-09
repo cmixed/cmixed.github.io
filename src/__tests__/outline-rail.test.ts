@@ -148,6 +148,17 @@ describe('浮动大纲', () => {
     // 不再有按宽度直接 display:none 的整条隐藏（打印规则除外）
   });
 
+  it('面板顶部可以按标题搜索，不匹配的行隐藏', () => {
+    expect(script).toContain("className = 'outline-search-input'");
+    expect(script).toContain("placeholder = '搜索标题'");
+    expect(script).toContain("searchInput.addEventListener('input', filterRows)");
+    expect(script).toContain('row.hidden = !hit');
+    expect(script).toContain('resetSearch()');
+    expect(css).toContain('.outline-search-input');
+    expect(css).toContain('.outline-row[hidden]');
+    expect(css).toContain('.outline-empty');
+  });
+
   it('跳转落点读同一条呼吸线', () => {
     // 资源详情本来没有目录，导轨一上线就有了「跳进来」的落点，补在这里
     expect(block('[data-outline] :is(h2, h3, h4)')).toContain(

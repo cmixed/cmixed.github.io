@@ -162,6 +162,20 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   panel.setAttribute('role', 'group');
   panel.setAttribute('aria-label', '大纲');
 
+  const searchBar = make('div', 'outline-search');
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.className = 'outline-search-input';
+  searchInput.placeholder = '搜索标题';
+  searchInput.setAttribute('aria-label', '搜索大纲标题');
+  searchInput.autocomplete = 'off';
+  searchInput.spellcheck = false;
+  searchBar.append(searchInput);
+  const searchEmpty = make('p', 'outline-empty');
+  searchEmpty.textContent = '没有匹配的标题';
+  searchEmpty.hidden = true;
+  panel.append(searchBar, searchEmpty);
+
   const preview = make('div', 'outline-preview');
   preview.hidden = true;
   preview.setAttribute('aria-hidden', 'true');
@@ -213,6 +227,29 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     panel.append(row);
     return row;
   });
+
+  function filterRows(): void {
+    const query = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    rows.forEach((row, index) => {
+      const hit = !query || items[index].label.toLowerCase().includes(query);
+      row.hidden = !hit;
+      if (hit) visible += 1;
+    });
+    searchEmpty.hidden = !query || visible > 0;
+    panel.scrollTop = 0;
+  }
+
+  function resetSearch(): void {
+    if (!searchInput.value && !searchEmpty.hidden) return;
+    searchInput.value = '';
+    rows.forEach((row) => {
+      row.hidden = false;
+    });
+    searchEmpty.hidden = true;
+  }
+
+  searchInput.addEventListener('input', filterRows);
 
   document.body.append(rail);
 
@@ -405,6 +442,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     if (!open) return;
     open = false;
     rail.classList.remove('is-open');
+    resetSearch();
     dashNodes.forEach((dash) => dash.setAttribute('aria-expanded', 'false'));
     touchTrigger?.setAttribute('aria-expanded', 'false');
     if (immediate) {
