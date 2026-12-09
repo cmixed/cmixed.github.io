@@ -16,7 +16,7 @@
 - **工具链 / 命令**：Vite+（`vp` CLI，统一 Vite 8 / Rolldown / Oxlint / Oxfmt / Vitest）；全站命令以 `vp` 为准
 - **包管理器**：pnpm 12（`vp install` 在底层调用；`packageManager: pnpm@12.14.0`）
 - **运行时**：Node ≥ 22.18（CI 使用 24）
-- **语言**：TypeScript 6；前端零框架，无运行时依赖
+- **语言**：TypeScript 7；前端零框架，无运行时依赖
 - **样式**：原生 CSS，深色 / 浅色双主题，无预处理器
 - **Markdown**：marked（自定义扩展，支持 `==高亮==` 语法）
 - **图表**：pele（`mermaid` 代码块在构建期渲染成内联 SVG，配色跟随主题变量）
@@ -33,20 +33,20 @@
 - 博客与资源列表支持实时搜索（标题 / 摘要 / 标签 / 分类，可与标签、分类筛选叠加）；索引在构建时写进列表项的 `data-search`，纯前端、无后端
 - 图片 AVIF 优先：构建脚本把文章图片转成 AVIF；图表（`mermaid` 代码块）在构建时渲染成内联 SVG —— 不占图片请求、浅深色共用同一份 DOM，运行时零渲染开销
 - 深色 / 浅色主题切换（localStorage 持久化；首次访问按系统 `prefers-color-scheme` 初始化）
-- 全站导航栏统一：主页、博客列表 / 文章、资源列表 / 详情、三套 404 页共用同一套 58px 高的 sticky 导航（同一材质层、同一内边距断点）；导航左组写 URL slug 的大写形态（BLOG / NOOK），中文全称（个人博客 / 资源小窝）沉在底部坞的标签与 `aria-label`；移动端抽屉关闭时不产生横向溢出，极窄屏（≤360px）自动让位
-- 可访问性与动效降级：语义化标签与 aria 标注（主题开关 / 搜索 / 搜索清除 / 菜单都有可读名称）、键盘可达；动效统一完整播放（不再提供站内「降级动效」开关），仅在系统开启 `prefers-reduced-motion` 时降级 —— 漂移、掠光、指针特效层全部停掉（`src/client/cursor.ts` 直接不启动），hero 打字机也不再逐字循环、直接显示首句（CSS 管不到 JS 定时器，`main.ts` 里单独短路）；系统开启 `prefers-reduced-transparency` 时则整体退回不透明表面并隐藏全部光效层
+- 全站导航栏统一：主页、博客列表 / 文章、资源列表 / 详情、三套 404 页共用同一套 58px 高的 sticky 导航（同一材质层、同一内边距断点）；导航左组写 URL slug 的大写形态（BLOG / NOOK），中文全称（个人博客 / 资源小窝）沉在底部坞的标签与 `aria-label`；右组只留设置与主题，设置面板管坞 / 置顶标记 / 坞内页面入口的显隐；极窄屏（≤360px）自动让位
+- 可访问性与动效降级：语义化标签与 aria 标注（主题开关 / 搜索 / 搜索清除 / 设置 / 弹窗导轨都有可读名称）、键盘可达；动效统一完整播放（不再提供站内「降级动效」开关），仅在系统开启 `prefers-reduced-motion` 时降级 —— 漂移、掠光、指针特效层全部停掉（`src/client/cursor.ts` 直接不启动），hero 打字机也不再逐字循环、直接显示首句（CSS 管不到 JS 定时器，`main.ts` 里单独短路）；系统开启 `prefers-reduced-transparency` 时则整体退回不透明表面并隐藏全部光效层
 - 完整 SEO：OpenGraph、JSON-LD 结构化数据、各区块 Sitemap 与 RSS
-- 页脚带两个悬浮框：**关于本站**（渲染 `README.md`）与**更新日志**（渲染 git 提交记录），内容在构建期定型、用原生 `<dialog>`，材质与卡片完全同源
-- 底部居中的导航坞（跨页三颗 + 上下跳转 + 本页工具）与滚动条全站一套：前者由 `src/client/fab.ts` 在主页、博客、资源小窝注入，图标是内联 SVG；后者按深浅主题换色，整页是一条不占布局的浮层条（`src/client/scrollbar.ts`），弹窗正文 / 代码块 / 表格是同形制的系统 thin 条，都不再出现系统灰条或轨道槽；顶部不再有阅读进度条（右侧滚动条 + 导航滑块已经给出位置感）
+- 页脚带两个悬浮框：**关于本站**（渲染 `README.md`）与**更新日志**（渲染 git 提交记录），内容在构建期定型、用原生 `<dialog>`，材质与卡片完全同源；跳转点是右侧浮动导轨（悬停 / 聚焦展开完整目录），关于本站列全部 `##` 节、更新日志列季度
+- 底部居中的导航坞（跨页三颗 + 上下跳转 + 本页工具）与滚动条全站一套：前者由 `src/client/fab.ts` 在主页、博客、资源小窝注入，图标是内联 SVG；后者按深浅主题换色，整页是一条不占布局的浮层条（`src/client/scrollbar.ts`），弹窗正文 / 代码块 / 表格是同形制的系统 thin 条，都不再出现系统灰条或轨道槽；顶部不再有阅读进度条（右侧滚动条 + 区块标题图标已经给出位置感）
 - GitHub Actions 自动执行 `vp check` + `vp test`、`vp run build` 并部署到 GitHub Pages
 
 ## 设计说明
 
 全站共用 `src/style.css` 里的一套 token 与材质；页面级内联样式只负责布局，颜色与材质都从 token 取。本表只列**当前生效的规则**；每条规则为什么这么定、实测数据与被否掉的方案，见 [`docs/design.md`](docs/design.md)。
 
-### 当前规则（速查，截至 2026-11-30）
+### 当前规则（速查，截至 2026-12-09）
 
-2026-11-29 统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，统一了日期色相、联系卡光影与列表统计牌，并删除第二强调、把筛选栏收成一列行、给资源详情补上相关资源侧栏。**当前生效的规则集中在本表**；历史判断与实测过程见 [`docs/changelog.md`](docs/changelog.md)，旧结论以本表与 [`docs/design.md`](docs/design.md) 为准。
+2026-11-29 统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，统一了日期色相、联系卡光影与列表统计牌，并删除第二强调、把筛选栏收成一列行、给资源详情补上相关资源侧栏；2026-12-09 撤掉导航右组五个锚点、把坞 / 置顶 / 页面入口收进设置面板，并把两个弹窗的跳转点改成右侧浮动导轨。**当前生效的规则集中在本表**；历史判断与实测过程见 [`docs/changelog.md`](docs/changelog.md)，旧结论以本表与 [`docs/design.md`](docs/design.md) 为准。
 
 | 部位 | 当前规则 | 关键 token / 阈值 |
 | --- | --- | --- |
@@ -58,18 +58,18 @@
 | 列表筛选栏 | ≥1280 左侧 240px 托盘：标签是一列**整行**（左标签右计数、淡青选中 + 左侧 2px 青条），不再每颗套胶囊；展开键固定在可见区末尾，长尾从它下面长出，收起无需找按钮。筛选只藏卡片，页容器 `width:100%`、资源网格 `auto-fill` 保留空轨道，卡片大小 / 位置不变。≤1279 仍是横排胶囊（36px 视觉 / 44px 热区） | `--filters-visible: 12 / 8 / 6`，CSS 先按断点收尾防首帧闪 |
 | 导航中段本页信息 | 博客文章页 ≥768、资源详情页 ≥640；与搜索框同档的 34px 胶囊 + 半透明底盘 `--surface-nav-meta`（暗 0.28 / 浅 0.42，薄纱）。标签全量、容器随剩余宽度伸缩，放不下只裁标签区（更新于 / 阅读时长 / 字数始终显示），溢出时悬停整簇弹出完整标签 + 元信息浮窗；标签 0.72rem / 元信息 0.75rem。博客 ≥768 正文头部 meta 撤掉、避免与导航重复，≤767 导航收起、正文接回；资源详情 ≥640 导航 / <640 正文互补 | `.nav-meta` / `.nav-meta-tags` / `.nav-meta-info` / `.nook-detail-meta` |
 | RSS | 只在页脚文字链接，四个页面导航里的圆形图标全撤 | `<link rel="alternate">` 仍保留，阅读器照旧能发现 |
-| 导航右组工具 | 坞开关 + 主题钮合成一枚双格胶囊，各自独立点击 | `.nav-tools`（体 + 顶受光 + 中间 1px 压痕） |
-| 底部导航坞 | 16px 浅托盘 + 38px / 10px 图标格，静止透明、hover 与当前页才浮出浅键；只有「跨页 \| 本页动作」一道压痕；浅色托盘顶光 0.58、浅键 0.42，不再是一条白边 | `.fab-group` / `.fab-dock-btn` / `.fab-dock-page-end` / `--dock-sheen` / `--dock-key-sheen` |
+| 导航右组 | 主页**只留设置 + 主题**（五个本页锚点与移动端抽屉已撤）；列表 / 文章 / 详情页仍是本页工具 + 设置 + 主题。区块标题前的小图标仍跟着滚动点亮；设置钮管「显示坞 / 显示置顶标记 / 显示坞内页面入口」 | `.nav-tools` / `.settings-toggle` / `.nav-settings` / `.settings-row` |
+| 底部导航坞 | 16px 浅托盘 + 38px / 10px 图标格，静止透明、hover 与当前页才浮出浅键；只有「跨页 \| 本页动作」一道压痕；浅色托盘顶光 0.58、浅键 0.42；设置里可单独收起跨页三颗 + 详情页返回键 | `.fab-group` / `.fab-dock-btn` / `.fab-dock-page` / `.fab-dock-page-end` / `--dock-sheen` / `--dock-key-sheen` |
 | 资源详情页 | 返回列表与「访问网站 / 下载」都进坞，正文不再重复；下载与网站共用青绿 hover；`O` 打开网站 / `D` 下载文件；头部按博客的「标题 → 导语 → byline → 正文」收口；宽屏左侧加一块「相关资源」托盘（复用博客目录玻璃，当前项青条，同分类优先） | `back` / `website` / `package` 图标 / `.nook-related` |
 | 品牌字 | `cmixed` / `BLOG` / `NOOK` 同一条等宽字体栈，栏目入口 600 / 0.04em | `--nav-logo-font` |
-| 关于本站 / 更新日志 | 标题栏胶囊、季度胶囊、分类标签统一「体 + 哑光受光」，hash 另走中性冷灰薄芯；不再用镜面白高光 | `.meta-chip` / `.changelog-quarter-group` / `.changelog-type` / `.changelog-hash` / `--sheen-matte` / `--hash-body` |
+| 关于本站 / 更新日志 | 标题栏不再放横排胶囊：跳转点收成右侧浮动导轨（短横 + 悬停 / 聚焦展开完整目录），更新日志列季度、关于本站列 README 全部 `##` 节；标题居左、更新于 / 提交数小字贴关闭钮左侧右对齐；季度胶囊、分类标签、hash 仍「体 + 哑光受光」 | `.site-modal-actions` / `.outline-dash` / `.outline-panel` / `.changelog-quarter-group` / `.changelog-type` / `.changelog-hash` |
 | 卡片结构 | 只剩一套 `.card`：`data-kind`（home / blog / nook）× `data-surface`（preview / list）决定特化，由 `src/lib/card.ts` 一处渲染 | `.card` / `.card-head` / `.card-desc` / `.card-tags` |
 | 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列），年与月同为 600、字号与标签同档；**资源卡的时间块兼作下载 / 访问入口**：纯信息用淡青 `--stamp-soft-*`，兼动作才升到实心青 `--stamp-fill`；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
 | 置顶卡 | 渲染器补回 `is-pinned` 类：顶部 accent 色带常亮 0.72、一圈 1px 青缘、外侧一层淡辉光；hover 仍只改 rim / 抬升，不跳尺寸 | `.card.is-pinned` / `--card-rim-pin` / `--card-glow` |
 | 右上角角标 | 一张卡只有一枚：项目 = 语言 / 平台（带版本），资源 = 分类（中性图标），博客 = 借首标签；**借了就从标签行摘掉** | `.card-attr` / `.card-attr--category` / `cardAttribute().fromTag` |
 | 整页滚动 | 文档级过卷关闭：触摸板在页顶 / 页底继续外拖，不会把整页连同 sticky 导航一起拖动；边界回弹只留站内 `main` / `footer` 的 6px | `html { overscroll-behavior-y: none }` |
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |
-| 浮动大纲 | 右缘一条短横导轨（`outline.ts` 编进 `ui.js`）：一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板打开时导轨当滚动条。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**（两者默认都开，托盘可关、导轨常驻）；≤1023px / 打印 / 触屏不出现；标题 < 3 或页面 < 1.6 屏也不出 | `--outline-base` / `--outline-extra` / `--grow` / `.outline-rail` / `[data-outline]` |
+| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 14px 下限）；一格一个标题、当前节强调色，指针扫过高斯衰减伸长，停住 420ms 展开完整大纲，面板滚动条与弹窗 / 代码块共用同一套皮肤。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px / 打印 / 触屏不出现；标题 < 3 或页面 < 1.6 屏也不出；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `[data-outline]` |
 
 回归断言分散在 `nav-meta-rss.test.ts`、`fab-dock.test.ts`、`changelog-layout.test.ts`、`list-filters.test.ts` 等文件。**改任何一处视觉，除了在 [`docs/changelog.md`](docs/changelog.md) 末尾追加演进记录，还要回头修订 [`docs/design.md`](docs/design.md) 里描述当前状态的段落；本表有变化时同步本表** —— 只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。
 

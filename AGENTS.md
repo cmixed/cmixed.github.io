@@ -109,8 +109,9 @@ npm run build
   编成固定文件名的经典脚本（`theme.js` / `cursor.js` / `ui.js` / `list.js`）。
 - **生成物不手改**：`docs/colors.md`、`src/lib/brand-icons.ts`、`dist/**`、
   `blog/vendor/highlight.min.js`。改源头再重新生成。
-- **README 是站点内容**：它会被渲染进页脚的「关于本站」弹窗，按 h1/h2 分节；`##` 标题
-  同时被 `scripts/site-meta.ts` 的 `ABOUT_NAV` 使用，改名要同步脚本与测试。
+- **README 是站点内容**：它会被渲染进页脚的「关于本站」弹窗，按 h1/h2 分节；所有 `##`
+  标题自动进弹窗右侧的浮动导轨（`wrapSections()`），`#` 只作整篇标题。不要再维护标题白名单；
+  改标题层级仍要保证一个 h1 + 若干 h2，`site-meta.test.ts` 会检查锚点。
 - **历史只追加**：`docs/changelog.md` 不改写旧条目；旧结论被取代时，在新条目里写明，
   当前状态以 `docs/design.md` 与 README 速查表为准。
 - `MAX_COMMITS` 目前 800。仓库总提交接近上限时调大 `scripts/site-meta.ts` 的常量并同步 README，

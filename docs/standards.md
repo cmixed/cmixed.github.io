@@ -20,7 +20,7 @@
 
 ## 1. 技术栈与命令
 
-- **运行环境**：Node ≥ 22.18（CI 用 24）、pnpm 12（由 `vp` 调用）、TypeScript 6。
+- **运行环境**：Node ≥ 22.18（CI 用 24）、pnpm 12（由 `vp` 调用）、TypeScript 7。
 - **工具链**：Vite+（`vp`：Vite 8 / Rolldown / Oxlint / Oxfmt / Vitest）。唯一入口是 `vp`。
 - **运行时**：零框架、零运行时依赖；交互只用原生 DOM API 与 Canvas。
 - **样式**：原生 CSS，无预处理器；深浅两套主题。
@@ -45,7 +45,7 @@
 | --- | --- | --- | --- |
 | 卡片结构 | `src/lib/card.ts` 的 `renderCard()` | 无 | `card-system.test.ts` |
 | 图标 | `src/lib/icons.ts` | `fab.ts` / `card-preview.ts` 的字符串副本（不能 import） | `fab-dock.test.ts` 逐字钉住 |
-| 颜色 token | `src/style.css` 的 `:root` / `[data-theme="light"]` | `docs/colors.md`（生成）、`public/404.html` 暗色子集（手抄） | `color-docs.test.ts` 三方比对 |
+| 颜色 token | `src/style.css` 的 `:root` / `[data-theme="light"]` | `docs/colors.md`（生成）、`public/404.html` 暗色子集（构建期注入） | `color-docs.test.ts` 三方比对 |
 | 材质 / 尺寸 / 断点 | `src/style.css` | 页面内联样式只写布局 | 视觉回归测试 |
 | 客户端脚本 | `src/client/*.ts` | `dist/{theme,cursor,ui,list}.js`（esbuild 产物） | `client-scripts.ts` 分组 + 类型检查 |
 | 提交标题解析 | `scripts/site-meta.ts` 的 `COMMIT_TITLE` / `parseCommitLine()` | 无 | `site-meta.test.ts` |
@@ -58,7 +58,7 @@
 - **不新增第二份来源**。需要差异化时用属性 / 枚举（如卡片的 `data-kind` × `data-surface`），
   不要复制一套 HTML、一套类名或一套颜色。
 - 副本无法避免时（客户端脚本不能 import 图标库），必须用测试逐字钉住，改一处同步全部。
-- 生成物永不手改；手抄的副本（404 暗色）必须与生成规则同步，并由测试比对。
+- 生成物永不手改；`public/404.html` 的暗色 token 由 `scripts/inline-tokens.ts` 在构建期注入，测试会比对它与 `:root`。
 
 ## 3. 代码标准
 
@@ -116,7 +116,7 @@
 | ≤360px | 极窄：坞按钮 42px / 32px、导航再让位、部分标签撤出 |
 | ≤480px | 页脚居中两行；导航工具缩到 36px |
 | ≤600px | `--dock-gap` 收到 1rem；列表筛选横排更紧 |
-| ≤768px | 移动抽屉；页脚开始按坞高让位；列表筛选横排 |
+| ≤768px | 导航右组只留工具钮（无抽屉）；页脚开始按坞高让位；列表筛选横排 |
 | ≥769px | 页脚不预留坞的占位（坞在正中、文字在两侧） |
 | ≥1024px | section 内容框到 960px 上限 |
 | ≥1280px | 筛选栏左侧托盘；section 1120px；列表坞多一颗 |
@@ -214,7 +214,7 @@
 | `docs/standards.md` | 工程标准 | 单一来源、代码 / 视觉 / 内容 / 文档 / 交付规则 |
 | `docs/design.md` | 当前设计说明 | 每条视觉 / 交互规则的当前状态、理由、实测数据 |
 | `docs/changelog.md` | 演进记录（历史） | 按时间追加的过程、当时判断与被覆盖的结论 |
-| `docs/colors.md` | 生成色板 | 83 个 token × 两套主题，脚本生成 |
+| `docs/colors.md` | 生成色板 | 106 个 token × 两套主题，脚本生成 |
 | `docs/compose/**` | 归档 | 一次性计划 / 报告，不作当前依据 |
 
 ### 事实放在哪
@@ -236,7 +236,7 @@
 | 工程规范 / 流程 | `AGENTS.md`（硬规则）与/或 `docs/standards.md` + `docs/changelog.md` |
 | 构建 / 部署 / 命令 | README 命令与构建段 + `AGENTS.md` 命令表 + 本文件 |
 | 新增长期文档 | 本文件文档地图 + `.markdownlint-cli2.jsonc` 的 `globs` |
-| README 的 h1/h2 标题 | `scripts/site-meta.ts` 的 `ABOUT_NAV` + `site-meta.test.ts`（弹窗目录按标题找节） |
+| README 的 h1/h2 标题 | `scripts/site-meta.ts` 的 `wrapSections()`（h2 自动进导轨，h1 只作整篇标题）+ `site-meta.test.ts` |
 
 ### 写作规则
 
@@ -280,7 +280,7 @@
 | 加语言 / 平台品牌 | `scripts/build-brand-icons.ts` 的 `SOURCES` → `pnpm brand-icons` |
 | 改断点 / 页脚 / 坞 | `src/style.css` + `docs/design.md` + 对应回归测试 |
 | 改构建 / 注入 | `vite.config.ts`、`scripts/*.ts`、`package.json` + README 构建段 |
-| 改站点元信息 | `scripts/site-meta.ts`（README 渲染、提交解析、`ABOUT_NAV`） |
+| 改站点元信息 | `scripts/site-meta.ts`（README 渲染、提交解析、章节切分） |
 
 ## 8. 提交与交付
 

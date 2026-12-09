@@ -437,3 +437,20 @@
 - **护栏改写**：`outline-rail.test.ts` 里「托盘打开时不出导轨」那条换成「与托盘并存」——断言 CSS 里**不许**再出现 `body.reading.toc-open … .outline-rail` 的隐藏规则，并且全文件只有两条 `display: none`（≤1023px 与打印），数量固定为 2。
 - **校验**：`vp check` 全绿、385 项测试全过、`pnpm build` 通过。
 
+
+## 2026-12-09 20:05 导航设置、右侧导轨归位与文档漂移
+
+- **导航右组收成「设置 + 主题」**：主页原来的五个本页锚点（关于 / 项目 / 博客 / 资源 / 联系）与移动端汉堡抽屉一起删除。右侧浮动大纲已经回答「读到哪一节」，坞回答「去哪一页 / 回顶回底」，导航再放一排图标是同一件事说第三遍，390px 一行也松了。搜索 / 筛选 / 缩进 / 目录这些本页工具仍在列表页 / 文章页导航里，随后才是设置 + 主题。区块标题前的小图标保留滚动联动，`initSectionSpy` 收成只点亮图标的 `initSectionIcons`，区块坐标只在尺寸变化时量。
+- **设置面板**（`.nav-settings`）：设置钮（三条滑杆）打开一块 `role="dialog"` 浮层，三行 `role="switch"` —— 显示导航坞（`dock`）、显示置顶标记（`pins`）、显示坞内页面入口（`dockPages`）。面板挂在 `<body>` 上、fixed 定位到导航下沿之外（导航有 `overflow-x: clip`，放进去会被裁），Esc / 点外部 / 再点设置钮都能收起，`aria-expanded` / `aria-checked` 同步。`dockPages` 关掉时 `.fab-dock-page` 整组 `display: none`，详情页的「返回资源列表」也归入这一组；置顶仍只藏 📌，顶部 accent 色带不受影响。
+- **浮动大纲归位**：不再钉在视口右缘 4px（会盖住 10px 的浮层滚动条，1440 下离正文 46px）。`position()` 读正文 / 区块内容框的右缘，把短横放到它外侧 10px：1440 正文右缘 1364、导轨 1374–1400；1920 正文 1612、导轨 1622–1648；2560 正文 1940、导轨 1950–1976。1024 / 1280 只剩 32px 安全带，导轨收成 16px 短横、退到 14px 下限（1024：正文 992、导轨 994–1010、滚动条 1014）。目录托盘开合只改 `body` class，另挂 `MutationObserver(body.class)` 补一次重量。面板滚动条并入弹窗 / 代码块 / 表格那组 `--scrollbar-*`（`scrollbar-width: thin`），不再露出系统灰条。
+- **大纲是首次交互才建的**：load 之后等第一次 `scroll` / `pointermove`，最多 1.2s 兜底；不再在 load 后立刻造 30 多个按钮并量一次正文几何。滚动时用缓存的 `itemTops` 与 `scrollY` 比较，不再每帧逐项 `getBoundingClientRect`。配套把文章页 highlight.js 改成空闲帧分片高亮（每帧至少一块、每次约 8ms），Puppeteer 4× CPU 下 `load` 墙钟 **407ms → 264ms**，load 后长任务 **2 条（约 113 + 128ms）→ 1 条（97ms）**；1× 下滚动全程 60fps（p50 16.7ms）。
+- **关于本站 / 更新日志改成右侧浮动导轨**：`#siteModalActions` 从标题行横排胶囊改成与页面大纲同源的 `.outline-dashes` + `.outline-panel`，绝对定位在 `<dialog>` 内、右侧 10px、垂直居中；悬停 / 聚焦展开完整目录，默认收起。短横在 DOM 里排在关闭钮之后，`showModal()` 的初始焦点落在关闭钮而不是第一道短横（否则一打开就是展开态）。正文在 `.has-rail` 时右内边距加到 `3.1rem`（实测 49.6px），短横不压字；≤600px 变成标题行下面的横向胶囊条，标签用 `::after { content: attr(aria-label) }` 画在按钮上。
+- **关于本站收全部 `##` 节**：`renderAboutHtml()` 不再维护 5 个标题的白名单，`wrapSections()` 把 h1 留给整篇标题、所有 h2 进导轨（当前 13 节）。README 以后加一节会自动出现，不用再改 `ABOUT_NAV`。季度导轨仍列全部季度，未渲染的季度由 `ensureQuarter()` 补齐后再跳。
+- **文档漂移**：README / `docs/standards.md` 的 TypeScript 版本从 6 改为实际的 **7**；`public/404.html` 的暗色 token 说明从「手抄」改为构建期 `inline-tokens.ts` 注入；颜色 token 数统一为 **106**（`docs/colors.md` 实际行数，此前 standards 写 83、design 写 105）。
+- **校验**：`npx vp check` 全绿；`npx vp test run` **45 个文件 / 382 项**全过；`npm run build` 通过；`pnpm check:cls` 首页 0.0016 / 博客列表 0 / 文章非目录 0.0007 / 资源 0，全部 `drift 0`。新增 `nav-settings.test.ts`（6 项）与 `modal-rail.test.ts`（5 项），删掉已不存在功能的 `nav-segmented.test.ts` / `nav-drawer.test.ts`；`outline-rail.test.ts` 补了位置、滚动缓存、首次交互创建三条。
+
+## 2026-12-09 20:20 弹窗标题栏右对齐与导轨选中态
+
+- **标题栏改成一条线**：`关于本站 / 更新日志` 的标题仍在左，`README 更新于` / `共 624 条提交 · 显示最近 80 条` 这类小字移到关闭钮左侧、右对齐。`.site-modal-heading` 改成 `display:flex; align-items:baseline; gap:1.25rem`，`.site-modal-sub` 用 `margin-left:auto` + `text-overflow:ellipsis`；标题栏内边距略收（0.95rem / 0.8rem），标题字号提到 1.05rem。≤600px 仍是同一行，放不下时省略号收尾，不再把标题挤成两行。
+- **大纲选中态去掉「只露一条前缘」**：`.outline-row.is-active` 不再用 `inset 2px 0 0 var(--line-accent)`，改成整行 `--wash-accent` 淡青底 + accent 字 + 哑光顶受光；hover / crest 用更浅的 `--chip-veil-hover`，与选中态区分。弹窗导轨的 `.outline-row.active` 同步同一套。当前短横再长半档（`base + extra × 0.55`）、高 2.5px、加一道 8px 的 `--glow-accent` 辉光 —— 右侧仍然是「在，但不吵」的一列短横。
+- **校验**：`npx vp check` 全绿、`npx vp test run` **45 文件 / 384 项**全过、`npm run build` 通过；390px 弹窗标题栏实测标题 / 元信息 / 关闭同处一行，文档无横向溢出。
