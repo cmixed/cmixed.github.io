@@ -210,15 +210,15 @@ describe('颜色架构：色板 → 角色 → 组件', () => {
     expect(missing, `组件用了未定义的角色：${missing.join(', ')}`).toEqual([]);
   });
 
-  it('指针特效的颜色来自 CSS token，脚本里不再有双主题常量表', () => {
+  it('指针特效的颜色只由 CSS token 消费，脚本里没有第二套色号', () => {
     const cursor = readFileSync(join(ROOT, 'src/client/cursor.ts'), 'utf-8');
-    for (const name of ['--fx-halo-rgb', '--fx-trail-rgb', '--fx-ring-rgb']) {
-      expect(cursor, `脚本没有读 ${name}`).toContain(name);
+    const cssText = css.join('\n');
+    for (const name of ['--fx-core-rgb', '--fx-after-rgb', '--fx-pulse-rgb', '--fx-surface-rgb']) {
+      expect(cssText, `CSS 没有定义 ${name}`).toContain(name);
     }
-    // 旧实现按 data-theme 分支返回两套常量；现在只允许「读不到 token 时」的兜底
+    // 新实现不读 data-theme、不每帧 getComputedStyle；颜色由 CSS 自己解析
     expect(cursor).not.toContain("getAttribute('data-theme')");
-    expect(cursor).toContain('getComputedStyle');
-    expect(cursor).toContain('MutationObserver');
+    expect(cursor).not.toContain('getComputedStyle');
   });
 
   it('模板与 404 不再手写颜色（打印样式除外）', () => {

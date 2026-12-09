@@ -187,6 +187,7 @@ export function renderCard(model: CardModel): string {
   const linkTarget = model.external ? ' target="_blank" rel="noopener noreferrer"' : '';
 
   return `<a href="${esc(model.href)}" class="card${model.pinned ? ' is-pinned' : ''}" data-card data-kind="${model.kind}" data-surface="${model.surface}"${tagList}${dataAttrs}${linkTarget}>
+    <span class="card-glare" aria-hidden="true"><span class="card-glare-dot"></span></span>
     <div class="card-head">
         <div class="card-headtext">
             <div class="card-title">${pin}${esc(model.title)}</div>

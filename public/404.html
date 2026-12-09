@@ -154,8 +154,6 @@
             background: var(--surface-glass);
             background-image:
                 linear-gradient(180deg, var(--mica-panel-edge) 0, transparent 1px),
-                radial-gradient(240px 180px at var(--mx, 50%) var(--my, 0%),
-                    rgba(var(--mica-glare-rgb), calc(var(--mica-glare-a) * var(--glare, 0))), transparent 72%),
                 radial-gradient(120% 80% at 22% -20%, var(--mica-panel-spec), transparent 62%),
                 radial-gradient(closest-side at 50% 50%, transparent 58%, var(--mica-panel-inner) 100%),
                 linear-gradient(0deg, var(--mica-panel-edge-b) 0, transparent 1px),
@@ -167,7 +165,7 @@
                 inset 0 1px 0 var(--sheen-glass),
                 0 0 0 1px var(--rim-glass),
                 0 28px 72px -36px var(--glow-glass);
-            transition: background-color 0.3s, box-shadow 0.3s, --glare 0.28s ease;
+            transition: background-color 0.3s, box-shadow 0.3s;
         }
         /* 指针悬停 = 真玻璃（与主站同一套：只有指针下的那一张开模糊） */
         @media (hover: hover) and (pointer: fine) {
@@ -189,8 +187,44 @@
             opacity: var(--mica-noise-opacity);
             mix-blend-mode: overlay;
         }
-        /* 指针特效层（cursor.js 创建的 canvas） */
-        .fx-layer { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+        /* 指针特效层（cursor.js 创建的 DOM 层） */
+        .fx {
+            position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none;
+            will-change: transform, opacity;
+        }
+        .fx-core, .fx-afterglow { border-radius: 50%; opacity: 0; }
+        .fx-core {
+            width: var(--fx-core-size); height: var(--fx-core-size);
+            background: radial-gradient(circle,
+                rgba(var(--fx-core-rgb), var(--fx-core-a)) 0%,
+                rgba(var(--fx-core-rgb), calc(var(--fx-core-a) * 0.45)) 48%, transparent 72%);
+            transition: opacity 0.18s ease;
+        }
+        .fx-afterglow {
+            width: var(--fx-after-size); height: var(--fx-after-size);
+            background: radial-gradient(circle,
+                rgba(var(--fx-after-rgb), var(--fx-after-a)) 0%,
+                rgba(var(--fx-after-rgb), calc(var(--fx-after-a) * 0.35)) 52%, transparent 74%);
+            transition: opacity 0.28s ease;
+        }
+        .fx-core.is-visible { opacity: 1; }
+        .fx-afterglow.is-visible { opacity: 0.72; }
+        .fx-streak {
+            width: var(--fx-streak-len); height: 2px; border-radius: 999px;
+            background: linear-gradient(90deg, transparent, rgba(var(--fx-streak-rgb), var(--fx-streak-a)));
+            opacity: 0; transition: opacity 0.1s linear;
+        }
+        .fx-pulse {
+            width: var(--fx-pulse-size); height: var(--fx-pulse-size);
+            border: 1.5px solid rgba(var(--fx-pulse-rgb), var(--fx-pulse-a));
+            border-radius: 50%; opacity: 0;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .fx { display: none; }
+        }
+        @media (hover: none), (pointer: coarse) {
+            .fx-core, .fx-afterglow, .fx-streak { display: none; }
+        }
         .code {
             font-family: 'Orbitron', 'JetBrains Mono', monospace;
             font-size: clamp(5rem, 15vw, 10rem);

@@ -1,12 +1,3 @@
-/* 指针追光的开关量：0 = 无追光，1 = 完全亮起。
-   注册成 <number> 才可过渡，所以鼠标移入/移出卡片时高光是「淡进来」而不是「跳出来」
-   （不支持 @property 的浏览器只会丢掉过渡，功能不受影响）。 */
-@property --glare {
-    syntax: '<number>';
-    inherits: false;
-    initial-value: 0;
-}
-
 * {
     margin: 0;
     padding: 0;
@@ -52,12 +43,21 @@
     /* accent 作「前景」（文字/图标）时用这个：墨绿底上要用亮青才读得清 */
     --primary-text: #5fd8c0;
     /* 指针特效层（cursor.ts）的颜色：脚本按主题从这几条读，不在 JS 里留第二套色号 */
-    --fx-trail-rgb: 150, 240, 220;
-    --fx-trail-a: 0.4;
-    --fx-halo-rgb: 150, 235, 215;
-    --fx-halo-a: 0.05;
-    --fx-ring-rgb: 150, 240, 220;
-    --fx-ring-a: 0.42;
+    /* 指针特效：暗色是「光」，浅色是「墨」。几何共用，只换这组 token。 */
+    --fx-core-rgb: 150, 240, 220;
+    --fx-core-a: 0.1;
+    --fx-core-size: 230px;
+    --fx-after-rgb: 95, 216, 192;
+    --fx-after-a: 0.05;
+    --fx-after-size: 520px;
+    --fx-pulse-rgb: 95, 216, 192;
+    --fx-pulse-a: 0.45;
+    --fx-pulse-size: 108px;
+    --fx-streak-rgb: 150, 240, 220;
+    --fx-streak-a: 0.36;
+    --fx-streak-len: 120px;
+    --fx-surface-rgb: 190, 245, 235;
+    --fx-surface-a: 0.06;
     /* 压在照片上的字：深浅主题下底都是暗的，固定亮青（不跟 --primary-text 变深） */
     --photo-ink: #d7fff4;
     /* 页面级遮罩 / 斑马行：用主题底色压暗，而不是纯黑（纯黑会让浅色主题发灰） */
@@ -275,7 +275,7 @@
        ④ 内侧一圈更密的厚边（玻璃有厚度）⑤ 贴地阴影（板离开纸面）⑥ 中性颗粒。
        ①~⑤画在元素自己的 background-image / box-shadow 上：不加图层、不抢
        ::before（hover 顶条）与 ::after（颗粒）的位置，也不产生任何每帧开销。
-       ⑥ 指针追光的镜面也是同一套背景层（靠 --glare 开关，见文件末尾）。 */
+       ⑥ 卡片受光由独立的 .card-glare 覆盖层承担，不再写进背景图。 */
     --mica-panel-rim: rgba(150, 220, 205, 0.20); /* 顶边框色：面板「被照亮」的主要来源（见共享面板规则的 border-top-color） */
     --mica-panel-top: rgba(190, 245, 230, 0.06); /* 顶部柔光带：从顶边向下衰减 */
     --mica-panel-top-fade: 10px; /* 柔光带长度：暗色只需要一小段，长了会糊 */
@@ -286,8 +286,6 @@
     --mica-panel-inner: rgba(5, 18, 20, 0.13); /* 内侧玻璃厚边：四边比中心密一点，读起来是一块板 */
     --mica-panel-edge-b: rgba(190, 245, 235, 0.07); /* 底边 1px 反光：玻璃的下缘也会接光，一块板才有上下两条亮边 */
     --mica-panel-shade: rgba(0, 0, 0, 0); /* 下缘厚度：暗色下这层黑纱最像污渍，直接去掉 */
-    --mica-glare-rgb: 190, 245, 235; /* 指针追光：跟着鼠标走的镜面（由 cursor.js 驱动） */
-    --mica-glare-a: 0.055;
     --mica-elev-1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 24px -14px rgba(0, 0, 0, 0.50);
     --mica-elev-2: 0 2px 4px rgba(0, 0, 0, 0.32), 0 18px 36px -16px rgba(0, 0, 0, 0.55);
     --mica-noise-opacity: 0.10; /* 颗粒改成「中性」后用 overlay 混合（见 ::after 规则），亮度不再被抬高，所以可以加浓一档 */
@@ -346,12 +344,20 @@
     --card-top-pin: rgba(15, 118, 110, 0.04);
     --primary-text: #0b5f57;
     /* 浅色下白在近白底上等于不存在，指针特效只能用 accent 的深青 */
-    --fx-trail-rgb: 15, 118, 110;
-    --fx-trail-a: 0.3;
-    --fx-halo-rgb: 15, 118, 110;
-    --fx-halo-a: 0.04;
-    --fx-ring-rgb: 15, 118, 110;
-    --fx-ring-a: 0.34;
+    --fx-core-rgb: 11, 95, 87;
+    --fx-core-a: 0.08;
+    --fx-core-size: 200px;
+    --fx-after-rgb: 15, 118, 110;
+    --fx-after-a: 0.035;
+    --fx-after-size: 420px;
+    --fx-pulse-rgb: 11, 95, 87;
+    --fx-pulse-a: 0.32;
+    --fx-pulse-size: 92px;
+    --fx-streak-rgb: 15, 118, 110;
+    --fx-streak-a: 0.3;
+    --fx-streak-len: 120px;
+    --fx-surface-rgb: 15, 118, 110;
+    --fx-surface-a: 0.05;
     /* 压在照片上：照片本身是暗的，两套主题都用同一支亮青 */
     --photo-ink: #d7fff4;
     --page-scrim: rgba(208, 226, 219, 0.55);
@@ -492,8 +498,6 @@
     --mica-panel-inner: rgba(88, 138, 138, 0.05); /* 内侧玻璃厚边（冷调，不是灰） */
     --mica-panel-edge-b: rgba(246, 255, 252, 0.75); /* 底边 1px 反光（浅色下靠它把「板」立起来） */
     --mica-panel-shade: rgba(70, 110, 105, 0.05); /* 下缘厚度：浅色下靠它把板压出一点厚度 */
-    --mica-glare-rgb: 15, 118, 110; /* 指针追光：浅底上用 accent 的深青才看得见 */
-    --mica-glare-a: 0.05;
     --mica-elev-1: 0 1px 2px rgba(30, 60, 55, 0.06), 0 10px 24px -14px rgba(30, 60, 55, 0.22);
     --mica-elev-2: 0 2px 4px rgba(30, 60, 55, 0.07), 0 18px 36px -16px rgba(30, 60, 55, 0.26);
     --mica-noise-opacity: 0.10;
@@ -1492,7 +1496,7 @@ section {
     padding: 1.75rem;
     border: 1px solid var(--line);
     border-radius: 14px;
-    transition: background var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
+    transition: background var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed);
 }
 
 .about-main {
@@ -1785,7 +1789,49 @@ section {
        而「圆角裁切 + 1px 边框」在非整数缩放下会在弧线上留下一条毛边。 */
     overflow: visible;
     transition: background-color var(--transition-speed), border-color 0.3s, transform 0.3s,
-        box-shadow 0.3s, --glare 0.28s ease;
+        box-shadow 0.3s;
+}
+
+.card-glare {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+
+.card:hover .card-glare,
+.card:focus-visible .card-glare {
+    opacity: 1;
+}
+
+/* 固定尺寸的高光团，只靠 transform 移动：不重绘卡片那 6 层背景图。
+   颜色来自 --fx-surface-*：暗色是薄荷光、浅色是 accent 深青。 */
+.card-glare-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 300px;
+    height: 240px;
+    margin: -120px 0 0 -150px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(var(--fx-surface-rgb), var(--fx-surface-a)) 0%,
+        rgba(var(--fx-surface-rgb), calc(var(--fx-surface-a) * 0.45)) 48%,
+        transparent 72%
+    );
+    transform: translate3d(-500px, -500px, 0);
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-glare {
+        display: none;
+    }
 }
 
 .card::before {
@@ -2115,7 +2161,7 @@ section {
     border-radius: 12px;
     padding: 3rem 2.5rem;
     box-shadow: var(--mica-elev-1);
-    transition: background-color var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed), --glare 0.28s ease;
+    transition: background-color var(--transition-speed), border-color var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed);
 }
 
 /* 左右双栏：左「是谁 / 能合作什么」，右「怎么找到你」。
@@ -5155,12 +5201,87 @@ html.vt *::after {
     transition: none !important;
 }
 
-/* ===== 指针特效层（cursor.js 创建的 canvas）===== */
-.fx-layer {
+/* ===== 指针特效层（cursor.js 创建的 DOM 层）=====
+   光核 / 余晖 / 速度尾迹 / 点击脉冲都是 fixed 小元素，JS 只写 transform / opacity，
+   不画 canvas。渐变只栅格化一次，移动走合成器；静止后 rAF 自停。 */
+.fx {
     position: fixed;
-    inset: 0;
+    left: 0;
+    top: 0;
     z-index: 70;
     pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.fx-core,
+.fx-afterglow {
+    border-radius: 50%;
+    opacity: 0;
+    transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+}
+
+.fx-core {
+    width: var(--fx-core-size);
+    height: var(--fx-core-size);
+    background: radial-gradient(
+        circle,
+        rgba(var(--fx-core-rgb), var(--fx-core-a)) 0%,
+        rgba(var(--fx-core-rgb), calc(var(--fx-core-a) * 0.45)) 48%,
+        transparent 72%
+    );
+    transition: opacity 0.18s ease;
+}
+
+.fx-afterglow {
+    width: var(--fx-after-size);
+    height: var(--fx-after-size);
+    background: radial-gradient(
+        circle,
+        rgba(var(--fx-after-rgb), var(--fx-after-a)) 0%,
+        rgba(var(--fx-after-rgb), calc(var(--fx-after-a) * 0.35)) 52%,
+        transparent 74%
+    );
+    transition: opacity 0.28s ease;
+}
+
+.fx-core.is-visible {
+    opacity: 1;
+}
+
+.fx-afterglow.is-visible {
+    opacity: 0.72;
+}
+
+/* 速度尾迹：快速移动时在指针后方出现的一小段光，慢读时自动消失 */
+.fx-streak {
+    width: var(--fx-streak-len);
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(var(--fx-streak-rgb), var(--fx-streak-a))
+    );
+    opacity: 0;
+    transition: opacity 0.1s linear;
+}
+
+/* 点击脉冲：一次 DOM 环，WAAPI 播完即删；不再维护 canvas 波纹数组 */
+.fx-pulse {
+    width: var(--fx-pulse-size);
+    height: var(--fx-pulse-size);
+    border: 1.5px solid rgba(var(--fx-pulse-rgb), var(--fx-pulse-a));
+    border-radius: 50%;
+    opacity: 0;
+}
+
+/* 触屏不进入光核 / 余晖 / 尾迹，只保留点击脉冲 */
+@media (hover: none), (pointer: coarse) {
+    .fx-core,
+    .fx-afterglow,
+    .fx-streak {
+        display: none;
+    }
 }
 
 /* 抖动层：极淡噪点压在洗色之上，把色带打散 */
@@ -6464,10 +6585,6 @@ body.reading .md-body tr:nth-child(even) {
         linear-gradient(180deg, transparent 1px, var(--mica-panel-bevel) 1px, transparent 3px),
         /* ① 顶部 1px 受光亮边 */
         linear-gradient(180deg, var(--mica-panel-edge) 0, transparent 1px),
-        /* ② 指针追光：跟着鼠标走的镜面（--glare 由 cursor.js 在 hover 时置 1，
-              未注册 @property 时它只是「跳一下」，不影响功能） */
-        radial-gradient(240px 180px at var(--mx, 50%) var(--my, 0%),
-            rgba(var(--mica-glare-rgb), calc(var(--mica-glare-a) * var(--glare, 0))), transparent 72%),
         /* ③ 左上镜面光池：光从上方来，面板像被打亮 */
         radial-gradient(120% 80% at 22% -20%, var(--mica-panel-spec), transparent 62%),
         /* ④ 内侧玻璃厚边：四边比中心密一点，读起来是一块玻璃板而不是一张色纸 */
@@ -6583,7 +6700,7 @@ nav,
 @media (prefers-reduced-motion: reduce) {
     body::after { animation: none; }
     nav::after { animation: none; opacity: 0; }
-    .fx-layer { display: none; }
+    .fx { display: none; }
 }
 
 /* 触屏设备：降低模糊半径以省电，漂移也放慢到 150s
@@ -6605,7 +6722,7 @@ html.modal-open body::after {
    一层被模糊 + 压暗的残影，指针一动还要重画 → 触发全屏重新模糊。
    藏掉之后既没有「鼠标静止」的错觉（残影本来也看不见），也不再参与合成。
    尾迹数据会在 280ms 内自然过期，关闭弹窗后从当前指针位置重新开始。 */
-html.modal-open .fx-layer { visibility: hidden; }
+html.modal-open .fx { visibility: hidden; }
 
 /* 打印：去掉颗粒、点阵与洗色，避免纸上出现灰噪点与色块 */
 @media print {
@@ -6614,7 +6731,7 @@ html.modal-open .fx-layer { visibility: hidden; }
     body::before,
     body::after,
     nav::after,
-    .fx-layer,
+    .fx,
         .about-card::after,
     .card::after,
     .contact-container::after,
