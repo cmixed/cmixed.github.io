@@ -454,3 +454,10 @@
 - **标题栏改成一条线**：`关于本站 / 更新日志` 的标题仍在左，`README 更新于` / `共 624 条提交 · 显示最近 80 条` 这类小字移到关闭钮左侧、右对齐。`.site-modal-heading` 改成 `display:flex; align-items:baseline; gap:1.25rem`，`.site-modal-sub` 用 `margin-left:auto` + `text-overflow:ellipsis`；标题栏内边距略收（0.95rem / 0.8rem），标题字号提到 1.05rem。≤600px 仍是同一行，放不下时省略号收尾，不再把标题挤成两行。
 - **大纲选中态去掉「只露一条前缘」**：`.outline-row.is-active` 不再用 `inset 2px 0 0 var(--line-accent)`，改成整行 `--wash-accent` 淡青底 + accent 字 + 哑光顶受光；hover / crest 用更浅的 `--chip-veil-hover`，与选中态区分。弹窗导轨的 `.outline-row.active` 同步同一套。当前短横再长半档（`base + extra × 0.55`）、高 2.5px、加一道 8px 的 `--glow-accent` 辉光 —— 右侧仍然是「在，但不吵」的一列短横。
 - **校验**：`npx vp check` 全绿、`npx vp test run` **45 文件 / 384 项**全过、`npm run build` 通过；390px 弹窗标题栏实测标题 / 元信息 / 关闭同处一行，文档无横向溢出。
+
+## 2026-12-09 21:15 季度总结改用 TOML
+
+- **只迁 `quarter-summaries`**：`src/data/quarter-summaries.json` → `src/data/quarter-summaries.toml`。它是人工长文本、只在构建期由 Node 读取，用 TOML 换来注释与更清楚的分段（`[defaults.inProgress]`、`["26Q3"]`），不引入前端解析器。
+- **projects / skills 保持 JSON**：两份仍是 Vite 原生 `import`，保留 `resolveJsonModule` 的类型推导；`dist/blog/data.json` / `dist/nook/data.json` 是浏览器运行时 JSON，也不动。`docs/standards.md` 新增「数据格式分层」这条规则。
+- **实现**：`smol-toml@1.9.1` 作为 devDependency；`scripts/site-meta.ts` 的 `readSummaryArchive()` 从 `JSON.parse` 换成 `parseToml`，路径与错误提示一起改成 `.toml`；不需要 Vite 插件，因为这份数据不进前端包。
+- **校验**：迁移时先用 `smol-toml` 解析 TOML 并与旧 JSON 做逐字段深比较，确认值完全一致；`npx vp check` 全绿、`npx vp test run` **45 文件 / 384 项**全过、`npm run build` 通过；生成的 `site-commits.json` 仍包含 `26Q3` / `26Q2` 两份总结与「本季度进行中」公告。

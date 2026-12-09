@@ -19,6 +19,7 @@
 - **语言**：TypeScript 7；前端零框架，无运行时依赖
 - **样式**：原生 CSS，深色 / 浅色双主题，无预处理器
 - **Markdown**：marked（自定义扩展，支持 `==高亮==` 语法）
+- **数据**：主页项目 / 技能用 JSON（Vite 原生 import）；季度总结用 TOML（`smol-toml`，仅构建期读取）
 - **图表**：pele（`mermaid` 代码块在构建期渲染成内联 SVG，配色跟随主题变量）
 - **图片处理**：sharp（PNG → AVIF 转换）
 - **语法高亮**：highlight.js（按需构建，仅包含实际使用的语言）
@@ -80,7 +81,7 @@
 │   ├── main.ts          # 主站交互：主题接线、导航、搜索、项目与技能渲染、悬浮框（页脚 + 首页入口）
 │   ├── client/          # 全站共用的经典脚本源码（TS）：theme / cursor / search / sort / filter-panel / fab / scrollbar / keys / caret / focus-scroll / card-popover / card-preview / card-action / outline
 │   ├── style.css        # 全站样式、Mica Alt 材质与 Markdown 正文排版（.md-body，token 的唯一来源）
-│   ├── data/            # projects.json / skills.json（主页卡片的内容源）
+│   ├── data/            # projects.json / skills.json / quarter-summaries.toml（主页卡片与季度总结的内容源）
 │   ├── __tests__/       # 单测：构建工具、图标、站点元数据、技能与项目 id 的一致性，以及导航 / 筛选 / 浮坞 / 弹窗材质的回归（nav-meta-rss.test.ts、fab-dock.test.ts、changelog-layout.test.ts 等）
 │   └── lib/             # 卡片渲染 card.ts、构建工具（front-matter / 模板 / 日期 / git）与图标单一来源 icons.ts
 ├── blog/

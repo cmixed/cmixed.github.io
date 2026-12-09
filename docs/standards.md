@@ -51,7 +51,7 @@
 | 提交标题解析 | `scripts/site-meta.ts` 的 `COMMIT_TITLE` / `parseCommitLine()` | 无 | `site-meta.test.ts` |
 | 站点「关于本站」 | `README.md` | `dist/site-about.json`（构建期渲染） | `site-meta.test.ts` |
 | 站点「更新日志」 | git 历史 | `dist/site-commits.json` | `site-meta.test.ts` |
-| 季度总结 | `src/data/quarter-summaries.json` | 无（构建期只读） | `quarter-summary.ts` |
+| 季度总结 | `src/data/quarter-summaries.toml` | 无（构建期只读） | `quarter-summary.ts` |
 
 规则：
 
@@ -75,6 +75,9 @@
   | `list.js` | search / sort / filter-panel | 博客 / 小窝列表页 |
 
 - **不引入运行时依赖 / 框架**；需要交互能力时先看现有 `src/client` 有没有可复用件。
+- **数据格式分层**：`src/data/projects.json` / `skills.json` 保持 JSON（Vite 原生 import、
+  `resolveJsonModule` 类型推导）；`src/data/quarter-summaries.toml` 用 TOML（人工长文本、只有构建期
+  `smol-toml` 读取，不进前端包）。`dist/**/data.json` 是运行时 JSON 生成物，永远不要换成 TOML。
 - **HTML 转义在边界做**：用户可见文本经 `esc()` / `escapeHtml()` 再拼进 HTML；
   卡片内动作必须是 `role="link"` + `tabindex="0"` + `data-card-action` 的 span（根节点是 `<a>`，链接不能套链接）。
 - **颜色分三层，组件只读角色**：色板（`:root` 的色号）→ 角色（`--ink-*` / `--line` /

@@ -116,7 +116,7 @@ npm run build
   当前状态以 `docs/design.md` 与 README 速查表为准。
 - `MAX_COMMITS` 目前 800。仓库总提交接近上限时调大 `scripts/site-meta.ts` 的常量并同步 README，
   避免早期季度被截断导致指纹变化。
-- 季度总结（`src/data/quarter-summaries.json`）是一季一次的人工存档，构建期**只读不生成**；
+- 季度总结（`src/data/quarter-summaries.toml`）是一季一次的人工存档，构建期**只读不生成**；
   指纹变化只提醒人工复核，不要自动改写总结正文。
 - 推送前确认工作区干净；已发布为 GitHub Pages，`main` 的历史重写需要
   `git push --force-with-lease` 并事先做 `git bundle` 全量备份（高风险操作，先确认）。

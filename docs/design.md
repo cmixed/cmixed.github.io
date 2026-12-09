@@ -558,8 +558,9 @@ hero 内容（签名 + 打字机 + 按钮）在桌面档有 `translateY(20px)`�
 
 更新日志的季度段里会插一张总结卡（标题、一段概述、要点、统计）。三条硬规则：
 
-- **没过完的季度不总结**。`isQuarterComplete()` 用 UTC 月份判断：Q3 结束于 9 月，要等 10 月才算过完；2026-11 时的 26Q4 仍是进行中，即使存档里有总结也不会输出。当前只有 26Q3（226 条）和 26Q2（18 条）有总结。进行中的季度在页面上显示一块**虚线「进行中」占位公告**：文案归数据层——住在 `quarter-summaries.json` 的 `defaults.inProgress`（改措辞不用动 TS），构建期透传为 `site-commits.json` 的 `inProgressNotice`，`src/main.ts` 只渲染。**统计不跟总结一起缺席**：提交数 / 活跃日 / 首末日期 / 类型分布都是编译期算的，`buildCommits()` 只对进行中的季度另存一份 `liveStats`，卡片照样把 `174 次提交 · 13 个活跃日 · feat 53 · …` 摊出来，人工的只有概述和要点两段。`readSummaryArchive()` 把 `defaults` 与季度条目分开，缺口判定与总结挑选只看条目，公告文案永远不会被当成"这条总结写过了"，补写提醒不受影响。
-- **不重复总结**。总结文本写在 `src/data/quarter-summaries.json`，一个季度一条、带 `fingerprint`（该季度全部 `hash + subject` 的 sha256 前 12 位）。构建期 `selectQuarterSummaries()` **只读不生成**：已有总结原样复用；已完结但缺总结的只 `console.warn` 提醒，绝不自动补一份；指纹变了也继续复用旧总结、只提醒人工复核。所以每次构建不会重新"总结"一遍。
+- **没过完的季度不总结**。`isQuarterComplete()` 用 UTC 月份判断：Q3 结束于 9 月，要等 10 月才算过完；2026-11 时的 26Q4 仍是进行中，即使存档里有总结也不会输出。当前只有 26Q3（226 条）和 26Q2（18 条）有总结。进行中的季度在页面上显示一块**虚线「进行中」占位公告**：文案归数据层——住在 `quarter-summaries.toml` 的 `defaults.inProgress`（改措辞不用动 TS），构建期透传为 `site-commits.json` 的 `inProgressNotice`，`src/main.ts` 只渲染。**统计不跟总结一起缺席**：提交数 / 活跃日 / 首末日期 / 类型分布都是编译期算的，`buildCommits()` 只对进行中的季度另存一份 `liveStats`，卡片照样把 `174 次提交 · 13 个活跃日 · feat 53 · …` 摊出来，人工的只有概述和要点两段。`readSummaryArchive()` 把 `defaults` 与季度条目分开，缺口判定与总结挑选只看条目，公告文案永远不会被当成"这条总结写过了"，补写提醒不受影响。
+- **格式**：总结是人工长文本，用 TOML 写（`[defaults.inProgress]` + `["26Q3"]` 表），只有构建期 Node 侧 `smol-toml` 读取；`projects.json` / `skills.json` 仍保持 JSON，换来 Vite 原生 import 与类型推导。
+- **不重复总结**。总结文本写在 `src/data/quarter-summaries.toml`，一个季度一条、带 `fingerprint`（该季度全部 `hash + subject` 的 sha256 前 12 位）。构建期 `selectQuarterSummaries()` **只读不生成**：已有总结原样复用；已完结但缺总结的只 `console.warn` 提醒，绝不自动补一份；指纹变了也继续复用旧总结、只提醒人工复核。所以每次构建不会重新"总结"一遍。
 - **每段一张**。`renderChangelog()` 按季度键取一次，插在横线胶囊标题之后、按日期分组的明细之前；日期分组里不会再插。统计（条数 / 活跃日 / 首末日期 / 类型分布）从完整提交记录现算，不写进存档文件，免得和 git 历史对不上。
 
 **构建时自动判断，不用自己记得**：`quarterSummaryGaps()` 是缺口判定的唯一入口，`buildCommits()` 每次构建都会跑它，缺总结 / 指纹变化都算缺口，进行中的季度不算。结果由 `.github/workflows/deploy.yml` 的 build job 接出来（必须放 build job —— 它 `fetch-depth: 0` 有完整历史，`check` job 的浅 checkout 拿不到季度数据）：
@@ -573,7 +574,7 @@ hero 内容（签名 + 打字机 + 按钮）在桌面档有 `translateY(20px)`�
 pnpm quarter-summary   # 打印各季度状态、指纹、统计与待补写素材
 ```
 
-把输出的指纹和手写的一条总结写进 `src/data/quarter-summaries.json` 并提交即可。注意 `git log -n 800` 是上限：仓库总提交超过 800 时早期季度会被截断、指纹变化，届时要再调大 `MAX_COMMITS`（从 400 提到 800 是因为当时已有 398 条，再多两条就会截断 26Q2）。**重写 git 历史这类全站变更会让所有已完结季度的指纹同时变化**：`fingerprint` 取的是 `hash + subject`，两者任一变了就算变化；复核确认总结文本仍成立后，把 `pnpm quarter-summary` 输出的新指纹写回存档即可，总结内容不必重写。
+把输出的指纹和手写的一条总结写进 `src/data/quarter-summaries.toml` 并提交即可。注意 `git log -n 800` 是上限：仓库总提交超过 800 时早期季度会被截断、指纹变化，届时要再调大 `MAX_COMMITS`（从 400 提到 800 是因为当时已有 398 条，再多两条就会截断 26Q2）。**重写 git 历史这类全站变更会让所有已完结季度的指纹同时变化**：`fingerprint` 取的是 `hash + subject`，两者任一变了就算变化；复核确认总结文本仍成立后，把 `pnpm quarter-summary` 输出的新指纹写回存档即可，总结内容不必重写。
 
 **缓存**：弹窗数据走 localStorage 的 stale-while-revalidate。数据结构升级时要把 `createMetaLoader` 的 storeKey 升版（`commits:v1` → `v2`），否则老缓存里没有 `summaries`、首开看不到总结；`sameMeta()` 也因此把总结的键一起比较，保证「季度过完、新增总结但提交没变」时后台刷新仍会重渲染。
 
