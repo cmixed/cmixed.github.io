@@ -76,9 +76,18 @@ describe('浮动大纲', () => {
     expect(script).not.toMatch(/style\.setProperty\('width'/);
   });
 
-  it('目录托盘打开时不出导轨：同一屏不开两个出口', () => {
-    expect(css).toContain('body.reading.toc-open .outline-rail {');
-    expect(block('body.reading.toc-open .outline-rail')).toContain('display: none');
+  it('与左侧目录托盘并存，不被 toc-open 关掉', () => {
+    // 2026-12-09 改：早先两者互斥（托盘开时隐藏导轨），现在并存 ——
+    // 托盘是「可读的大纲」（可关闭、占一列），导轨是「位置指示器」（常驻、不占地）。
+    expect(css).not.toMatch(/body\.reading\.toc-open[^{]*\.outline-rail/);
+    // 只有窄屏与打印让它让位，其它任何 CSS 都不许隐藏它
+    const hiding = [...css.matchAll(/[^}]*\.outline-rail[^{]*\{[^}]*display:\s*none/g)].map(
+      (m) => m[0]
+    );
+    expect(hiding.length, '应当只剩窄屏与打印两条隐藏规则').toBe(2);
+    for (const rule of hiding) {
+      expect(rule).toMatch(/max-width: 1023px|@media print/);
+    }
   });
 
   it('窄屏与打印不出现：正文右缘没有安全带', () => {
