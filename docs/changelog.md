@@ -461,3 +461,12 @@
 - **projects / skills 保持 JSON**：两份仍是 Vite 原生 `import`，保留 `resolveJsonModule` 的类型推导；`dist/blog/data.json` / `dist/nook/data.json` 是浏览器运行时 JSON，也不动。`docs/standards.md` 新增「数据格式分层」这条规则。
 - **实现**：`smol-toml@1.9.1` 作为 devDependency；`scripts/site-meta.ts` 的 `readSummaryArchive()` 从 `JSON.parse` 换成 `parseToml`，路径与错误提示一起改成 `.toml`；不需要 Vite 插件，因为这份数据不进前端包。
 - **校验**：迁移时先用 `smol-toml` 解析 TOML 并与旧 JSON 做逐字段深比较，确认值完全一致；`npx vp check` 全绿、`npx vp test run` **45 文件 / 384 项**全过、`npm run build` 通过；生成的 `site-commits.json` 仍包含 `26Q3` / `26Q2` 两份总结与「本季度进行中」公告。
+
+## 2026-12-09 21:35 scripts 工具链收口
+
+- **共享 CSS token 提取**：新增 `scripts/css-root.ts`，按花括号深度取 `:root` 块；`inline-tokens.ts` 与 `og-image.ts` 不再各写一份（`og-image` 原来的 `indexOf('\n}')` 遇到嵌套块会截断）。`build-color-docs.ts` 仍按 token 分组生成，不强行复用。
+- **生成器可检查、无变化不写盘**：`build-color-docs` / `build-spring` / `build-brand-icons` / `build-site-icons` 都支持 `--check`；内容一致时跳过写入并打印「已是最新」。`pnpm color-docs --check`、`pnpm spring --check`、`pnpm brand-icons --check`、`pnpm icons --check` 已验证通过。
+- **图片转换有界并发**：`optimize-images.ts` 的转换 / 重编码改成 2 路并发（`mapLimit`），避免逐张 `await` 时 CPU 闲着；日志仍按输入顺序汇总，`--check` 行为不变。
+- **小修**：`check-cls.ts` 的用法注释从并不存在的 `pnpm cls` / `--ci` 改成实际的 `pnpm check:cls`；`site-meta.ts` 头的体积注释更新为 38KB / 83KB；`readSummaryArchive()` 读取 TOML 失败时打一条 `console.warn`，不再静默当成空存档。
+- **`docs/colors.md` 的 404 说明**同步改为「构建期由 `inline-tokens.ts` 注入」，不再说手抄暗色子集。
+- **校验**：`npx vp check` 全绿；`npx vp test run` **46 文件 / 387 项**全过（新增 `css-root.test.ts` 3 项）；`npm run build` 通过；四个生成器的 `--check` 全部「已是最新」。

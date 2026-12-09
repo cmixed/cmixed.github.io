@@ -237,8 +237,8 @@
 - **打印样式**：`blog/index.html` / `nook/index.html` / `nook/template/detail.html` 的 `@media print`
   用 `#ccc` 画分隔线 —— 打印不跟随屏幕主题，用中性与纸张一致。
 - **图片灯箱遮罩**：`blog/template/post.html` 的 `rgba(0, 0, 0, 0.5)`，压在图片上，需要中性黑。
-- **404 独立页**：`public/404.html` 自带内联样式，维护一份**暗色子集**（该页固定暗色）。
-  改主站 token 时要同步它；`color-docs.test.ts` 会逐条比对这份子集与 `:root`。
+- **404 独立页**：`public/404.html` 自带内联样式，构建期由 `scripts/inline-tokens.ts`
+  注入同一份暗色 token；`color-docs.test.ts` 会逐条比对注入结果与 `:root`。
 - **选中态计数**：`rgba(255, 255, 255, 0.9)` 压在 `--accent-fill` 实心上，不随主题变。
 
 ## 维护流程

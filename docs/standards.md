@@ -34,6 +34,7 @@
 | `npx vp dev` | 开发服务器 | 客户端脚本现编译现发 |
 | `npx vp run blog` / `nook` | 只建博客 / 小窝 | 依赖已有的 `dist/assets` CSS |
 | `pnpm color-docs` | 重新生成 `docs/colors.md` | 改任何颜色 token 后必跑 |
+| `pnpm color-docs --check` / `pnpm spring --check` / `pnpm brand-icons --check` / `pnpm icons --check` | 验证生成物是否最新，不写盘 | 改源头后先跑对应生成器，再跑 check |
 | `pnpm brand-icons` | 重新生成 `src/lib/brand-icons.ts` | 加语言 / 平台时改 `SOURCES` 再跑 |
 | `npx tsx scripts/quarter-summary.ts --ci` | 季度总结缺口检查 | CI 用，只提醒不改写 |
 
