@@ -25,7 +25,7 @@
   const CORE_FOLLOW = 0.42; /* 光核跟随系数 */
   const AFTER_FOLLOW = 0.16; /* 余晖跟随系数 */
   const STREAK_MIN_SPEED = 0.35; /* px/ms；低于它不显示尾迹 */
-  const STREAK_LEN = 120; /* 与 CSS --fx-streak-len 对应 */
+  const STREAK_LEN = 96; /* 与 CSS --fx-streak-len 对应 */
   const PULSE_LIFE = 520;
   const PULSE_MAX = 3;
 
@@ -138,7 +138,7 @@
         const midX = x - Math.cos(angle) * (STREAK_LEN / 2);
         const midY = y - Math.sin(angle) * (STREAK_LEN / 2);
         streak.style.transform = `translate3d(${midX}px, ${midY}px, 0) rotate(${angle}rad)`;
-        streak.style.opacity = String(Math.min(0.55, (speed - STREAK_MIN_SPEED) * 0.9));
+        streak.style.opacity = String(Math.min(0.45, (speed - STREAK_MIN_SPEED) * 0.8));
       } else {
         hideStreak();
       }

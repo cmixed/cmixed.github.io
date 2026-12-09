@@ -51,7 +51,10 @@ describe('指针特效', () => {
   it('速度尾迹只在快速移动时出现，点击脉冲播完即删', () => {
     expect(cursor).toContain('STREAK_MIN_SPEED');
     expect(cursor).toContain('STREAK_LEN');
+    expect(cursor).toContain('STREAK_LEN / 2');
     expect(cursor).toContain('setTimeout(hideStreak, 80)');
+    // 元素中心先被 margin 移到原点，JS 再把中心放到指针后方半条尾迹 → 右端正好在指针上
+    expect(css).toContain('margin-left: calc(var(--fx-streak-len) / -2)');
     expect(cursor).toContain("anim.addEventListener('finish', done)");
     expect(cursor).toContain('PULSE_MAX = 3');
   });

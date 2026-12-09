@@ -55,7 +55,7 @@
     --fx-pulse-size: 108px;
     --fx-streak-rgb: 150, 240, 220;
     --fx-streak-a: 0.36;
-    --fx-streak-len: 120px;
+    --fx-streak-len: 96px;
     --fx-surface-rgb: 190, 245, 235;
     --fx-surface-a: 0.06;
     /* 压在照片上的字：深浅主题下底都是暗的，固定亮青（不跟 --primary-text 变深） */
@@ -355,7 +355,7 @@
     --fx-pulse-size: 92px;
     --fx-streak-rgb: 15, 118, 110;
     --fx-streak-a: 0.3;
-    --fx-streak-len: 120px;
+    --fx-streak-len: 96px;
     --fx-surface-rgb: 15, 118, 110;
     --fx-surface-a: 0.05;
     /* 压在照片上：照片本身是暗的，两套主题都用同一支亮青 */
@@ -5256,6 +5256,10 @@ html.vt *::after {
 .fx-streak {
     width: var(--fx-streak-len);
     height: 2px;
+    /* fixed 定位的 left/top 是 0，margin 先把元素中心移到原点：
+       JS 再把中心放到「指针后方半条尾迹」的位置，右端就刚好落在指针上。 */
+    margin-left: calc(var(--fx-streak-len) / -2);
+    margin-top: -1px;
     border-radius: 999px;
     background: linear-gradient(
         90deg,
