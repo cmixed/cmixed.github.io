@@ -852,7 +852,39 @@
                 var hljsScript = document.createElement('script');
                 hljsScript.src = 'vendor/highlight.min.js';
                 hljsScript.onload = function () {
-                    codeBlocks.forEach(function (block) { hljs.highlightElement(block); });
+                    /* 一块一块高亮：一次性跑完几十个代码块会在 load 后压出一个
+                       长任务（4× CPU 实测 ~76ms），正文已经可读，没必要抢这一下。
+                       空闲帧里每次只做一小段，没有 requestIdleCallback 的浏览器
+                       退回 16ms 一片。 */
+                    var blocks = Array.prototype.slice.call(codeBlocks);
+                    var i = 0;
+                    function run(deadline) {
+                        var started = performance.now();
+                        var processed = 0;
+                        while (i < blocks.length) {
+                            /* 至少处理一块：空闲帧可能一直只剩不到 2ms，
+                               完全按 timeRemaining 判断会永远排不上。 */
+                            if (processed > 0) {
+                                if (deadline) {
+                                    if (deadline.timeRemaining() <= 2) break;
+                                } else if (performance.now() - started >= 8) {
+                                    break;
+                                }
+                            }
+                            hljs.highlightElement(blocks[i]);
+                            i += 1;
+                            processed += 1;
+                        }
+                        if (i < blocks.length) schedule();
+                    }
+                    function schedule() {
+                        if (window.requestIdleCallback) {
+                            window.requestIdleCallback(run, { timeout: 200 });
+                        } else {
+                            window.setTimeout(run, 16);
+                        }
+                    }
+                    schedule();
                 };
                 document.head.appendChild(hljsScript);
             }

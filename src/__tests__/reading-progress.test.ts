@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vite-plus/test';
  * 用 rAF 写 transform，资源小窝列表页另有一份内联实现（两处逻辑重复）。
  *
  * 现在这两处都删了：右侧本来就有整页浮层滚动条（`page-scrollbar`，给出位置感），
- * 导航右组还有一条跟着区块走的滑块（给出「读到哪一块」）。第三条只是把同一件事
+ * 区块标题前的图标还会跟着滚动点亮（给出「读到哪一块」）。第三条只是把同一件事
  * 说第三遍，而且它是页面顶部唯一常驻的实心色块 —— 和「克制」的定位相冲。
  *
  * 这条测试钉住「删干净」：三个文件里都不该再有残留，否则样式 / 脚本会各自
@@ -28,12 +28,12 @@ describe('阅读进度指示', () => {
     expect(nook).not.toContain('scrollProgress');
   });
 
-  it('位置感仍由两处提供：浮层滚动条 + 导航滑块', () => {
+  it('位置感仍由两处提供：浮层滚动条 + 区块标题图标', () => {
     // 浮层滚动条：ui.js 里的 scrollbar.ts，触屏不创建（系统自带够用）
     expect(read('src/client/scrollbar.ts')).toContain("rail.className = 'page-scrollbar'");
-    // 导航滑块：main.ts 写 --slider-x / --slider-w
-    expect(read('src/main.ts')).toContain("style.setProperty('--slider-x'");
-    expect(read('src/style.css')).toContain('.nav-links::before');
+    // 区块标题图标：main.ts 的滚动联动，2026-12-09 撤掉导航五个锚点后只剩这一处
+    expect(read('src/main.ts')).toContain('function initSectionIcons');
+    expect(read('src/style.css')).toContain('.section-icon.is-active');
   });
 
   it('打印时仍要藏掉浮层滚动条（它不该印在纸上）', () => {

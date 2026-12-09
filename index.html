@@ -78,21 +78,8 @@
             <a href="nook/" class="nav-title">NOOK</a>
         </div>
         <div class="nav-right">
-            <!-- 右组全是「在本页里走」的锚点。≤768px 整体收进汉堡菜单。
-                 这几颗用图标而不是文字：它们与下方五个区块标题一一对应，
-                 滚动到哪块哪颗亮（main.ts 的滚动监听），图形对图形才认得出关系。 -->
-            <ul class="nav-links">
-                <li><a href="#about" class="nav-icon-link" data-section-link="about" aria-label="关于" title="关于">{{icon:user}}</a></li>
-                <li><a href="#projects" class="nav-icon-link" data-section-link="projects" aria-label="项目" title="项目">{{icon:folder}}</a></li>
-                <li><a href="#blog-preview" class="nav-icon-link" data-section-link="blog" aria-label="博客" title="博客">{{icon:blog}}</a></li>
-                <li><a href="#nook-preview" class="nav-icon-link" data-section-link="nook" aria-label="资源" title="资源">{{icon:nook}}</a></li>
-                <li><a href="#contact" class="nav-icon-link" data-section-link="contact" aria-label="联系" title="联系">{{icon:mail}}</a></li>
-            </ul>
-            <button class="hamburger" id="hamburger" aria-label="菜单" aria-expanded="false">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
+            <!-- 右组只留工具：设置（fab.ts 注入）与主题。五个本页锚点已撤 ——
+                 右侧目录导轨 / 坞已经承担「跳到哪一节」，导航不再重复一排图标。 -->
             <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
                     <span class="theme-icon moon-icon">{{icon:moon}}</span>
                     <span class="theme-icon sun-icon">{{icon:sun}}</span>
@@ -326,13 +313,12 @@
                 <h2 class="site-modal-title" id="siteModalTitle">关于本站</h2>
                 <p class="site-modal-sub" id="siteModalSub"></p>
             </div>
-            <!-- 标题行右侧的跳转胶囊放这里：标题右边那片空白本来一直空着，
-                 而它又必须常驻 —— 放在正文里就得 sticky，还占一行高度。
-                 更新日志放季度，关于本站放目录；aria-label 由脚本按当前弹窗改写 -->
-            <div class="site-modal-actions" id="siteModalActions" role="group" aria-label="跳转到"></div>
             <button type="button" class="site-modal-close" id="siteModalClose" aria-label="关闭">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             </button>
+            <!-- 右侧浮动导轨：放在关闭钮之后，showModal() 的初始焦点才会落在关闭钮，
+                 而不是第一道短横（否则面板一打开就是展开态）。视觉位置由 CSS 绝对定位。 -->
+            <div class="site-modal-actions" id="siteModalActions" role="group" aria-label="跳转到"></div>
         </div>
         <div class="site-modal-body md-body" id="siteModalBody" tabindex="0"></div>
     </dialog>

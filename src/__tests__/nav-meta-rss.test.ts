@@ -96,14 +96,17 @@ describe('导航里的本页信息与 RSS 位置', () => {
   });
 });
 
-describe('坞开关与主题钮是一枚双格胶囊', () => {
+describe('设置钮与主题钮是一枚双格胶囊', () => {
   const fab = read('src/client/fab.ts');
 
   it('运行时把两颗按钮装进同一个容器，id 保持原位', () => {
     expect(fab).toContain("navTools.className = 'nav-tools'");
-    expect(fab).toContain('navTools.appendChild(toggle)');
+    expect(fab).toContain('navTools.appendChild(settingsToggle)');
     expect(fab).toContain('navTools.appendChild(themeToggle)');
-    const block = css.slice(css.indexOf('.nav-tools {'), css.indexOf('.nav-tools .dock-toggle {'));
+    const block = css.slice(
+      css.indexOf('.nav-tools {'),
+      css.indexOf('.nav-tools .settings-toggle {')
+    );
     expect(block).toContain('display: inline-flex');
     expect(block).toContain('background: var(--chip-veil)');
     expect(block).toContain('inset 0 1px 0 var(--chip-veil-sheen)');
@@ -201,11 +204,13 @@ describe('移动端筛选片与首帧折叠', () => {
     }
   });
 
-  it('关于 / 更新日志的胶囊与标签同一套光影重点', () => {
-    const metaChip = css.slice(css.indexOf('.meta-chip {'), css.indexOf('.meta-chip[data-target]'));
-    expect(metaChip).toContain('background: var(--chip-plate)');
-    expect(metaChip).toContain('box-shadow: inset 0 1px 0 var(--sheen-matte)');
-    expect(css).toMatch(/\.meta-chip\.active \{[^}]*background: var\(--accent-fill\)/);
+  it('关于 / 更新日志的导轨与标签同一套光影重点', () => {
+    expect(css).toMatch(
+      /\.site-modal-actions \.outline-dash\.active \{[^}]*color: var\(--ink-accent\)/
+    );
+    expect(css).toMatch(
+      /\.site-modal-actions \.outline-row\.active \{[^}]*background: var\(--wash-accent\)/
+    );
     expect(css).toMatch(/\.changelog-quarter-chip \{[^}]*box-shadow: inset 0 1px 0/);
     const type = css.slice(css.indexOf('.changelog-type {'), css.indexOf('.changelog-hash'));
     // 分类是淡青芯 + accent 字：实心留给标题栏里真正选中的季度

@@ -46,7 +46,9 @@ export type IconName =
   | 'book'
   | 'layers'
   | 'copy'
-  | 'external';
+  | 'external'
+  | 'settings'
+  | 'pages';
 
 const ICONS: Record<IconName, string> = {
   // 置顶：图钉线稿（帽 + 身 + 针），和全站其它图标同一套描边。
@@ -111,6 +113,12 @@ const ICONS: Record<IconName, string> = {
   // 联系卡的动作键：复制（两张叠纸）与「打开 / 新窗口」（箭头出角）。
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   external: '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+  /* 导航设置：三条滑杆；与 fab.ts 的副本逐字相同（客户端脚本不能 import）。 */
+  settings:
+    '<path d="M4.6 7h7.2"/><path d="M17.2 7h2.2"/><circle cx="14.6" cy="7" r="2.2"/><path d="M4.6 12h2.2"/><path d="M12 12h7.4"/><circle cx="9.4" cy="12" r="2.2"/><path d="M4.6 17h7.2"/><path d="M17.2 17h2.2"/><circle cx="14.6" cy="17" r="2.2"/>',
+  /* 坞内页面入口：两张叠起来的页面。 */
+  pages:
+    '<rect x="4.6" y="5.6" width="9.8" height="13" rx="1.8"/><path d="M7.8 3.6h9.4a2 2 0 0 1 2 2v10.8"/>',
 };
 
 /** 全部图标统一走描边（fill: none）；置顶也从实心改回线稿，不再有例外。 */

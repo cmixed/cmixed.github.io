@@ -61,7 +61,7 @@ export interface AboutMeta {
   html: string;
   /** README 最后一次提交的日期（YYYY-MM-DD），非 git 环境为 null */
   updated: string | null;
-  /** 标题栏右侧的目录跳转（只挑重要的节，见 ABOUT_NAV） */
+  /** 弹窗右侧导轨的目录跳转（README 的全部 h1/h2 节） */
   nav: AboutNav[];
 }
 
@@ -372,13 +372,6 @@ export function rewriteLinks(html: string, repoUrl: string | null): string {
 }
 
 /**
- * 挑进标题栏跳转点的节标题（按 README 里的 `##` 标题原样写）。
- * 只挑重要的几节 —— 全部 14 节放标题栏会挤成两行，跳转点反而不好找。
- * 想换一批就改这个数组；写了不存在的标题，buildAbout 会 warn。
- */
-const ABOUT_NAV: readonly string[] = ['技术栈', '主要特性', '设计说明', '项目结构', '内容维护'];
-
-/**
  * 按 h1/h2 把 README 切成一节一个 `<div class="readme-sec">`，每节带稳定的
  * `about-sec-N` id（跳转点用），并顺手取出节标题供目录挑选。
  *
@@ -397,9 +390,11 @@ function wrapSections(html: string): { html: string; sections: AboutNav[] } {
     .filter((part) => part.trim())
     .map((part, index) => {
       const id = `about-sec-${index}`;
-      const heading = /^<h[12][^>]*>([\s\S]*?)<\/h[12]>/i.exec(part)?.[1] ?? '';
-      const label = heading.replace(/<[^>]+>/g, '').trim();
-      if (label) sections.push({ id, label });
+      const heading = /^<h([12])[^>]*>([\s\S]*?)<\/h[12]>/i.exec(part);
+      const label = (heading?.[2] ?? '').replace(/<[^>]+>/g, '').trim();
+      /* 目录只收 h2：h1 是整篇 README 的标题，放进右侧导轨只会多一颗
+         「cmixed-homepage」的短横，读者不需要靠它定位。 */
+      if (label && heading?.[1] === '2') sections.push({ id, label });
       return `<div class="readme-sec" id="${id}">${part}</div>`;
     })
     .join('');
@@ -409,8 +404,7 @@ function wrapSections(html: string): { html: string; sections: AboutNav[] } {
 /** README → 悬浮框里的 HTML + 目录跳转。表格套一层 `.table-wrapper`，窄屏才能横向滚动。 */
 export function renderAboutHtml(
   markdown: string,
-  repoUrl: string | null,
-  warn: (message: string) => void = console.warn
+  repoUrl: string | null
 ): { html: string; nav: AboutNav[] } {
   let html = marked.parse(markdown, { async: false });
   html = rewriteLinks(html, repoUrl);
@@ -418,12 +412,9 @@ export function renderAboutHtml(
     .replace(/<table>/g, '<div class="table-wrapper"><table>')
     .replace(/<\/table>/g, '</table></div>');
   const { html: wrapped, sections } = wrapSections(html);
-  const nav = ABOUT_NAV.map((title) => {
-    const found = sections.find((section) => section.label === title);
-    if (!found) warn(`[about] 目录跳转点「${title}」在 README 里找不到对应章节`);
-    return found;
-  }).filter((item): item is AboutNav => item !== undefined);
-  return { html: wrapped, nav };
+  /* 目录收全部 h2 节：右侧导轨是竖向的，不再受标题栏一行宽度的限制，
+     后面在 README 里加一节会自动出现在目录里，不用再维护一份标题白名单。 */
+  return { html: wrapped, nav: sections };
 }
 
 function git(args: string[]): string {

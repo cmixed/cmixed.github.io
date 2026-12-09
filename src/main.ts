@@ -187,63 +187,6 @@ if (prefersReduced.matches) {
   });
 }
 
-const hamburger = document.getElementById('hamburger') as HTMLButtonElement;
-const navLinks = document.querySelector('.nav-links') as HTMLElement;
-
-/* 抽屉开合只有这一个出入口：三个 class 必须同步切，否则汉堡会停成 ×、
-   或者 body 还锁着滚动。 */
-function setNavOpen(open: boolean): void {
-  hamburger.classList.toggle('active', open);
-  navLinks.classList.toggle('active', open);
-  document.body.classList.toggle('nav-open', open);
-  hamburger.setAttribute('aria-expanded', String(open));
-}
-
-hamburger.addEventListener('click', () => {
-  setNavOpen(!document.body.classList.contains('nav-open'));
-});
-
-/* 点抽屉外面任意一处就关 —— 遮罩是 body::before 画的伪元素，没有自己的节点，
-   点上去事件 target 是 body，所以只能在 document 上做委托、用「没点进抽屉」判定。
-   误触的代价应当等于「关掉」，而不是「什么都没发生」。
-   汉堡那颗单独判断：它在遮罩之上（见 CSS 的 body.nav-open nav），click 命中的
-   是它自己 —— 先 toggle 成关闭，冒泡到这里时 nav-open 已是 false，直接返回，
-   不会关两遍。 */
-document.addEventListener('click', (e) => {
-  if (!document.body.classList.contains('nav-open')) return;
-  const target = e.target as Node | null;
-  if (target && (navLinks.contains(target) || hamburger.contains(target))) return;
-  setNavOpen(false);
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !document.body.classList.contains('nav-open')) return;
-  setNavOpen(false);
-  hamburger.focus();
-});
-
-document.querySelectorAll('.nav-links a').forEach((link) => {
-  link.addEventListener('click', () => setNavOpen(false));
-});
-
-document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-  anchor.addEventListener('click', function (this: HTMLAnchorElement, e: Event) {
-    e.preventDefault();
-    const target = document.querySelector(this.getAttribute('href')!);
-    if (target) {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-      /* preventDefault 之后浏览器不会自己改 hash：手动写回去，
-         否则「跳到个人博客卡片」这个位置既不能分享，前进 / 后退也记不住。 */
-      const href = this.getAttribute('href');
-      if (href && href.length > 1) history.pushState(null, '', href);
-    }
-  });
-});
-
 function renderProjects(): void {
   const grid = document.getElementById('projectsGrid') as HTMLElement;
   grid.innerHTML = (projects as Project[])
@@ -533,7 +476,7 @@ interface AboutNavItem {
 interface AboutData {
   html: string;
   updated: string | null;
-  /** 标题栏右侧的目录跳转；旧缓存里可能没有 */
+  /** 弹窗右侧导轨的目录跳转；旧缓存里可能没有 */
   nav?: AboutNavItem[];
 }
 
@@ -676,7 +619,7 @@ const metaClose = document.getElementById('siteModalClose') as HTMLButtonElement
 let changelogShown = CHANGELOG_STEP;
 /** 最近一次渲染用的完整数据：点一个还没渲染的季度时，要靠它把内容补齐 */
 let changelogData: CommitsData | null = null;
-/** 已写进标题栏的胶囊清单（弹窗类型 + 各项）：不变就不重建，避免点一下焦点就丢。
+/** 已写进弹窗导轨的清单（弹窗类型 + 各项）：不变就不重建，避免点一下焦点就丢。
     带上类型是必须的 —— 两个弹窗共用这块 DOM，只比清单本身的话，
     切过去而清单恰好相同（或两个都为空）时会留着上一个弹窗的按钮。 */
 let actionsKey = '';
@@ -793,8 +736,29 @@ function changelogItem(entry: ChangelogEntry, repo: string | null): string {
   )}" target="_blank" rel="noopener noreferrer">${inner}</a></li>`;
 }
 
+/** 弹窗右侧导轨：短横 + 悬停 / 聚焦时展开的完整目录。
+ *  两个弹窗共用一份结构，只是 data 属性不同（data-quarter / data-target）。
+ *  行按钮带 --i 做逐行入场；短横只有当前项进 Tab 序列，其余靠方向键。 */
+function modalRail(
+  items: Array<{ attr: 'data-quarter' | 'data-target'; key: string; label: string }>
+): string {
+  const dash = items
+    .map(
+      (item, i) =>
+        `<button type="button" class="outline-dash" ${item.attr}="${escapeHtml(item.key)}" aria-label="${escapeHtml(item.label)}" tabindex="${i === 0 ? 0 : -1}"></button>`
+    )
+    .join('');
+  const rows = items
+    .map(
+      (item, i) =>
+        `<button type="button" class="outline-row" ${item.attr}="${escapeHtml(item.key)}" style="--lvl:0;--i:${i}" tabindex="-1">${escapeHtml(item.label)}</button>`
+    )
+    .join('');
+  return `<div class="outline-dashes">${dash}</div><div class="outline-panel">${rows}</div>`;
+}
+
 /**
- * 让标题栏里的季度高亮跟着滚动走。
+ * 让弹窗右侧导轨里的季度高亮跟着滚动走。
  *
  * 判定线取「正文顶部往下 24px」：某个季度段的上边缘越过这条线，它就是当前段。
  * 只读 rect、不写样式，滚动里每帧最多跑一次（下面做了 rAF 合帧）。
@@ -814,8 +778,10 @@ function syncQuarterTabs(): void {
       else break;
     }
   }
-  metaActions.querySelectorAll<HTMLElement>('.meta-chip[data-quarter]').forEach((chip) => {
-    chip.classList.toggle('active', chip.dataset.quarter === current);
+  metaActions.querySelectorAll<HTMLElement>('[data-quarter]').forEach((chip) => {
+    const on = chip.dataset.quarter === current;
+    chip.classList.toggle('active', on);
+    if (chip.classList.contains('outline-dash')) chip.tabIndex = on ? 0 : -1;
   });
 }
 
@@ -865,7 +831,7 @@ function scrollToQuarter(quarter: string): void {
  */
 function syncAboutTabs(): void {
   if (!metaBody || !metaActions) return;
-  const sections = [...metaActions.querySelectorAll<HTMLElement>('.meta-chip[data-target]')]
+  const sections = [...metaActions.querySelectorAll<HTMLElement>('.outline-row[data-target]')]
     .map((chip) => metaBody.querySelector<HTMLElement>(`#${chip.dataset.target ?? ''}`))
     .filter((el): el is HTMLElement => el !== null);
   if (sections.length === 0) return;
@@ -878,8 +844,10 @@ function syncAboutTabs(): void {
       else break;
     }
   }
-  metaActions.querySelectorAll<HTMLElement>('.meta-chip[data-target]').forEach((chip) => {
-    chip.classList.toggle('active', chip.dataset.target === current);
+  metaActions.querySelectorAll<HTMLElement>('[data-target]').forEach((chip) => {
+    const on = chip.dataset.target === current;
+    chip.classList.toggle('active', on);
+    if (chip.classList.contains('outline-dash')) chip.tabIndex = on ? 0 : -1;
   });
 }
 
@@ -938,7 +906,7 @@ function ensureQuarter(quarter: string): void {
 metaActions?.addEventListener('click', (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
-  const button = target.closest<HTMLElement>('.meta-chip');
+  const button = target.closest<HTMLElement>('[data-target], [data-quarter]');
 
   /* 关于本站：按节跳转 */
   const sectionId = button?.dataset.target;
@@ -955,6 +923,42 @@ metaActions?.addEventListener('click', (event) => {
   requestAnimationFrame(() => scrollToQuarter(quarter));
 });
 
+/** 导轨键盘：短横之间上下移动，右键 / 回车展开面板并进入当前行；
+    面板内上下换行，Esc 收起并把焦点送回当前短横。 */
+metaActions?.addEventListener('keydown', (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const dash = target.closest<HTMLElement>('.outline-dash');
+  const row = target.closest<HTMLElement>('.outline-row');
+  if (!dash && !row) return;
+  const dashes = [...metaActions.querySelectorAll<HTMLElement>('.outline-dash')];
+  const rows = [...metaActions.querySelectorAll<HTMLElement>('.outline-row')];
+  if (row) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      const active = dashes.find((item) => item.classList.contains('active')) || dashes[0];
+      active?.focus();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const next = rows.indexOf(row) + (event.key === 'ArrowDown' ? 1 : -1);
+    if (next >= 0 && next < rows.length) rows[next].focus();
+    return;
+  }
+  if (!dash) return;
+  if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    const active = rows.find((item) => item.classList.contains('active')) || rows[0];
+    active?.focus();
+    return;
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  const next = dashes.indexOf(dash) + (event.key === 'ArrowDown' ? 1 : -1);
+  if (next >= 0 && next < dashes.length) dashes[next].focus();
+});
+
 /* 滚动时同步高亮。只读 rect、rAF 合帧，滚动里不写样式也不触发重排 */
 let scrollFrame = 0;
 metaBody?.addEventListener(
@@ -963,7 +967,7 @@ metaBody?.addEventListener(
     if (scrollFrame) return;
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = 0;
-      /* 标题栏里的胶囊两个弹窗共用：同一时刻只有一种跳转点，按当前弹窗分流 */
+      /* 右侧导轨两个弹窗共用：同一时刻只有一种跳转点，按当前弹窗分流 */
       if (metaKind === 'about') syncAboutTabs();
       else syncQuarterTabs();
     });
@@ -978,6 +982,7 @@ function renderChangelog(meta: CommitsData): void {
   if (entries.length === 0) {
     if (metaSub) metaSub.textContent = '';
     if (metaActions) metaActions.innerHTML = '';
+    metaDialog?.classList.remove('has-rail');
     actionsKey = '';
     metaBody.innerHTML = '<p class="changelog-empty">没有可显示的提交记录。</p>';
     return;
@@ -997,19 +1002,21 @@ function renderChangelog(meta: CommitsData): void {
     else byQuarter.set(quarter, [entry]);
   }
 
-  /* 标题栏列的是**全部**季度（含还没渲染的）：先让人看到「日志能回到哪一年」，
+  /* 导轨列的是**全部**季度（含还没渲染的）：先让人看到「日志能回到哪一年」，
      点一个没渲染的季度时再由 ensureQuarter 补内容。清单不变就不重建按钮。 */
   const allQuarters = Array.from(new Set(meta.changelog.map((entry) => quarterOf(entry.date))));
   const key = `changelog|${allQuarters.join('|')}`;
   if (metaActions && key !== actionsKey) {
     actionsKey = key;
     metaActions.setAttribute('aria-label', '按季度跳转');
-    metaActions.innerHTML = allQuarters
-      .map(
-        (quarter) =>
-          `<button type="button" class="meta-chip" data-quarter="${quarter}">${quarter}</button>`
-      )
-      .join('');
+    metaActions.innerHTML = modalRail(
+      allQuarters.map((quarter) => ({
+        attr: 'data-quarter' as const,
+        key: quarter,
+        label: quarter,
+      }))
+    );
+    metaDialog?.classList.toggle('has-rail', allQuarters.length > 0);
   }
 
   const groupsHtml = Array.from(byQuarter, ([quarter, list]) => {
@@ -1055,21 +1062,23 @@ function renderAbout(meta: AboutData): void {
   const body = metaBody;
   if (!body) return;
 
-  /* 标题栏右侧换成目录跳转点：和更新日志的季度标签同一套胶囊，
+  /* 右侧导轨换成目录跳转点：和更新日志的季度跳转同一套结构，
      清单不变就不重建 —— 后台刷新回来重渲染时，点过的那颗不会丢焦点。 */
   const nav = meta.nav ?? [];
   const key = `about|${nav.map((item) => `${item.id}:${item.label}`).join('|')}`;
   if (metaActions && key !== actionsKey) {
     actionsKey = key;
     metaActions.setAttribute('aria-label', '按章节跳转');
-    metaActions.innerHTML = nav
-      .map(
-        (item) =>
-          `<button type="button" class="meta-chip" data-target="${escapeHtml(
-            item.id
-          )}">${escapeHtml(item.label)}</button>`
-      )
-      .join('');
+    metaActions.innerHTML = nav.length
+      ? modalRail(
+          nav.map((item) => ({
+            attr: 'data-target' as const,
+            key: item.id,
+            label: item.label,
+          }))
+        )
+      : '';
+    metaDialog?.classList.toggle('has-rail', nav.length > 0);
   }
 
   if (metaSub) {
@@ -1144,9 +1153,10 @@ async function openMeta(kind: MetaKind): Promise<void> {
 
   if (metaTitle) metaTitle.textContent = META_TITLE[kind];
   if (!cached) {
-    /* 换弹窗时标题栏里的胶囊属于上一个弹窗，先清掉；渲染时会按新数据重建 */
+    /* 换弹窗时导轨属于上一个弹窗，先清掉；渲染时会按新数据重建 */
     if (metaSub) metaSub.textContent = '';
     if (metaActions) metaActions.innerHTML = '';
+    metaDialog?.classList.remove('has-rail');
     actionsKey = '';
     metaBody.innerHTML = '<p class="site-modal-loading">载入中…</p>';
   } else {
@@ -1265,96 +1275,50 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => 
   });
 });
 
-/* ===== 导航栏图标 / 区块标题图标的滚动联动 =====
-   右组五个锚点与五个区块标题各配一颗图标，滚到哪一块，那两颗一起点亮。
-   判据用「区块顶边越过视口上方 32%」而不是 IntersectionObserver 的比例阈值：
-   五个区块高度差很大（联系区只有一屏多一点，项目区能到三屏），
-   按可见面积算会在长区块里提前切走、在短区块里闪过去。
-   取「最后一个顶边已经过线的区块」最接近人眼判断，且不需要维护 observer。
+/* ===== 区块标题图标的滚动联动 =====
+   2026-12-09 撤掉导航右上角的五个锚点后，只剩标题图标这一处：
+   滚到哪一块，那颗图标点亮。判据用「区块顶边越过视口上方 32%」而不是
+   IntersectionObserver 的比例阈值 —— 五个区块高度差很大，按可见面积算会在
+   长区块里提前切走、在短区块里闪过去。取最后一个过线的区块最接近人眼判断。
 
-   只在主页跑：main.ts 只被 index.html 引入。rAF 合并滚动事件，
-   每帧只有 5 次 getBoundingClientRect（不读写样式），开销可以忽略。 */
-function initSectionSpy(): void {
-  const links = new Map<string, HTMLAnchorElement>();
-  document.querySelectorAll<HTMLAnchorElement>('[data-section-link]').forEach((link) => {
-    links.set(link.dataset.sectionLink ?? '', link);
-  });
-
+   只在主页跑：main.ts 只被 index.html 引入。区块的文档坐标只在尺寸变化时量一次，
+   滚动里不再逐项 getBoundingClientRect，rAF 合并事件。 */
+function initSectionIcons(): void {
   const icons = new Map<string, HTMLElement>();
   document.querySelectorAll<HTMLElement>('section[id] .section-icon').forEach((el) => {
     const section = el.closest('section[id]');
     if (section) icons.set(section.id, el);
   });
+  if (icons.size === 0) return;
 
-  if (links.size === 0) return;
-
-  /* 区块 id → 导航里的 data-section-link 值。区块 id 用页面锚点（blog-preview /
-     nook-preview），导航用短名（blog / nook）：映射只写这一处，两边不必互相将就。 */
-  const KEY: Record<string, string> = {
-    about: 'about',
-    projects: 'projects',
-    'blog-preview': 'blog',
-    'nook-preview': 'nook',
-    contact: 'contact',
-  };
-
-  const sections = Object.keys(KEY)
+  const sections = [...icons.keys()]
     .map((id) => document.getElementById(id))
     .filter((el): el is HTMLElement => el !== null);
-
   if (sections.length === 0) return;
 
+  let tops: number[] = [];
   let current = '';
   let queued = false;
 
-  /* ===== 滑块定位 =====
-     右组五个图标装在一条浅底胶囊里，当前区块的淡青底由容器的 ::before 画（见
-     style.css 的 .nav-links::before）。这里把当前项的位置换算成 CSS 变量：
-     相对于容器的 **padding box**（绝对定位元素的包含块就是它），
-     所以要先减掉边框宽度，否则每一格都偏 1px。
-     宽度直接取元素实测宽度 —— 五格是定宽的，但将来若某格换成长图标也不会错位。 */
-  const strip = document.querySelector<HTMLElement>('.nav-links');
-
-  function slideTo(link: HTMLElement | null): void {
-    if (!strip) return;
-    if (!link) {
-      // 没有当前项（理论上不会发生）：让滑块淡出，而不是停在上一格假装选中
-      strip.style.setProperty('--slider-w', '0px');
-      return;
-    }
-    const box = strip.getBoundingClientRect();
-    const item = link.getBoundingClientRect();
-    const border = parseFloat(getComputedStyle(strip).borderLeftWidth) || 0;
-    strip.style.setProperty('--slider-x', `${item.left - box.left - border}px`);
-    strip.style.setProperty('--slider-w', `${item.width}px`);
+  function measure(): void {
+    const base = window.scrollY;
+    tops = sections.map((section) => section.getBoundingClientRect().top + base);
   }
 
   function sync(): void {
     queued = false;
-    // 视口上方 32% 处那条判定线：区块顶边越过它就算「正在读这一块」
-    const line = window.innerHeight * 0.32;
+    const line = window.scrollY + window.innerHeight * 0.32;
     let picked = sections[0];
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= line) picked = section;
+    for (let i = 0; i < sections.length; i += 1) {
+      if (tops[i] <= line) picked = sections[i];
     }
     // 滚到最底时，最后一个区块可能顶边仍在线下（它太矮）；此时直接选它
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
       picked = sections[sections.length - 1];
     }
-
-    const key = KEY[picked.id] ?? '';
-    if (key === current) return;
-    current = key;
-
-    for (const [name, link] of links) link.classList.toggle('is-active', name === key);
-    for (const [id, icon] of icons) icon.classList.toggle('is-active', id === picked.id);
-    slideTo(links.get(key) ?? null);
-  }
-
-  /* 首次定位与断点切换后都要重算：窗口变宽时五格的绝对位置会变，
-     而 sync() 因为 key 没变会提前 return，滑块就会停在旧坐标上。 */
-  function relayout(): void {
-    slideTo(links.get(current) ?? null);
+    if (picked.id === current) return;
+    current = picked.id;
+    for (const [id, icon] of icons) icon.classList.toggle('is-active', id === current);
   }
 
   function schedule(): void {
@@ -1365,14 +1329,17 @@ function initSectionSpy(): void {
 
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', () => {
+    measure();
     schedule();
-    relayout();
-    // 字体 / 缩放变化会让格子宽度差个零点几像素，下一帧再校一次
-    requestAnimationFrame(relayout);
   });
-  // 图片 / 预览卡到货会改页面高度，落点跟着变
-  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.body);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      measure();
+      schedule();
+    }).observe(document.body);
+  }
+  measure();
   schedule();
 }
 
-initSectionSpy();
+initSectionIcons();

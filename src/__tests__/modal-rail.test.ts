@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vite-plus/test';
+
+/**
+ * 关于本站 / 更新日志的右侧浮动导轨（2026-12-09）。
+ *
+ * 原来的标题栏横排胶囊在 README 增加一节时要回头改白名单；改成竖向导轨后
+ * 收全部 h2，结构与页面大纲同源（.outline-dash + .outline-panel）。
+ * 三条容易改坏的边界：导轨在 DOM 里必须排在关闭钮之后（否则 showModal 的
+ * 初始焦点落在第一道短横、面板一打开就是展开态）；桌面默认收起、移动端
+ * 退化成横向胶囊条；正文要给导轨让出右侧安全带。
+ */
+const ROOT = join(import.meta.dirname, '..', '..');
+const read = (p: string): string => readFileSync(join(ROOT, p), 'utf-8');
+const html = read('index.html');
+const css = read('src/style.css');
+const main = read('src/main.ts');
+
+describe('弹窗右侧浮动导轨', () => {
+  it('DOM 顺序：关闭钮在前，导轨在后', () => {
+    const close = html.indexOf('id="siteModalClose"');
+    const actions = html.indexOf('id="siteModalActions"');
+    expect(close).toBeGreaterThan(-1);
+    expect(actions).toBeGreaterThan(close);
+    expect(html).not.toContain('class="meta-chip"');
+  });
+
+  it('结构与页面大纲同源：短横 + 完整目录，两边都带 data 属性', () => {
+    expect(main).toContain('function modalRail');
+    expect(main).toContain('class="outline-dash"');
+    expect(main).toContain('class="outline-row"');
+    expect(main).toContain('data-quarter');
+    expect(main).toContain('data-target');
+    // 点击 / 高亮不再依赖旧的 .meta-chip
+    expect(main).not.toContain('.meta-chip');
+    expect(main).toContain("querySelectorAll<HTMLElement>('[data-quarter]')");
+    expect(main).toContain("querySelectorAll<HTMLElement>('[data-target]')");
+  });
+
+  it('桌面默认收起，悬停 / 聚焦才展开', () => {
+    const panel = css.slice(
+      css.indexOf('.site-modal-actions .outline-panel {'),
+      css.indexOf('.site-modal-actions .outline-row {')
+    );
+    expect(panel).toContain('visibility: hidden');
+    expect(panel).toContain('opacity: 0');
+    expect(panel).toContain('pointer-events: none');
+    expect(css).toContain('.site-modal-actions:hover .outline-panel');
+    expect(css).toContain('.site-modal-actions:focus-within .outline-panel');
+    expect(css).toContain('background-color: var(--surface-popover)');
+  });
+
+  it('正文给导轨让出安全带，窄屏收回', () => {
+    expect(css).toContain('.site-modal.has-rail .site-modal-body');
+    expect(css).toMatch(/\.site-modal\.has-rail \.site-modal-body \{\s*padding-right: 3\.1rem/);
+    expect(main).toContain("metaDialog?.classList.toggle('has-rail',");
+    expect(main).toContain("metaDialog?.classList.remove('has-rail')");
+    // ≤600 导轨变横向胶囊条，不再占右侧
+    const narrow = css.slice(
+      css.indexOf('@media (max-width: 600px)', css.indexOf('.site-modal-actions'))
+    );
+    expect(narrow).toContain('.site-modal-actions .outline-dash::after');
+    expect(narrow).toContain('content: attr(aria-label)');
+    expect(narrow).toContain('.site-modal-actions .outline-panel');
+    expect(narrow).toContain('display: none');
+  });
+
+  it('标题栏：标题居左，小字贴关闭钮左侧右对齐', () => {
+    const heading = css.slice(
+      css.indexOf('.site-modal-heading {'),
+      css.indexOf('.site-modal-actions {')
+    );
+    expect(heading).toContain('display: flex');
+    expect(heading).toContain('align-items: baseline');
+    const sub = css.slice(css.indexOf('.site-modal-sub {'), css.indexOf('.site-modal-close {'));
+    expect(sub).toContain('margin: 0 0 0 auto');
+    expect(sub).toContain('text-align: right');
+    expect(sub).toContain('text-overflow: ellipsis');
+  });
+
+  it('键盘：短横 / 行方向键移动，Esc 回短横', () => {
+    expect(main).toContain("event.key === 'ArrowDown'");
+    expect(main).toContain("'ArrowUp'");
+    expect(main).toContain("event.key === 'ArrowRight'");
+    expect(main).toContain("event.key === 'Escape'");
+    expect(main).toContain('dashes.find');
+  });
+});

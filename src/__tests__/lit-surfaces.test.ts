@@ -76,14 +76,13 @@ describe('浅色受光：哑光档，不再出现白胶带', () => {
 
 describe('剩余按钮统一为「体 + 顶受光」', () => {
   const cases: Array<[string, string]> = [
-    ['.nav-links', 'var(--chip-veil-sheen)'],
     ['.site-stats', 'var(--chip-plate-sheen)'],
     ['.section-more', 'var(--chip-veil-sheen)'],
     ['.contact-chip', 'var(--chip-plate-sheen)'],
     ['.contact-action', 'var(--chip-veil-sheen)'],
     ['.contact-row-icon', 'var(--btn-sheen)'],
     ['.status-bar', 'var(--chip-plate-sheen)'],
-    ['.dock-toggle', 'var(--btn-sheen)'],
+    ['.settings-toggle', 'var(--btn-sheen)'],
     ['.theme-toggle', 'var(--btn-sheen)'],
     ['.changelog-more', 'var(--chip-veil-sheen)'],
   ];
@@ -96,13 +95,17 @@ describe('剩余按钮统一为「体 + 顶受光」', () => {
     });
   }
 
-  it('移动端抽屉的 52px 方块也不再描边', () => {
-    const drawer = css.slice(
-      css.indexOf('    .nav-links a {'),
-      css.indexOf('    .nav-links a svg')
-    );
-    expect(drawer).toContain('background: var(--chip-plate)');
-    expect(drawer).toContain('box-shadow: inset 0 1px 0 var(--chip-plate-sheen)');
-    expect(drawer).not.toContain('border: 1px solid var(--chip-border)');
+  it('导航双格胶囊：体 + 顶受光 + 内侧接缝，不再给整圈描边', () => {
+    const tools = blockOf('.nav-tools');
+    expect(tools).toContain('inset 0 1px 0 var(--chip-veil-sheen)');
+    expect(tools).toContain('inset 0 0 0 1px var(--chrome-edge)');
+    expect(tools).not.toContain('border: 1px solid');
+  });
+
+  it('设置面板是三行开关，不是又一排胶囊', () => {
+    const panel = blockOf('.nav-settings');
+    expect(panel).toContain('background-color: var(--surface-popover)');
+    expect(panel).not.toContain('backdrop-filter');
+    expect(css).toContain('.settings-row[aria-checked="true"] .settings-switch');
   });
 });

@@ -39,7 +39,7 @@ const BUTTONS = [
   '.section-more',
   '.contact-action',
   '.theme-toggle',
-  '.dock-toggle',
+  '.settings-toggle',
   '.fab-btn',
   '.site-modal-close',
   '.list-filters-close',

@@ -46,14 +46,16 @@ describe('键盘焦点环安全区', () => {
     expect(css).not.toMatch(/:focus-visible\s*\{[^}]*outline: none/);
   });
 
-  it('弹窗标题栏与筛选面板：留 6px 安全区但不改标题行高度', () => {
-    for (const selector of ['.site-modal-actions {', '.list-filters-scroll {']) {
-      const block = rule(selector);
-      expect(block, `${selector} 缺少 6px 内边距`).toContain('padding: 6px');
-      expect(block, `${selector} 没把高度还回去`).toContain('margin-block: -6px');
-    }
-    expect(rule('.site-modal-actions {')).toContain('overflow-x: auto');
-    expect(rule('.list-filters-scroll {')).toContain('scroll-padding-block: 10px');
+  it('弹窗右侧导轨不再横向裁切，筛选面板仍留 6px 安全区', () => {
+    const rail = rule('.site-modal-actions {');
+    expect(rail).toContain('position: absolute');
+    expect(rail).toContain('right: 10px');
+    expect(rail).toContain('overflow: visible');
+    expect(rail).not.toContain('overflow-x: auto');
+    const filters = rule('.list-filters-scroll {');
+    expect(filters).toContain('padding: 6px');
+    expect(filters).toContain('margin-block: -6px');
+    expect(filters).toContain('scroll-padding-block: 10px');
   });
 
   it('纵向滚动区：Tab 落点不贴裁切边', () => {
@@ -78,7 +80,7 @@ describe('键盘焦点环安全区', () => {
     expect(rule('.skill-group-items .skill-chip.is-link:focus-visible {')).toContain(
       'outline-offset: -2px'
     );
-    expect(rule('.site-modal-actions .meta-chip:focus-visible {')).toContain(
+    expect(rule('.site-modal-actions .outline-dash:focus-visible {')).toContain(
       'outline-offset: -2px'
     );
   });
@@ -86,13 +88,6 @@ describe('键盘焦点环安全区', () => {
   it('文章目录：尾部留白 + scroll-padding 越过 18px 渐隐带', () => {
     expect(post).toContain('padding-bottom: 26px');
     expect(post).toContain('scroll-padding-block: 26px');
-  });
-
-  it('关着的移动抽屉退出可聚焦树，打开时立刻恢复', () => {
-    const closed = rule('    .nav-links {');
-    expect(closed).toContain('visibility: hidden');
-    expect(closed).toContain('visibility 0s linear 0.3s');
-    expect(rule('    .nav-links.active {')).toContain('visibility: visible');
   });
 
   it('半露在滚动条里的键盘焦点会被滚进视口', () => {

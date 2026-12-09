@@ -624,8 +624,7 @@ body {
    原来的 1px 硬边更像"纸"，暗色下也不会闪。
    z-index -3 落在洗色层(-2)之下，与它取代的「画布背景点阵」同一个位置；
    纯静态合成，滚动与静止都不产生帧。
-   注意：body::before 同时被移动端抽屉的遮罩复用（body.nav-open::before），
-   那条规则里用 background 简写重置了底图，并显式取消了这里的渐隐遮罩。 */
+   它只做点阵，不再兼任移动端抽屉的遮罩（2026-12-09 导航右组收成设置 + 主题）。 */
 body::before {
     content: '';
     position: fixed;
@@ -663,11 +662,9 @@ body::before {
 /* 具体的胶囊样式在下方「图标型导航项」一节 —— 这里只留一条占位说明，
    避免又出现第二份 gap / padding 与本文件后半段的定义打架。 */
 
-/* 导航项：主页 .nav-links a 与子页 .xxx-nav-title 共用同一套尺度与状态。
-   左组是 URL slug 的全大写形态（BLOG / NOOK）：与 latin 的 cmixed 同一脚本，
-   大写让它们读起来像「栏目代号」而不是小写的普通单词。
-   全大写自带一点松垮 —— 补 0.06em 字距把字母拉开，与品牌名的小写字距呼应。 */
-.nav-links a,
+/* 导航项：主页与子页的栏目入口（BLOG / NOOK）共用同一套尺度与状态。
+   左组是 URL slug 的全大写形态：与 latin 的 cmixed 同一脚本，
+   大写让它们读起来像「栏目代号」而不是小写的普通单词。 */
 .nav-title,
 .blog-nav-title, .nook-nav-title, .nook-detail-nav-title {
     color: var(--ink-2);
@@ -686,7 +683,6 @@ body::before {
     white-space: nowrap;
 }
 
-.nav-links a::after,
 .nav-title::after,
 .blog-nav-title::after, .nook-nav-title::after, .nook-detail-nav-title::after {
     content: '';
@@ -700,195 +696,14 @@ body::before {
     transition: transform 0.3s;
 }
 
-.nav-links a:hover,
+.nav-title:hover,
 .blog-nav-title:hover, .nook-nav-title:hover, .nook-detail-nav-title:hover {
     color: var(--ink-accent);
 }
 
-.nav-links a:hover::after,
+.nav-title:hover::after,
 .blog-nav-title:hover::after, .nook-nav-title:hover::after, .nook-detail-nav-title:hover::after {
     transform: scaleX(1);
-}
-
-/* ===== 图标型导航项（胶囊分段控件）=====
-   右组五个本页锚点是图标。2026-11-20 从「五个 32px 方块 + 2rem 间距」改成
-   **一条胶囊分段控件**：原来节距 64px（图标 32 + 间距 32），间距等于图标本身，
-   五个按钮像撒在导航里、彼此毫无关系；现在装进浅底胶囊、间距收到 2px，
-   成组地读成「一个控件里的五格」，并配一条**滑块**：当前所在区块的淡青底由
-   ::before 画，滚动时从一格滑到下一格（left / width 过渡），比「每格各自亮一下」
-   更能读出「这五格是一条线上的位置」。
-
-   左组（个人博客 / 资源小窝）是**文字**，不套胶囊：那两个中文词读得比图形快，
-   而且只有两个 —— 组不组队都不影响理解。跨页的图形入口在底部坞里，
-   两处分工不重复。 */
-.nav-links {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 3px;
-    /* 2026-11-30：与全站其余可点控件同一套「体 + 顶部受光」，撤掉整圈描边。
-       容器只比导航底色实半档（--chip-veil 5%），边界由顶光与滑块给出 ——
-       原先 1px 的 --chip-border（浅色 2.97:1）在 38px 高的胶囊上是最硬的一圈线。 */
-    border: 0;
-    border-radius: 999px;
-    background: var(--chip-veil);
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    list-style: none;
-    margin: 0;
-}
-
-/* 滑块：位置与宽度由 main.ts 写进 --slider-x / --slider-w（单位 px，
-   相对于容器的 padding box）。默认值指向第一格 —— 首帧脚本还没跑时
-   「关于」本来就是高亮项，写死这个初值可以免掉一次「先无高亮再跳出来」。 */
-.nav-links {
-    --slider-x: 3px;
-    --slider-w: 36px;
-}
-
-.nav-links::before {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: var(--slider-x);
-    width: var(--slider-w);
-    height: calc(100% - 6px);
-    border-radius: 999px;
-    background: var(--wash-accent);
-    /* 滑块也留一道顶受光：与筛选胶囊的选中态、坞内当前页同一族 ——
-       淡青键不再是一块平涂，边缘接光才有「键」的厚度。 */
-    box-shadow: inset 0 1px 0 var(--chip-veil-sheen);
-    /* 只动 left / width：两者都是布局属性，但容器里只有五个定宽项，
-       重排代价可忽略；用 transform 反而要把宽度变化也做成 scaleX，圆角会变形。 */
-    transition: left 0.28s var(--spring-press), width 0.28s var(--spring-press),
-        opacity 0.2s ease;
-    pointer-events: none;
-}
-
-/* 没有当前区块（右组还没同步过）时滑块不显示，避免它停在第一格假装选中 */
-.nav-links:not(:has(.is-active))::before {
-    opacity: 0;
-}
-
-.nav-icon-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    /* 覆盖文字项的 padding：图标项靠宽高给点击区 */
-    padding: 0;
-    width: 36px;
-    height: 30px;
-    border-radius: 999px;
-    /* 选中底由滑块画，这里不能自己再加一层，否则叠成两倍深的色块 */
-    background: transparent;
-    z-index: 1;
-    transition: color 0.25s, background 0.25s;
-}
-
-.nav-icon-link::after {
-    /* 图标项不画那条文字下划线（它按文字宽度算，套在方图标下像条残线） */
-    content: none;
-}
-
-.nav-icon-link svg {
-    width: 17px;
-    height: 17px;
-    display: block;
-    stroke-width: 1.8;
-}
-
-/* hover：只给非当前项一层更浅的底，当前项的底留给滑块 */
-.nav-icon-link:hover:not(.is-active) {
-    color: var(--ink-accent);
-    background: var(--chip-veil-hover);
-}
-
-/* 当前区块：文字提亮，底色交给滑块 */
-.nav-icon-link.is-active {
-    color: var(--ink-accent);
-}
-
-.nav-icon-link.is-active::after {
-    content: none;
-}
-
-/* 图标项的视觉隐藏文字仍占一个 inline 盒，会把 36×30 的 flex 内容挤歪；
-   它本身就是 1px 的裁剪盒，这里让它彻底退出布局即可。 */
-.nav-icon-link .sr-only {
-    position: absolute;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .nav-links::before { transition: none; }
-}
-
-/* 焦点环向格内收：全局规则是 outline-offset: 2px，而格与格之间只有 2px，
-   外向环会压到邻格上、看着像「两个都选中了」。内收 2px 让它贴着自己这一格画，
-   与坞内 .fab-dock-btn 的处理同一套理由（那里也是 -2px）。 */
-.nav-icon-link:focus-visible {
-    outline-offset: -2px;
-}
-
-/* Hamburger (mobile only) */
-.hamburger {
-    display: none;
-    flex-direction: column;
-    gap: 4.5px;
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 8px;
-    -webkit-tap-highlight-color: transparent;
-}
-
-/* 18×1.7 而不是 24×2：原来三条线比旁边的文字还重，汉堡成了导航里最抢眼的东西 */
-.hamburger span {
-    display: block;
-    width: 18px;
-    height: 1.7px;
-    background: var(--ink-2);
-    transition: transform 0.3s, opacity 0.3s;
-    border-radius: 1px;
-}
-
-.hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
-.hamburger.active span:nth-child(2) { opacity: 0; }
-.hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
-
-/* Backdrop when mobile nav is open */
-body.nav-open {
-    overflow: hidden;
-}
-
-body.nav-open::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: var(--scrim);
-    z-index: 150;
-    animation: fade-in 0.2s ease;
-    /* 本伪元素平时是点阵层（body::before），那一条带 pointer-events: none ——
-       不在这里恢复成 auto，遮罩就是个「看得见摸不着」的壳：点空白会穿透到
-       下面的卡片和链接上，轻则没反应、重则直接跳走。恢复之后点哪里都落在
-       遮罩上，再交给 main.ts 的委托统一关闭。 */
-    pointer-events: auto;
-    /* 同理必须显式取消渐隐遮罩，否则抽屉下方的压暗会跟着「向下渐隐」淡掉 */
-    -webkit-mask-image: none;
-    mask-image: none;
-}
-
-@keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-/* 抽屉必须真正浮在遮罩之上，否则它只是个「看得见、点不到」的图：
-   nav 自己带 z-index:100，已经形成层叠上下文 —— 抽屉写 z-index:200 也只能
-   在这个上下文内部垫高，整个 nav 子树仍然整块压在遮罩(150)下面。实测点击
-   面板里的锚点，事件落在遮罩上，结果是把抽屉关掉、锚点根本没生效。
-   把 nav 抬到 160（>150）即可：抽屉随之上浮，汉堡也重新可点。 */
-body.nav-open nav {
-    z-index: 160;
 }
 
 /* Theme toggle：一颗圆钮，太阳和月亮在原地交叉 —— 不再有左右滑的滑块。
@@ -900,7 +715,7 @@ body.nav-open nav {
     display: grid;
     place-items: center;
     background: var(--surface-raised);
-    /* 与图钉开关同构：体 + 顶受光；在 .nav-tools 里被覆盖成透明。 */
+    /* 与设置钮同构：体 + 顶受光；在 .nav-tools 里被覆盖成透明。 */
     border: 0;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
     border-radius: 50%;
@@ -970,35 +785,31 @@ body.nav-open nav {
     .theme-icon { transition: none; }
 }
 
-/* 导航坞开关（fab.ts 插在主题钮腾出的位置）：外观沿用主题圆钮的材质，
-   关态降透明度 + aria-pressed 供辅助技术读。两态共用一枚图标，不画第二套。 */
-.dock-toggle {
+/* 设置按钮（fab.ts 插在主题钮左侧）：外观沿用主题圆钮的材质，
+   开面板时靠 aria-expanded 与底色区分，不另画第二枚图标。 */
+.settings-toggle {
     width: 32px;
     height: 32px;
     display: grid;
     place-items: center;
     background: var(--surface-raised);
-    /* 独立使用时（图钉开关）同样是「体 + 顶受光」；装进 .nav-tools 后
-       由那条胶囊统一给底，这里的三条会被覆盖成透明。 */
     border: 0;
     box-shadow: inset 0 1px 0 var(--btn-sheen);
     border-radius: 50%;
     color: var(--ink-2);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: color var(--transition-speed), opacity var(--transition-speed),
-        background var(--transition-speed);
+    transition: color var(--transition-speed), background var(--transition-speed);
 }
-.dock-toggle:hover { color: var(--ink-accent); background: var(--wash-accent); }
-.dock-toggle[aria-pressed="false"] { opacity: 0.55; }
-.dock-toggle svg { width: 18px; height: 18px; display: block; stroke-width: 1.9; }
+.settings-toggle:hover { color: var(--ink-accent); background: var(--wash-accent); }
+.settings-toggle[aria-expanded="true"] { background: var(--wash-accent); color: var(--ink-accent); }
+.settings-toggle svg { width: 18px; height: 18px; display: block; stroke-width: 1.8; }
 @media (hover: none) and (pointer: coarse) {
-    .dock-toggle { width: 36px; height: 36px; }
+    .settings-toggle { width: 36px; height: 36px; }
 }
 
-/* 双格胶囊：坞开关 + 主题钮。两颗各自的圆底与描边撤掉，改由外层一条芯片给
-   「体 + 顶部受光」；中间那道 1px 只压到 16px 高，不是把胶囊切成两块。
-   关态仍靠 opacity 表达，主题靠月亮 / 太阳自己的图标，不靠颜色抢读。 */
+/* 双格胶囊：设置 + 主题。两颗各自的圆底与描边撤掉，改由外层一条芯片给
+   「体 + 顶部受光」；中间那道 1px 只压到 16px 高，不是把胶囊切成两块。 */
 .nav-tools {
     display: inline-flex;
     align-items: center;
@@ -1010,7 +821,7 @@ body.nav-open nav {
         inset 0 1px 0 var(--chip-veil-sheen),
         inset 0 0 0 1px var(--chrome-edge);
 }
-.nav-tools .dock-toggle,
+.nav-tools .settings-toggle,
 .nav-tools .theme-toggle {
     width: 32px;
     height: 32px;
@@ -1019,15 +830,19 @@ body.nav-open nav {
     background: transparent;
     box-shadow: none;
 }
-.nav-tools .dock-toggle:hover,
-.nav-tools .theme-toggle:hover {
+.nav-tools .settings-toggle:hover,
+.nav-tools .theme-toggle:hover,
+.nav-tools .settings-toggle[aria-expanded="true"] {
     background: var(--chip-veil-hover);
     border-color: transparent;
 }
-.nav-tools .dock-toggle {
+.nav-tools .settings-toggle[aria-expanded="true"] {
+    color: var(--ink-accent);
+}
+.nav-tools .settings-toggle {
     position: relative;
 }
-.nav-tools .dock-toggle::after {
+.nav-tools .settings-toggle::after {
     content: '';
     position: absolute;
     right: -2px;
@@ -1039,23 +854,104 @@ body.nav-open nav {
     pointer-events: none;
 }
 @media (hover: none) and (pointer: coarse) {
-    .nav-tools .dock-toggle,
+    .nav-tools .settings-toggle,
     .nav-tools .theme-toggle { width: 36px; height: 36px; }
 }
 
-/* 置顶开关只在「本页有卡片」时出现（card-preview.ts 维护 data-has-cards）。
-   文章页 / 详情页没有卡片列表，这颗开关点了也没有对象，直接不显示。
-   与 .dock-toggle 共用外观，这里只接管显隐 —— 顺序放在共用规则之后，
-   否则 display 会被上面的 grid 覆盖回去。 */
-.pin-toggle {
-    display: none;
+/* ===== 站点设置面板 =====
+   固定在设置钮下方（fab.ts 打开时按按钮 rect 定位），挂在 <body> 上而不是 nav 里：
+   导航有 overflow-x: clip，浮层会被裁掉。三行都是 role="switch" 的按钮，
+   aria-checked 由脚本同步；视觉开关只是那颗滑动的圆钮。 */
+.nav-settings {
+    position: fixed;
+    z-index: 140;
+    width: min(276px, calc(100vw - 1rem));
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-top-color: var(--mica-panel-rim);
+    border-radius: 14px;
+    background-color: var(--surface-popover);
+    background-image: linear-gradient(180deg, var(--mica-panel-top), transparent var(--mica-panel-top-fade));
+    box-shadow: var(--mica-elev-2);
+    color: var(--ink-1);
 }
-
-html[data-has-cards] .pin-toggle {
+.nav-settings[hidden] { display: none; }
+.nav-settings-title {
+    padding: 2px 8px 7px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+}
+.settings-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 8px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.settings-row:hover { background: var(--wash-accent); }
+.settings-row:focus-visible {
+    outline: 2px solid var(--line-accent);
+    outline-offset: -2px;
+}
+.settings-row-icon {
+    flex: none;
     display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+    color: var(--ink-2);
+}
+.settings-row-icon svg { width: 15px; height: 15px; display: block; stroke-width: 1.8; }
+.settings-row-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.settings-row-label { font-size: 0.82rem; font-weight: 600; line-height: 1.35; color: var(--ink-1); }
+.settings-row-hint { font-size: 0.69rem; line-height: 1.35; color: var(--ink-3); }
+.settings-switch {
+    flex: none;
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--chip-plate);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+    transition: background 0.2s;
+}
+.settings-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--surface-raised);
+    box-shadow: 0 1px 2px var(--shadow);
+    transition: transform 0.2s var(--spring-press);
+}
+.settings-row[aria-checked="true"] .settings-switch {
+    background: var(--accent-fill);
+    box-shadow: inset 0 1px 0 var(--accent-sheen);
+}
+.settings-row[aria-checked="true"] .settings-switch::after {
+    transform: translateX(14px);
+    background: var(--accent-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+    .settings-switch, .settings-switch::after { transition: none; }
 }
 
-/* ===== HERO ===== */
+/* ===== HERO ===== *//* ===== HERO ===== */
 .hero {
     /* svh 取「工具栏展开」的最小视口：地址栏收放时 hero 高度不变，
        下方内容不会跟着上下跳。dvh 会随工具栏实时变化，正是抖动的来源。
@@ -2646,61 +2542,133 @@ footer::before {
 .site-modal-head {
     flex: none;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 1rem;
-    padding: 1rem 1.25rem 0.85rem;
+    padding: 0.95rem 1.25rem 0.8rem;
     border-bottom: 1px solid var(--line);
 }
 
+/* 标题与右侧小字同一条基线：标题居左，小字贴到关闭钮左侧并右对齐。
+   标题栏因此只有两段内容（标题 / 元信息 + 关闭），不再是一上一下的堆叠。 */
 .site-modal-heading {
     flex: 1 1 auto;
     min-width: 0;
-}
-
-/* 标题右侧的常驻操作区（目前的唯一住户是更新日志的季度跳转）。
-   它在正文滚动区之外，所以永远看得见，不需要 sticky。
-   内容为空时整块塌掉 —— 「关于本站」不占位置。
-   6px 内边距是焦点环的安全区：outline-offset 是正值，环画在胶囊外面；
-   overflow-x: auto 会把另一轴的 visible 也算成 auto，于是上下各 4px 的环
-   会被裁成四枚角标（F1 → Esc 焦点回到季度胶囊时最明显）。padding box 才是
-   裁切边，留出这 6px 环就完整了；margin-block 把撑开的高度还回去，
-   margin-left: auto 不动，标题行仍是原来的高度。 */
-.site-modal-actions {
-    flex: 0 0 auto;
     display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    align-self: center;
-    min-width: 0;
-    margin-left: auto;
-    padding: 6px;
-    margin-block: -6px;
-    overflow-x: auto;
-    scroll-padding-inline: 6px;
-    scrollbar-width: none;
+    align-items: baseline;
+    gap: 1.25rem;
 }
 
-.site-modal-actions::-webkit-scrollbar {
-    display: none;
+/* 标题栏右侧不再放横排胶囊：两个弹窗的跳转点改成一条贴右缘的浮动导轨
+   （与页面大纲同一套 outline-dash / outline-panel 语言）。它绝对定位在
+   <dialog> 内、垂直居中，悬停或键盘聚焦时向左展开完整目录。
+   6px 内边距仍是焦点环的安全区。 */
+.site-modal-actions {
+    --outline-base: 10px;
+    --outline-extra: 16px;
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: block;
+    padding: 6px 0;
+    margin: 0;
+    overflow: visible;
+    pointer-events: none;
+    font-size: 0.78rem;
 }
 
 .site-modal-actions:empty {
     display: none;
 }
 
+.site-modal-actions .outline-dashes {
+    width: 26px;
+    pointer-events: auto;
+}
+
+/* 弹窗里没有「指针扫过」的波峰逻辑，悬停只让当前短横长到最长一档 */
+.site-modal-actions .outline-dash:hover {
+    --grow: 1;
+}
+
+.site-modal-actions .outline-dash.active {
+    color: var(--ink-accent);
+    opacity: 1;
+}
+
+.site-modal-actions .outline-dash.active::before {
+    width: calc(var(--outline-base) + var(--outline-extra) * 0.55);
+    height: 2.5px;
+    box-shadow: 0 0 8px var(--glow-accent);
+}
+
+/* 面板默认收起；指针或焦点进入整条导轨时向左展开。面板本身必须不透明，
+   与页面大纲同一条理由：它压在正文上。 */
+.site-modal-actions .outline-panel {
+    top: 50%;
+    right: 100%;
+    margin-right: 10px;
+    max-height: min(60vh, 520px);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.site-modal-actions:hover .outline-panel,
+.site-modal-actions:focus-within .outline-panel {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%);
+}
+
+.site-modal-actions .outline-row {
+    width: 100%;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    /* 页面大纲的行靠 .is-open 逐行入场；弹窗导轨常驻在 DOM 里，
+       展开由父级控制，这里直接给最终态。 */
+    opacity: 1;
+    transform: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.site-modal-actions .outline-row.active {
+    color: var(--ink-accent);
+    background: var(--wash-accent);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+}
+
+/* 导轨占住右侧一条安全带，正文相应让出 —— 不然 26px 的短横会压到最后一列字。
+   只在有导轨时加（has-rail 由 main.ts 渲染时挂），空弹窗不白留一条。 */
+.site-modal.has-rail .site-modal-body {
+    padding-right: 3.1rem;
+}
+
 .site-modal-title {
-    font-size: 1rem;
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--ink-1);
     line-height: 1.4;
+    letter-spacing: 0.01em;
 }
 
 .site-modal-sub {
-    margin-top: 0.25rem;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 0 0 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     line-height: 1.5;
     color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
 }
 
 .site-modal-close {
@@ -2809,49 +2777,10 @@ html.modal-open {
 /* --- 更新日志：按日期分组，一行一条 --- */
 /* 80 条提交排出来约 3,900px，和 README 同一个问题：只排可见的那几天。
    一天的估算给 340px（实际 300~500），往下滚会逐天校正。 */
-/* ===== 弹窗标题栏的跳转胶囊 =====
-   标题行右侧（.site-modal-actions）常驻在滚动区之外，不用 sticky。
-   两个弹窗共用同一颗胶囊：更新日志放季度（26Q4 / 26Q3…），
-   关于本站放目录（技术栈 / 主要特性…），只是 dataset 不同 —— 前者 data-quarter、
-   后者 data-target，点击与高亮按属性分流。 */
-.meta-chip {
-    flex: 0 0 auto;
-    padding: 0.18rem 0.7rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--ink-2);
-    /* 标题栏胶囊也进「体 + 顶部受光」这一族：
-       未选中是薄芯，选中是实心青 + 白字，重点靠厚度而不是整圈描边。
-       2026-11-30：这一族太小，白亮顶边会读成塑料，统一换成哑光受光。 */
-    background: var(--chip-plate);
-    box-shadow: inset 0 1px 0 var(--sheen-matte);
-    border: 0;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: color 0.2s, box-shadow 0.2s, background 0.2s;
-}
-
-/* 目录写的是中文标题：等宽栈对 CJK 只是回退，字宽和旁边的「关于本站」不协调，
-   所以这一种用正文字体，字号/字重/形状与季度胶囊保持一致 */
-.meta-chip[data-target] {
-    font-family: inherit;
-    letter-spacing: 0;
-}
-
-.meta-chip:hover {
-    color: var(--ink-accent);
-    background: var(--chip-veil-hover);
-    box-shadow: inset 0 1px 0 var(--sheen-matte);
-}
-
-.meta-chip.active {
-    color: var(--accent-ink);
-    background: var(--accent-fill);
-    box-shadow: inset 0 1px 0 var(--sheen-matte);
-}
-
+/* ===== 弹窗右侧浮动导轨 =====
+   更新日志放季度、关于本站放章节，结构 / 材质 / 交互与页面大纲同源：
+   一列短横 + 悬停 / 聚焦展开的完整目录（.outline-* 规则在上面已经定义）。
+   这里只补弹窗内的定位与“默认收起”状态。 */
 /* 跳转落点要避开 sticky 的导航条。
    padding: 0 是必须的 —— 全局 section 规则带 5rem 2rem 的内边距，
    不重置的话每段上下各多出 80px。 */
@@ -2888,7 +2817,7 @@ html.modal-open {
     font-weight: 600;
     letter-spacing: 0.04em;
     /* 季度是「章节」而不是一枚按到底的按钮：淡青芯 + accent 字，
-       不再用实心青压白字。实心留给真正被选中的那颗 meta-chip。 */
+       不再用实心青压白字。实心留给真正被选中的那颗导轨短横。 */
     color: var(--ink-accent);
     background: var(--wash-accent);
     box-shadow: inset 0 1px 0 var(--sheen-matte);
@@ -3167,8 +3096,8 @@ a.changelog-item:hover .changelog-hash {
         border-radius: 12px;
     }
 
-    /* 标题行在窄屏放不下三段（标题 / 跳转胶囊 / 关闭）：
-       胶囊整条落到第二行，横跨整行；再放不下才横向滚动 */
+    /* 窄屏没有右侧安全带：导轨变成标题行下面的一条横向胶囊条，
+       短横隐藏、标签直接画在按钮上，仍可横向滚动。 */
     .site-modal-head {
         flex-wrap: wrap;
         row-gap: 0.55rem;
@@ -3176,24 +3105,72 @@ a.changelog-item:hover .changelog-hash {
     }
 
     .site-modal-actions {
+        position: static;
+        transform: none;
         order: 3;
         flex: 1 1 100%;
-        margin-left: 0;
+        display: flex;
+        align-items: center;
         gap: 0.3rem;
+        padding: 0;
+        margin: 0;
+        overflow-x: auto;
+        pointer-events: auto;
+        scrollbar-width: none;
     }
 
-    /* 关于本站有 5 颗中文胶囊，按桌面内边距整行差 10px 左右放不下，
-       滚动的最后一颗被切掉半颗，容易被当成渲染出错。收一档就全放下了
-       （季度胶囊只有 3 颗，收一点也不影响观感）。 */
-    .site-modal-actions .meta-chip {
-        padding: 0.16rem 0.55rem;
+    .site-modal-actions::-webkit-scrollbar {
+        display: none;
     }
 
-    /* 窄屏这一行会横向滚动，最后一颗正好贴着裁切边：外环的右侧 4px 无处可去，
-       scroll-padding 也救不了（元素已经「可见」，浏览器不会再滚）。改画内嵌环，
-       和 .skill-group-items 的窄屏处理同一条规矩。 */
-    .site-modal-actions .meta-chip:focus-visible {
+    .site-modal-actions .outline-dashes {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.3rem;
+        width: auto;
+    }
+
+    .site-modal-actions .outline-dash {
+        width: auto;
+        height: 28px;
+        padding: 0 0.65rem;
+        border-radius: 999px;
+        background: var(--chip-plate);
+        box-shadow: inset 0 1px 0 var(--sheen-matte);
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .site-modal-actions .outline-dash::before {
+        display: none;
+    }
+
+    .site-modal-actions .outline-dash::after {
+        content: attr(aria-label);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+    }
+
+    .site-modal-actions .outline-dash.active {
+        background: var(--accent-fill);
+        box-shadow: inset 0 1px 0 var(--accent-sheen);
+        color: var(--accent-ink);
+    }
+
+    .site-modal-actions .outline-dash:focus-visible {
         outline-offset: -2px;
+    }
+
+    .site-modal-actions .outline-panel {
+        display: none;
+    }
+
+    .site-modal.has-rail .site-modal-body {
+        padding-right: 1rem;
     }
 
     .site-modal-body {
@@ -3259,6 +3236,7 @@ html::-webkit-scrollbar {
    加回滚动条会把那两个设计一起顶掉（见 blog/template/post.html 的 .blog-toc）。 */
 .site-modal-body,
 .card-popover-body,
+.outline-panel,
 pre,
 .table-wrapper {
     scrollbar-width: thin; /* Firefox */
@@ -3267,6 +3245,7 @@ pre,
 
 .site-modal-body::-webkit-scrollbar,
 .card-popover-body::-webkit-scrollbar,
+.outline-panel::-webkit-scrollbar,
 pre::-webkit-scrollbar,
 .table-wrapper::-webkit-scrollbar {
     width: var(--scrollbar-size);
@@ -3275,10 +3254,12 @@ pre::-webkit-scrollbar,
 
 .site-modal-body::-webkit-scrollbar-track,
 .card-popover-body::-webkit-scrollbar-track,
+.outline-panel::-webkit-scrollbar-track,
 pre::-webkit-scrollbar-track,
 .table-wrapper::-webkit-scrollbar-track,
 .site-modal-body::-webkit-scrollbar-corner,
 .card-popover-body::-webkit-scrollbar-corner,
+.outline-panel::-webkit-scrollbar-corner,
 pre::-webkit-scrollbar-corner,
 .table-wrapper::-webkit-scrollbar-corner {
     background: transparent;
@@ -3288,6 +3269,7 @@ pre::-webkit-scrollbar-corner,
    直接铺满整条槽会变成一根粗方块，深色下尤其抢眼。 */
 .site-modal-body::-webkit-scrollbar-thumb,
 .card-popover-body::-webkit-scrollbar-thumb,
+.outline-panel::-webkit-scrollbar-thumb,
 pre::-webkit-scrollbar-thumb,
 .table-wrapper::-webkit-scrollbar-thumb {
     background-color: var(--scrollbar-thumb);
@@ -3298,12 +3280,14 @@ pre::-webkit-scrollbar-thumb,
 
 .site-modal-body::-webkit-scrollbar-thumb:hover,
 .card-popover-body::-webkit-scrollbar-thumb:hover,
+.outline-panel::-webkit-scrollbar-thumb:hover,
 pre::-webkit-scrollbar-thumb:hover,
 .table-wrapper::-webkit-scrollbar-thumb:hover {
     background-color: var(--scrollbar-thumb-hover);
 }
 
 .site-modal-body::-webkit-scrollbar-thumb:active,
+.outline-panel::-webkit-scrollbar-thumb:active,
 pre::-webkit-scrollbar-thumb:active,
 .table-wrapper::-webkit-scrollbar-thumb:active {
     background-color: var(--scrollbar-thumb-active);
@@ -3416,92 +3400,6 @@ html.modal-open .page-scrollbar-thumb {
 
 /* --- Mobile (≤768px) --- */
 @media (max-width: 768px) {
-    .hamburger {
-        display: flex;
-    }
-
-    /* 抽屉覆盖桌面那套「胶囊分段控件」：它不再是一条横排的浅底胶囊，
-       而是一整块全高面板，所以底、描边、内边距、圆角、gap 全部要重置，
-       否则胶囊的样式会跟着跑到抽屉上（变成一条竖着的圆角长条）。 */
-    .nav-links {
-        position: fixed;
-        top: 0;
-        right: -100%;
-        /* 宽度按「一颗 52px 方块 + 两侧呼吸」给，不按屏宽百分比：
-           75% 在 390px 上是 292px，五颗图标摊在近三百宽的面板里，右边三分之一
-           全是空的，看着像没画完。收到 ~190px（半个屏宽）之后面板更接近一条
-           「工具栏」，左侧留给遮罩的空白也更多 —— 而空白现在点一下就关，
-           误触的代价从「跳走 / 没反应」变成了「收起」，宽一点不再危险。 */
-        width: 50vw;
-        min-width: 164px;
-        max-width: 190px;
-        height: 100vh;
-        height: 100dvh;
-        background: var(--surface-chrome);
-        -webkit-backdrop-filter: var(--mica-nav-glass);
-        backdrop-filter: var(--mica-nav-glass);
-        border: 0;
-        border-left: 1px solid var(--line);
-        border-radius: 0;
-        padding: 0;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 3rem;
-        /* 关着的抽屉停在 right:-100%，链接仍在 tab 顺序里：Tab 过去会聚焦一个
-           屏幕外的元素，焦点环又被 nav 的 overflow-x: clip 裁掉。visibility 让
-           关闭态彻底退出可聚焦树；延迟 0.3s 是为了让滑出动画还能被看见。 */
-        visibility: hidden;
-        transition: right 0.3s, visibility 0s linear 0.3s;
-        z-index: 200;
-        box-shadow: -4px 0 30px var(--shadow);
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    /* 抽屉里没有「当前格」这种横向位置概念，滑块必须彻底消失 ——
-       否则它会以 36px 宽、淡青底的样子横在面板顶部。 */
-    .nav-links::before {
-        content: none;
-    }
-
-    .nav-links.active {
-        right: 0;
-        visibility: visible;
-        transition: right 0.3s, visibility 0s;
-    }
-
-    /* 抽屉里现在是五颗图标，不再是五行文字：纵向单列读起来像一个启动器面板。
-       每颗给 52×52 的方块（触控目标远大于 44px 的底线），底色与描边沿用
-       小标签那一套，中间夹 1.5rem —— 原来 3rem 的间距是按文字行高定的，
-       套在方块上会散成五个孤点。 */
-    .nav-links {
-        gap: 1.5rem;
-    }
-
-    .nav-links a {
-        font-size: 1rem;
-        width: 52px;
-        height: 52px;
-        border-radius: 14px;
-        /* 抽屉里的 52px 方块同样是「体 + 顶受光」，不再带描边。 */
-        background: var(--chip-plate);
-        border: 0;
-        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-    }
-
-    .nav-links a svg {
-        width: 24px;
-        height: 24px;
-        stroke-width: 1.7;
-    }
-
-    /* 展开态的强调跟着方块走：浅底换成 accent 淡填 + 顶受光（不再换描边色） */
-    .nav-links a.is-active,
-    .nav-links a:hover {
-        background: var(--wash-accent);
-        box-shadow: inset 0 1px 0 var(--chip-plate-sheen);
-    }
-
     .about-card {
         padding: 1.35rem;
     }
@@ -3932,7 +3830,7 @@ html.modal-open .page-scrollbar-thumb {
 
 /* Print */
 @media print {
-    nav, .hamburger, .theme-toggle,
+    nav, .theme-toggle,
     .fab-group, .page-scrollbar, footer, .hero::before, .hero .typewriter, .cta-buttons {
         display: none !important;
     }
@@ -3968,8 +3866,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         inset 0 1px 0 var(--chrome-sheen),
         0 1px 0 var(--chrome-edge);
     z-index: 100;
-    /* 只裁 x 轴：关闭状态的移动端抽屉停在画面右侧之外，不裁会撑出横向滚动；
-       y 轴保持 visible，抽屉打开时仍是全高面板（见 ≤768px 的 .nav-links）。 */
+    /* 只裁 x 轴：装饰性层与焦点环越界时不撑出横向滚动；
+       y 轴保持 visible，导航里的浮层 / 焦点环不被裁。 */
     overflow-x: clip;
     overflow-y: visible;
     display: flex; justify-content: space-between; align-items: center;
@@ -4223,24 +4121,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
        主页没有更紧的约束，跟着子页一起收即可。 */
     .nav-title,
     .blog-nav-title, .nook-nav-title, .nook-detail-nav-title { font-size: 0.85rem; }
-    /* 窄屏一行要塞下 logo + 两个文字入口 + 胶囊 + 汉堡 + 三颗工具钮（坞 / 置顶 / 主题）。
-       393px 实测刚好卡满、一点余量都没有，所以这里把胶囊再收半档：
-       格 34×28、图标 16px，胶囊整宽 176 → 实测多出约 10px 余量。 */
-    .nav-icon-link {
-        width: 34px;
-        height: 28px;
-    }
-
-    .nav-icon-link svg {
-        width: 16px;
-        height: 16px;
-    }
-
-    /* 滑块初值与实测宽度同步收缩：首帧脚本还没跑时的位置也要对得上 */
-    .nav-links {
-        --slider-w: 34px;
-    }
-
     /* 极窄屏让位：首行缩进开关从导航里撤掉（缩进偏好仍从 localStorage 生效） */
     .blog-nav #indentToggle { display: none; }
 }
@@ -5096,7 +4976,7 @@ a:focus-visible,
       一张卡、且只在指针停留时；静止时依旧是零每帧开销。
    ③ 卡片的通透感由两件事给：膜（alpha 降到 0.80/0.78，让底色的绿/青光透上来）、
       以及玻璃厚边与受光（见文件末尾的「面」）。
-   洗色 / 抖动层挂在 html 上（不是 body），避开已占用的 body.nav-open::before。
+   洗色 / 抖动层挂在 html 上（不是 body），不与 body::before 的点阵层抢同一个伪元素。
 
    --- 动态光源（3 层，全部只动 transform / opacity，纯合成器开销）---
    D 受光层：html::before 里的顶部柔光 + 暗角 + 时段柔光，完全静态。
@@ -5186,7 +5066,7 @@ body::after {
    层只有导航那么高，且画在 backdrop-filter 之后 → 不引起重新模糊。
    高光带用 background-size 压到导航宽度的 22%，再整层 translateX：
    从 -25%（完全在左侧之外）扫到 105%（完全在右侧之外），全场只扫一次。
-   标记由 theme.js 在切主题时挂上（data-sheen），抽屉开合直接复用 body.nav-open。 */
+   标记由 theme.js 在切主题时挂上（data-sheen）。 */
 nav::after {
     content: '';
     position: absolute;
@@ -5207,8 +5087,7 @@ nav::after {
     to { opacity: 0; transform: translateX(105%); }
 }
 
-html[data-sheen] nav::after,
-body.nav-open nav::after {
+html[data-sheen] nav::after {
     animation: nav-sheen 1.15s cubic-bezier(0.33, 0, 0.2, 1);
 }
 
@@ -6715,10 +6594,6 @@ nav,
     body::after { animation-duration: 150s, 1s; }
 }
 
-/* 移动端抽屉铺满全屏时暂停漂移：
-   抽屉自带 backdrop-filter，底下任何还在动的层都会让它每帧重模糊整屏。 */
-body.nav-open::after { animation-play-state: paused; }
-
 /* 悬浮框同理：::backdrop 是全屏 6px 模糊，底下任何还在动的层都会让它每帧
    重模糊整屏。弹窗只开几百毫秒到几分钟，漂移停住完全看不出来，
    但少掉的是一整屏、每帧一次的模糊。 */
@@ -6841,7 +6716,7 @@ footer.edge-bounce {
 /* ===== 右下角浮动操作 =====
    fab（ui.js）在主页、博客（列表 / 文章）、资源小窝（列表 / 详情）注入同一组按钮：
    底部居中的导航坞：主页 / 博客 / 资源小窝 / 回到顶部 / 深浅模式 / 帮助，样式只写这一份。
-   常驻显示 —— 显隐交给导航栏右上角的 .dock-toggle（状态存 localStorage），
+   常驻显示 —— 显隐交给导航栏右上角的设置面板（状态存 localStorage），
    关掉时整组加 .is-off 淡出 + inert，不再随滚动位置变化。 */
 .fab-group {
     position: fixed;
@@ -6970,6 +6845,12 @@ footer.edge-bounce {
 /* 分区只有一道缝：跨页入口 | 本页动作。
    原来每两颗之间都有一条线，再叠上 hover / 当前态的亮底，整条坞被切成八块，
    读起来像一串糖葫芦。现在只在组尾画一条两端淡出的 1px 压痕，其余靠间距。 */
+/* 设置里的「显示坞内页面入口」关掉时，三颗跨页链接与详情页的返回键一起收起。
+   分区压痕只挂在最后一颗页面入口上，元素一隐藏它也自然消失。 */
+html[data-dock-pages-hidden] .fab-dock-page {
+    display: none;
+}
+
 .fab-dock-page-end::before {
     content: '';
     position: absolute;
@@ -7240,16 +7121,23 @@ html.card-preview-mode [data-card] {
     --outline-extra: 16px;
     position: fixed;
     top: 50%;
-    /* 4px，不分断点：正文列宽由「字数 × 字号」推导，宽屏上栏是居中的，
-       正文右缘与视口右缘的距离随视口一路变化（1352 那档正好 32px，1440 是 44px），
-       任何「宽屏挪远一点」的写法都会在某一档贴回文字上。钉在 4px 时最长的短横
-       （26px）永远落在正文右缘之外的那条安全带里 —— 1280 / 1440 / 2560 实测都不压字。 */
-    right: 4px;
+    /* 位置由 outline.ts 写进 --outline-right：读正文 / 区块内容框的右缘，
+       把短横放到正文外侧 10px，同时给右侧 10px 的浮层滚动条留出 4px 以上。
+       宽屏（1440+）因此不再贴着屏幕右缘；窄桌面自动收成 16px 短横并退到
+       14px 下限，1024 档仍与正文留 2px。CSS 只给默认值，脚本不写尺寸。 */
+    right: var(--outline-right, 14px);
     z-index: 40;
     transform: translateY(-50%);
     pointer-events: none;
     font-size: 0.78rem;
     padding: 6px 0;
+}
+
+/* 放不下 26px 短横时（窄桌面）收成 16px：右缘离滚动条仍有 4px，
+   与正文留 2px；面板 / 预览卡的位置不变。 */
+.outline-rail.is-narrow {
+    --outline-base: 8px;
+    --outline-extra: 8px;
 }
 
 .outline-dashes {
@@ -7296,10 +7184,17 @@ html.card-preview-mode [data-card] {
     color: var(--ink-2);
 }
 
-/* 当前章节用强调色：这是整条导轨唯一带色相的信息，别再加第二处 */
+/* 当前章节用强调色：这是整条导轨唯一带色相的信息，别再加第二处。
+   当前短横比静止档长半档、加一道很淡的辉光，扫过时仍能被 --grow 继续拉长。 */
 .outline-dash.is-active {
     color: var(--ink-accent);
     opacity: 1;
+}
+
+.outline-dash.is-active::before {
+    width: calc(var(--outline-base) + var(--outline-extra) * 0.55);
+    height: 2.5px;
+    box-shadow: 0 0 8px var(--glow-accent);
 }
 
 /* --- 完整大纲面板：浮层，坐在导轨左侧 --- */
@@ -7363,13 +7258,20 @@ html.card-preview-mode [data-card] {
 .outline-row:hover,
 .outline-row.is-crest {
     color: var(--ink-1);
-    background-color: var(--wash-accent);
+    background-color: var(--chip-veil-hover);
 }
 
-/* 面板打开时，导轨扫过的那一行就是当前章节：2px 青条与目录托盘同一条语言 */
+/* 当前章节是一整块淡青的「键」，不是只在左侧露一条 2px 线。
+   行本身已经有 6px 圆角；整行染色 + accent 字与面板的浮层语言一致。 */
 .outline-row.is-active {
     color: var(--ink-accent);
-    box-shadow: inset 2px 0 0 var(--line-accent);
+    background: var(--wash-accent);
+    box-shadow: inset 0 1px 0 var(--sheen-matte);
+}
+
+.outline-row.is-active:hover,
+.outline-row.is-active.is-crest {
+    background: var(--wash-accent-hover);
 }
 
 /* --- 悬停预览卡：跟着波峰那一格走，压在正文上所以不透 --- */

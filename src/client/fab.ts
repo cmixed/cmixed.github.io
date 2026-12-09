@@ -19,8 +19,8 @@
  * 跨页三颗的 href 按当前目录推算，不写死站点根：GitHub Pages 用户站点挂在根，
  * 但同样的产物放到项目路径下也能用。dir 只有 '/'、'/blog/'、'/nook/' 三种取值。
  *
- * 常驻显示，不再随滚动淡入：显隐交给导航栏右上角那颗开关，状态存 localStorage，
- * 默认开。开关按钮插在主题钮之前 —— 各页模板不用各写一份。
+ * 常驻显示，不再随滚动淡入：显隐交给导航栏右上角的设置面板，状态存 localStorage，
+ * 默认开。设置按钮插在主题钮之前 —— 各页模板不用各写一份。
  *
  * 首行缩进、目录、筛选是「借」不是「另建」：文章页导航里原本就有
  * #indentToggle / #tocToggle，列表页有 #filterToggle，内联脚本与 filter-panel.ts
@@ -63,12 +63,17 @@
     /* 帮助：圆圈 + 问号，和快捷键帮助面板（keys.js 的 F1 / ?）同一件事。
        坞里最后一颗，用「?」比文字更省宽度，标签气泡补全称。 */
     help: '<circle cx="12" cy="12" r="7.4"/><path d="M9.5 9.6a2.6 2.6 0 0 1 5 1c0 1.7-2.5 1.9-2.5 3.5"/><path d="M12 17.4h.01"/>',
-    /* 导航栏上的坞开关：一块屏幕 + 底部一条胶囊，指向「这条坞」。
-       开 / 关两态靠 aria-pressed 与按钮底色区分，不另画第二枚图标。 */
+    /* 设置面板里的「显示导航坞」行：一块屏幕 + 底部一条胶囊，指向「这条坞」。 */
     dock: '<rect x="4.6" y="4.6" width="14.8" height="14.8" rx="2.2"/><rect x="8.4" y="15.2" width="7.2" height="2.4" rx="1.2"/>',
-    /* 置顶开关：线稿图钉（帽 + 身 + 针）。卡片上是 📌，导航里仍用线稿 ——
-       按钮与旁边的坞开关、主题钮并列，emoji 的彩度会从这里跳出来。 */
+    /* 置顶开关：线稿图钉（帽 + 身 + 针）。卡片上是 📌，设置行里仍用线稿 ——
+       与旁边的坞 / 页面图标并列，emoji 的彩度会从这里跳出来。 */
     pin: '<path d="M7.8 4.6h8.4"/><path d="M9.6 4.6v5l-2.8 3.2v2.4h10.4v-2.4L14.4 9.6v-5"/><path d="M12 15.2v4.2"/>',
+    /* 设置：三条滑杆。比齿轮更轻，16px 下也不会糊成一圈齿。 */
+    settings:
+      '<path d="M4.6 7h7.2"/><path d="M17.2 7h2.2"/><circle cx="14.6" cy="7" r="2.2"/><path d="M4.6 12h2.2"/><path d="M12 12h7.4"/><circle cx="9.4" cy="12" r="2.2"/><path d="M4.6 17h7.2"/><path d="M17.2 17h2.2"/><circle cx="14.6" cy="17" r="2.2"/>',
+    /* 页面入口：两张叠起来的页面（后一张露出右上角）。 */
+    pages:
+      '<rect x="4.6" y="5.6" width="9.8" height="13" rx="1.8"/><path d="M7.8 3.6h9.4a2 2 0 0 1 2 2v10.8"/>',
   } as const;
 
   type IconName = keyof typeof ICONS;
@@ -328,7 +333,7 @@
 
   for (const page of pages) {
     const link = document.createElement('a');
-    link.className = 'fab-dock-btn';
+    link.className = 'fab-dock-btn fab-dock-page';
     link.href = page.href;
     link.title = page.label;
     link.setAttribute('aria-label', page.label);
@@ -351,7 +356,7 @@
      收进坞之后，任何滚动位置都能一键返回；正文顶部不再重复放同一个入口。 */
   if (section === 'nook' && document.querySelector('.nook-detail')) {
     const back = document.createElement('a');
-    back.className = 'fab-dock-btn';
+    back.className = 'fab-dock-btn fab-dock-page';
     back.href = './';
     back.title = '返回资源列表';
     back.setAttribute('aria-label', '返回资源列表');
@@ -391,7 +396,7 @@
   /* 深浅模式不再入坞：它留在导航栏、并且固定在最右。
      页面上散落的内联 click 绑定（列表 / 文章 / 404 页）、theme.js 的揭示圆心、
      keys.js 的 aria-keyshortcuts 都按 #themeToggle 找人 —— 保持原位就一行都不用改。
-     这里只负责两件事：拿到它的父容器（坞开关要插在它前面），以及确保它在末尾。 */
+     这里只负责两件事：拿到它的父容器（设置钮要插在它前面），以及确保它在末尾。 */
   const themeToggle = document.getElementById('themeToggle');
   const navRight =
     themeToggle?.parentElement ??
@@ -399,77 +404,208 @@
       '.nav-right, .blog-nav-right, .nook-nav-right, .nook-detail-nav-right'
     );
 
-  /* 坞开关插在主题钮之前 —— 主体钮因此天然仍在最右。
-     主题钮本来就在各页导航的最末，但别依赖模板的书写顺序：显式挪到末尾，
-     模板将来在前面加了按钮也不会把它挤到中间。已经在末尾时不动（避免无谓的节点移动）。 */
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'dock-toggle';
-  toggle.id = 'dockToggle';
-  toggle.innerHTML = svg('dock');
+  /* ===== 设置按钮 =====
+     导航栏右上角只留两颗工具：设置（本段）与主题（各页模板里原有的 #themeToggle）。
+     坞显隐、置顶标记显隐、坞内页面入口显隐都收进这一块，不再各占一颗按钮。
+     设置面板挂在 <body> 上（不放进 nav）：导航有 overflow-x: clip，浮层会被裁掉；
+     面板是 fixed 定位，打开时按设置钮的 rect 贴到它下方。 */
+  const settingsToggle = document.createElement('button');
+  settingsToggle.type = 'button';
+  settingsToggle.className = 'settings-toggle';
+  settingsToggle.id = 'settingsToggle';
+  settingsToggle.innerHTML = svg('settings');
+  settingsToggle.setAttribute('aria-haspopup', 'dialog');
+  settingsToggle.setAttribute('aria-expanded', 'false');
+  settingsToggle.setAttribute('aria-controls', 'siteSettings');
+  settingsToggle.setAttribute('aria-label', '打开站点设置');
+  settingsToggle.title = '站点设置';
+
   if (themeToggle) {
-    navRight?.insertBefore(toggle, themeToggle);
+    navRight?.insertBefore(settingsToggle, themeToggle);
     if (navRight && navRight.lastElementChild !== themeToggle) {
       navRight.appendChild(themeToggle);
     }
   } else {
-    navRight?.appendChild(toggle);
+    navRight?.appendChild(settingsToggle);
   }
 
-  /* ===== 置顶标记显隐开关 =====
-     卡片默认用两种方式表达置顶：标题前的 📌，和卡片顶部那条 accent 色带。
-     有人觉得图钉吵（尤其一次置顶三条），所以给一颗全局开关，状态存 localStorage。
-     关掉只隐藏 📌 —— 色带还在，「这条被置顶」的信息不会丢，只是从「一个图钉」
-     退成「一条颜色」。与坞开关同构：都在导航栏右组、都持久化、都靠 aria-pressed 表状态。
-     插在坞开关之前，两颗工具钮挨着，主题钮仍是最右。
+  const settingsPanel = document.createElement('div');
+  settingsPanel.className = 'nav-settings';
+  settingsPanel.id = 'siteSettings';
+  settingsPanel.hidden = true;
+  settingsPanel.setAttribute('role', 'dialog');
+  settingsPanel.setAttribute('aria-label', '站点设置');
+  settingsPanel.innerHTML = `
+    <div class="nav-settings-title">站点设置</div>
+    <button type="button" class="settings-row" role="switch" aria-checked="true" data-setting="dock">
+      <span class="settings-row-icon">${svg('dock')}</span>
+      <span class="settings-row-text"><span class="settings-row-label">显示导航坞</span><span class="settings-row-hint">底部居中的跨页入口与本页工具</span></span>
+      <span class="settings-switch" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="settings-row" role="switch" aria-checked="true" data-setting="pins">
+      <span class="settings-row-icon">${svg('pin')}</span>
+      <span class="settings-row-text"><span class="settings-row-label">显示置顶标记</span><span class="settings-row-hint">卡片标题前的图钉；顶部色带仍保留</span></span>
+      <span class="settings-switch" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="settings-row" role="switch" aria-checked="true" data-setting="dockPages">
+      <span class="settings-row-icon">${svg('pages')}</span>
+      <span class="settings-row-text"><span class="settings-row-label">显示坞内页面入口</span><span class="settings-row-hint">主页 / 个人博客 / 资源小窝三颗</span></span>
+      <span class="settings-switch" aria-hidden="true"></span>
+    </button>`;
+  document.body.append(settingsPanel);
 
-     显隐交给 CSS 的 `html[data-has-cards]`（card-preview.ts 维护的「本页有没有卡片」）：
-     文章页 / 详情页没有卡片，这颗开关就没意义。不在这里查 DOM —— 首页的预览卡是
-     fetch 之后才插进来的，fab.ts 执行那一刻它们还不存在，当场判断会永久漏掉首页。 */
+  const DOCK_KEY = 'dock';
   const PIN_KEY = 'pins';
-  const pinToggle = document.createElement('button');
-  pinToggle.type = 'button';
-  pinToggle.className = 'dock-toggle pin-toggle';
-  pinToggle.id = 'pinToggle';
-  pinToggle.innerHTML = svg('pin');
+  const DOCK_PAGES_KEY = 'dockPages';
 
-  function applyPins(show: boolean): void {
-    document.documentElement.toggleAttribute('data-pin-hidden', !show);
-    pinToggle.setAttribute('aria-pressed', String(show));
-    const label = show ? '隐藏置顶标记' : '显示置顶标记';
-    pinToggle.setAttribute('aria-label', label);
-    pinToggle.title = label;
+  function setRow(key: string, on: boolean): void {
+    settingsPanel
+      .querySelector<HTMLElement>(`.settings-row[data-setting="${key}"]`)
+      ?.setAttribute('aria-checked', String(on));
   }
 
-  let pinsOn = true;
-  try {
-    pinsOn = localStorage.getItem(PIN_KEY) !== 'off';
-  } catch {
-    // 隐私模式：按默认显示
+  function positionSettings(): void {
+    const box = settingsToggle.getBoundingClientRect();
+    const nav = settingsToggle.closest('nav');
+    /* 面板要落在导航下沿之外：按钮只有 32px，居中时底边比 58px 的导航矮 13px，
+       直接贴按钮会让面板压住导航的最后 5px。 */
+    const below = Math.max(box.bottom, nav?.getBoundingClientRect().bottom ?? 0);
+    settingsPanel.style.top = `${Math.round(below + 8)}px`;
+    /* 右对齐设置钮，并夹在视口内：窄屏面板可能比按钮到右缘的距离宽。 */
+    const right = Math.max(8, Math.round(window.innerWidth - box.right));
+    settingsPanel.style.right = `${right}px`;
   }
-  if (themeToggle) navRight?.insertBefore(pinToggle, toggle);
-  else navRight?.appendChild(pinToggle);
-  applyPins(pinsOn);
-  pinToggle.addEventListener('click', () => {
-    pinsOn = !pinsOn;
-    applyPins(pinsOn);
-    try {
-      localStorage.setItem(PIN_KEY, pinsOn ? 'on' : 'off');
-    } catch {
-      // 同上，写不进去不影响本次会话
+
+  function closeSettings(returnFocus = false): void {
+    if (settingsPanel.hidden) return;
+    settingsPanel.hidden = true;
+    settingsToggle.setAttribute('aria-expanded', 'false');
+    settingsToggle.setAttribute('aria-label', '打开站点设置');
+    if (returnFocus) settingsToggle.focus();
+  }
+
+  function openSettings(): void {
+    if (!settingsPanel.hidden) return;
+    positionSettings();
+    settingsPanel.hidden = false;
+    settingsToggle.setAttribute('aria-expanded', 'true');
+    settingsToggle.setAttribute('aria-label', '关闭站点设置');
+    settingsPanel.querySelector<HTMLElement>('.settings-row')?.focus({ preventScroll: true });
+  }
+
+  settingsToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (settingsPanel.hidden) openSettings();
+    else closeSettings();
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (settingsPanel.hidden) return;
+    const target = event.target;
+    if (
+      target instanceof Node &&
+      (settingsPanel.contains(target) || settingsToggle.contains(target))
+    ) {
+      return;
+    }
+    closeSettings();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !settingsPanel.hidden) {
+      event.preventDefault();
+      closeSettings(true);
     }
   });
 
-  /* ===== 坞开关 + 主题钮：一枚双格胶囊 =====
-     两颗原来都是 32px 圆形 + 同样的边框，并排时读成「两个一样的按钮」，
-     看不出一个是布局开关、一个是外观开关。装进同一条薄底胶囊、中间压一道细缝，
+  window.addEventListener('resize', () => {
+    if (!settingsPanel.hidden) positionSettings();
+  });
+
+  /* ===== 设置项 ===== */
+  function applyDock(on: boolean): void {
+    // 借来的按钮跟着坞走：开就搬进来，关就回填导航栏
+    if (on) moveToDock();
+    else moveHome();
+    group.classList.toggle('is-off', !on);
+    group.toggleAttribute('inert', !on);
+    // 页脚底部固定留了坞的占位（style.css 的 footer padding）；坞收起后
+    // 那段留白没有东西填补，页脚会读成「浮在半空」。属性给 CSS 收回留白。
+    document.documentElement.toggleAttribute('data-dock-hidden', !on);
+    setRow('dock', on);
+  }
+
+  function applyPins(show: boolean): void {
+    document.documentElement.toggleAttribute('data-pin-hidden', !show);
+    setRow('pins', show);
+  }
+
+  function applyDockPages(show: boolean): void {
+    document.documentElement.toggleAttribute('data-dock-pages-hidden', !show);
+    setRow('dockPages', show);
+  }
+
+  let dockOn = true;
+  let pinsOn = true;
+  let dockPagesOn = true;
+  try {
+    dockOn = localStorage.getItem(DOCK_KEY) !== 'off';
+    pinsOn = localStorage.getItem(PIN_KEY) !== 'off';
+    dockPagesOn = localStorage.getItem(DOCK_PAGES_KEY) !== 'off';
+  } catch {
+    // 隐私模式下 localStorage 不可用，按默认显示处理
+  }
+  settingsPanel.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const row = target.closest<HTMLElement>('.settings-row');
+    const key = row?.dataset.setting;
+    if (!row || !key) return;
+    const next = row.getAttribute('aria-checked') !== 'true';
+    row.setAttribute('aria-checked', String(next));
+    if (key === 'dock') {
+      dockOn = next;
+      applyDock(dockOn);
+      try {
+        localStorage.setItem(DOCK_KEY, dockOn ? 'on' : 'off');
+      } catch {
+        // 写不进去不影响本次会话
+      }
+      return;
+    }
+    if (key === 'pins') {
+      pinsOn = next;
+      applyPins(pinsOn);
+      try {
+        localStorage.setItem(PIN_KEY, pinsOn ? 'on' : 'off');
+      } catch {
+        // 同上
+      }
+      return;
+    }
+    if (key === 'dockPages') {
+      dockPagesOn = next;
+      applyDockPages(dockPagesOn);
+      try {
+        localStorage.setItem(DOCK_PAGES_KEY, dockPagesOn ? 'on' : 'off');
+      } catch {
+        // 同上
+      }
+    }
+  });
+
+  /* ===== 设置 + 主题：一枚双格胶囊 =====
      两格仍各有独立 hit area：视觉上融合，语义上没有合并。
      #themeToggle 的 id 和父节点里的位置都不变（内联 click / keys.ts 按 id 找人）。 */
   const navTools = document.createElement('div');
   navTools.className = 'nav-tools';
-  if (navRight && toggle.parentElement === navRight && themeToggle?.parentElement === navRight) {
-    navRight.insertBefore(navTools, toggle);
-    navTools.appendChild(toggle);
+  if (
+    navRight &&
+    settingsToggle.parentElement === navRight &&
+    themeToggle?.parentElement === navRight
+  ) {
+    navRight.insertBefore(navTools, settingsToggle);
+    navTools.appendChild(settingsToggle);
     navTools.appendChild(themeToggle);
   }
 
@@ -578,40 +714,9 @@
 
   document.body.appendChild(group);
 
-  /* 导航栏右上角的坞开关：正好占主题钮腾出来的位置，各页模板不用改。
-     aria-pressed 表「坞当前显示」，状态存 localStorage，默认开 ——
-     常驻显示是这次的要求，用户想收起来就自己收，刷新后仍记得。 */
-  const DOCK_KEY = 'dock';
-
-  function applyDock(on: boolean): void {
-    // 借来的按钮跟着坞走：开就搬进来，关就回填导航栏
-    if (on) moveToDock();
-    else moveHome();
-    group.classList.toggle('is-off', !on);
-    group.toggleAttribute('inert', !on);
-    // 页脚底部固定留了坞的占位（style.css 的 footer padding）；坞收起后
-    // 那段留白没有东西填补，页脚会读成「浮在半空」。属性给 CSS 收回留白。
-    document.documentElement.toggleAttribute('data-dock-hidden', !on);
-    toggle.setAttribute('aria-pressed', String(on));
-    const label = on ? '隐藏导航坞' : '显示导航坞';
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-  }
-
-  let dockOn = true;
-  try {
-    dockOn = localStorage.getItem(DOCK_KEY) !== 'off';
-  } catch {
-    // 隐私模式下 localStorage 不可用，按默认显示处理
-  }
+  /* 初始化放在最后：applyDock 会调用 moveToDock，而它依赖已经建好的 helpBtn
+     与 borrowed 列表。设置面板的位置在打开时才量，这里不碰几何。 */
   applyDock(dockOn);
-  toggle.addEventListener('click', () => {
-    dockOn = !dockOn;
-    applyDock(dockOn);
-    try {
-      localStorage.setItem(DOCK_KEY, dockOn ? 'on' : 'off');
-    } catch {
-      // 同上：写不进去不影响本次会话的开关
-    }
-  });
+  applyPins(pinsOn);
+  applyDockPages(dockPagesOn);
 })();

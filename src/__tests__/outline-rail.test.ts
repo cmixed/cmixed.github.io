@@ -27,10 +27,16 @@ const css = read('src/style.css');
 const bundles = read('scripts/client-scripts.ts');
 
 /** 取某个选择器在 style.css 里的规则块。 */
-function block(selector: string): string {
-  const start = css.indexOf(`${selector} {`);
-  expect(start, `找不到规则 ${selector}`).toBeGreaterThan(-1);
-  return css.slice(start, css.indexOf('}', start));
+function block(selector: string, marker?: string): string {
+  /* 2026-12-09 起同名选择器在弹窗 / 减少动效里也有覆盖（.site-modal-actions
+     会覆盖 .outline-panel 等人），按 marker 找声明最全的那一块。 */
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const starts = [...css.matchAll(new RegExp(`${escaped} \\{`, 'g'))].map((m) => m.index ?? -1);
+  for (const start of starts) {
+    const body = css.slice(start, css.indexOf('}', start));
+    if (!marker || body.includes(marker)) return body;
+  }
+  throw new Error(`找不到规则 ${selector}${marker ? `（含 ${marker}）` : ''}`);
 }
 
 describe('浮动大纲', () => {
@@ -58,22 +64,53 @@ describe('浮动大纲', () => {
 
   it('浮层不透明：预览卡与面板都读 --surface-popover', () => {
     for (const selector of ['.outline-panel', '.outline-preview']) {
-      const body = block(selector);
+      const body = block(selector, 'background-color');
       expect(body, selector).toContain('background-color: var(--surface-popover)');
       expect(body, selector).not.toContain('backdrop-filter');
     }
   });
 
   it('波峰只由 --grow 表达，脚本不写像素', () => {
-    const dash = block('.outline-dash');
+    const dash = block('.outline-dash', '--grow');
     expect(dash).toContain('--grow: 0');
     expect(dash).toContain('opacity: calc(0.45 + var(--grow) * 0.55)');
-    expect(block('.outline-dash::before')).toContain(
+    expect(block('.outline-dash::before', 'width: calc')).toContain(
       'width: calc(var(--outline-base) + var(--grow) * var(--outline-extra))'
     );
-    // 脚本只写 0–1 的 --grow，尺寸留在 CSS
+    // 脚本只写 0–1 的 --grow 和导轨的右偏移，尺寸留在 CSS
     expect(script).toContain("dash.style.setProperty('--grow', text)");
+    expect(script).toContain("rail.style.setProperty('--outline-right'");
     expect(script).not.toMatch(/style\.setProperty\('width'/);
+  });
+
+  it('导轨贴正文右缘、避开右侧滚动条', () => {
+    // 位置由脚本按正文 / 区块内容框的右缘算，CSS 只给默认值
+    expect(css).toContain('right: var(--outline-right, 14px)');
+    expect(css).toContain('.outline-rail.is-narrow');
+    // 16px 短横是窄桌面档；面板滚动条与弹窗 / 代码块共用一套皮肤
+    expect(css).toContain('.outline-panel::-webkit-scrollbar');
+    expect(css).toMatch(/\.outline-panel,[\s\S]{0,80}?scrollbar-width: thin/);
+  });
+
+  it('滚动时不再逐项读布局', () => {
+    expect(script).toContain('itemTops');
+    expect(script).toContain('window.scrollY + window.innerHeight * 0.32');
+    expect(script).not.toContain('items[i].el.getBoundingClientRect()');
+  });
+
+  it('当前行是整块淡青，不靠左侧 2px 线；当前短横长半档', () => {
+    const active = block('.outline-row.is-active', 'background');
+    expect(active).toContain('background: var(--wash-accent)');
+    expect(active).not.toContain('inset 2px 0 0');
+    const dash = block('.outline-dash.is-active::before', 'width: calc');
+    expect(dash).toContain('var(--outline-extra) * 0.55');
+    expect(dash).toContain('--glow-accent');
+  });
+
+  it('非关键路径：首次滚动 / 指针移动才建，最多等 1.2s', () => {
+    expect(script).toContain("window.addEventListener('scroll', start");
+    expect(script).toContain("window.addEventListener('pointermove', start");
+    expect(script).toContain('window.setTimeout(start, 1200)');
   });
 
   it('与左侧目录托盘并存，不被 toc-open 关掉', () => {

@@ -200,8 +200,7 @@ describe('rewriteLinks', () => {
 
 describe('renderAboutHtml', () => {
   /** 目录只挑少数几节，测试样章里凑不齐，屏蔽「找不到章节」的告警 */
-  const render = (markdown: string, repo: string | null = null) =>
-    renderAboutHtml(markdown, repo, () => {});
+  const render = (markdown: string, repo: string | null = null) => renderAboutHtml(markdown, repo);
 
   it('渲染标题与表格，并给表格套横向滚动容器', () => {
     const { html } = render('# 标题\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n');
@@ -233,23 +232,21 @@ describe('renderAboutHtml', () => {
     expect(render('').html).toBe('');
   });
 
-  it('目录只收列在 ABOUT_NAV 里的节，id 指向该节、找不到的标题告警而不是硬塞', () => {
-    const warn = vi.fn();
+  it('目录收 README 的全部 h2 节，id 指向该节；h1 不占导轨', () => {
     const { html, nav } = renderAboutHtml(
       '## 技术栈\n\n正文\n\n## 主要特性\n\n正文\n\n## 其他\n\n正文\n',
-      null,
-      warn
+      null
     );
     expect(nav).toEqual([
       { id: 'about-sec-0', label: '技术栈' },
       { id: 'about-sec-1', label: '主要特性' },
+      { id: 'about-sec-2', label: '其他' },
     ]);
     // 每个 id 都必须真的落在某个分节上，否则点了不动
     for (const item of nav) expect(html).toContain(`id="${item.id}"`);
-    // 没在 README 里出现的标题不进目录，只提醒改 ABOUT_NAV
-    expect(nav.some((item) => item.label === '其他')).toBe(false);
-    expect(warn).toHaveBeenCalledTimes(3);
-    expect(warn.mock.calls[0][0]).toContain('找不到对应章节');
+    // h1 是整篇标题，不放进目录
+    const withH1 = renderAboutHtml('# 站点标题\n\n## 第一节\n\n正文\n', null);
+    expect(withH1.nav.map((item) => item.label)).toEqual(['第一节']);
   });
 });
 

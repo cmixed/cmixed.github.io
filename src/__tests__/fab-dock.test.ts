@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test';
  *
  * 关键约束一：.fab-btn 还挂在文章 / 列表页导航的「缩进 / 搜索 / 筛选」上，
  * 坞内按钮必须用独立 class，否则改尺寸会把导航一起改掉。
- * 关键约束二：坞常驻显示，显隐交给导航栏的 .dock-toggle（.is-off），不再滚动淡入。
+ * 关键约束二：坞常驻显示，显隐交给导航栏的设置面板（.is-off），不再滚动淡入。
  * 关键约束三：坞装跨页三颗（主页 / 个人博客 / 资源小窝）+ 本页工具。
  *   坞里的标签写中文全称、导航栏左组写 URL slug（blog / nook）—— 两层分工，
  *   前者只在 hover 气泡与 aria-label 上出现，没有宽度压力。
@@ -161,9 +161,9 @@ describe('底部居中导航坞', () => {
     expect(fab).not.toContain('borrow(themeToggle');
   });
 
-  it('深浅模式留在导航栏最右端，坞开关插在它前面', () => {
-    // 坞开关以主题钮为参照插到前面 → 主题钮仍是最右
-    expect(fab).toContain('navRight?.insertBefore(toggle, themeToggle)');
+  it('深浅模式留在导航栏最右端，设置钮插在它前面', () => {
+    // 设置钮以主题钮为参照插到前面 → 主题钮仍是最右
+    expect(fab).toContain('navRight?.insertBefore(settingsToggle, themeToggle)');
     // 不依赖模板书写顺序：不在末尾时显式挪到末尾
     expect(fab).toContain('navRight.lastElementChild !== themeToggle');
     expect(fab).toContain('navRight.appendChild(themeToggle)');
@@ -172,18 +172,29 @@ describe('底部居中导航坞', () => {
     expect(css).not.toContain('.fab-group .theme-toggle');
   });
 
-  it('常驻显示，显隐交给导航栏开关并持久化', () => {
+  it('坞常驻显示，显隐 / 置顶 / 页面入口都收进设置面板并持久化', () => {
     expect(fab).not.toContain('showAfter');
     expect(fab).not.toContain("classList.toggle('visible'");
     expect(fab).toContain("classList.toggle('is-off', !on)");
     expect(fab).toContain("toggleAttribute('inert', !on)");
-    // 开关占主题钮左侧的位置，aria-pressed 表状态，localStorage 记忆
-    expect(fab).toContain('insertBefore(toggle, themeToggle)');
-    expect(fab).toContain("setAttribute('aria-pressed', String(on))");
+    expect(fab).toContain("className = 'settings-toggle'");
+    expect(fab).toContain('aria-expanded');
     expect(fab).toContain('localStorage.getItem(DOCK_KEY)');
-    expect(fab).toContain("className = 'dock-toggle'");
-    expect(css).toContain('.dock-toggle');
-    expect(css).toContain('.dock-toggle[aria-pressed="false"]');
+    expect(fab).toContain('localStorage.getItem(PIN_KEY)');
+    expect(fab).toContain('localStorage.getItem(DOCK_PAGES_KEY)');
+    expect(fab).toContain("toggleAttribute('data-dock-pages-hidden', !show)");
+    expect(css).toContain('.settings-toggle');
+    expect(css).toContain('.nav-settings');
+    expect(css).toContain('html[data-dock-pages-hidden] .fab-dock-page');
+    // 三行 switch：坞 / 置顶 / 坞内页面入口
+    for (const key of ['dock', 'pins', 'dockPages']) {
+      expect(fab).toContain(`data-setting="${key}"`);
+    }
+    // 置顶标记仍只藏图钉，卡片顶部色带不受影响
+    expect(fab).toContain("toggleAttribute('data-pin-hidden', !show)");
+    expect(css).toContain('html[data-pin-hidden] .pin-mark');
+    // 页面入口被设置隐藏时，详情页的返回键也归入同一组
+    expect(fab).toContain("className = 'fab-dock-btn fab-dock-page'");
   });
 
   it('图标语言统一：线宽一致，四枚跨文件副本逐字相同', () => {
@@ -191,9 +202,9 @@ describe('底部居中导航坞', () => {
     expect(fab).toContain('stroke-width="1.7"');
     expect(icons).toContain('stroke-width="1.7"');
     expect(fab).not.toContain('stroke-width="1.8"');
-    for (const name of ['home', 'blog', 'nook', 'pin']) {
-      const inFab = fab.match(new RegExp(`\\n\\s*${name}: '([^']+)'`))?.[1];
-      const inIcons = icons.match(new RegExp(`\\n\\s*${name}: '([^']+)'`))?.[1];
+    for (const name of ['home', 'blog', 'nook', 'pin', 'settings', 'pages']) {
+      const inFab = fab.match(new RegExp(`\\n\\s*${name}:\\s*'([^']+)'`))?.[1];
+      const inIcons = icons.match(new RegExp(`\\n\\s*${name}:\\s*'([^']+)'`))?.[1];
       expect(inFab, `${name} 在 fab.ts 里找不到`).toBeTruthy();
       expect(inIcons, `${name} 在 icons.ts 里找不到`).toBeTruthy();
       expect(inFab, `${name} 两份副本不一致 —— 改一处必须同步另一处`).toBe(inIcons);

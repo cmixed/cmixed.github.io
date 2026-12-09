@@ -1,5 +1,5 @@
 /**
- * 浮动大纲：一条贴右缘的短横导轨，一格一个标题。
+ * 浮动大纲：一条贴正文右缘的短横导轨，一格一个标题。
  *
  * 交互取自 gogoga-outline（Obsidian 插件），搬到 Web 上只保留四件事：
  *   ① 静止：一列等长短横，正在读的那一节是强调色；
@@ -17,8 +17,9 @@
  *   （不占地、不提供关闭入口，只用一列短横回答「现在在第几节」）。两者回答的不是同一个
  *   问题，所以文章页托盘默认展开时导轨照样在 —— 托盘关掉也不会让导轨消失。
  *
- * 尺寸全在 style.css（--outline-base / --outline-extra），脚本只写一个 0–1 的
- * `--grow`：波峰宽度、间距、断点都归 CSS 管，脚本不碰像素。
+ * 尺寸全在 style.css（--outline-base / --outline-extra），脚本只写 0–1 的
+ * `--grow`；唯一例外是 `--outline-right`（贴正文右缘的像素位置），因为列宽随
+ * 视口 / 目录开合变化，CSS 拿不到正文 rect。
  */
 
 /** 导轨上的一格：一条短横，以及它代表的那一节。 */
@@ -131,7 +132,7 @@ function make<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function createRail(items: OutlineItem[]): void {
+function createRail(items: OutlineItem[], scope: HTMLElement): void {
   const dashIdx = pickDashes(items);
   const baseLevel = Math.min(...items.map((item) => item.level));
 
@@ -204,14 +205,48 @@ function createRail(items: OutlineItem[]): void {
      容器是 fixed 并且只装短横，滚动不改变它的位置，所以只在尺寸变化时重量。
      一次读一批 rect 算完，别在 pointermove 里做布局查询。 */
   let centers: number[] = [];
+  let itemTops: number[] = [];
   let containerTop = 0;
+  let railHeight = 0;
+  /** 整条导轨是否真的有布局尺寸（≤1023 / 打印时是 display: none）。 */
+  let railVisible = false;
+
+  /* 导轨贴在哪：读正文右缘，把短横放在它外侧 10px。
+     - 阅读页读 `[data-outline]` 自身（正文列）；
+     - 首页读 `.section-header`（section 的内容框，正文列在它里面）。
+     只在尺寸变化时量一次，滚动中不读布局。 */
+  function position(): void {
+    const ref =
+      scope.tagName === 'MAIN'
+        ? scope.querySelector<HTMLElement>('.section-header') || scope
+        : scope;
+    const box = ref.getBoundingClientRect();
+    const rightSpace = Math.max(0, window.innerWidth - box.right);
+    /* 正常档：26px 短横 + 10px 间距 + 至少 14px 离屏边。
+       放不下就收成 16px 短横 / 4px 间距，导轨仍留在滚动条之外（≥14px）。 */
+    const narrow = rightSpace < 50;
+    rail.classList.toggle('is-narrow', narrow);
+    const width = narrow ? 16 : 26;
+    const gap = narrow ? 4 : 10;
+    const right = Math.max(14, Math.round(rightSpace - gap - width));
+    rail.style.setProperty('--outline-right', `${right}px`);
+    /* 短横右缘离滚动条（10px）至少 4px：14px 这一档是下限。 */
+  }
+
   function measure(): void {
+    position();
     const box = rail.getBoundingClientRect();
     containerTop = box.top;
+    railHeight = box.height;
+    railVisible = box.width > 0;
     centers = dashNodes.map((dash) => {
       const rect = dash.getBoundingClientRect();
       return rect.top + rect.height / 2 - box.top;
     });
+    /* 标题的文档坐标只量一次：滚动时用 scrollY 比较，不再逐项读 rect。
+       图片 / 字体 / 目录开合改变高度时由 ResizeObserver 重新量。 */
+    const top = window.scrollY;
+    itemTops = items.map((item) => item.el.getBoundingClientRect().top + top);
   }
 
   let active = -1;
@@ -228,11 +263,12 @@ function createRail(items: OutlineItem[]): void {
 
   function currentItem(): number {
     /* 判定线取视口 32% 处：比导航下沿低一档，读者目光落在正文上部时，
-       指示的正是「正在读」的那一节，而不是刚滚过去的那一节。 */
-    const line = window.innerHeight * 0.32;
+       指示的正是「正在读」的那一节，而不是刚滚过去的那一节。
+       用缓存的文档坐标 + scrollY，滚动时不再逐项 getBoundingClientRect。 */
+    const line = window.scrollY + window.innerHeight * 0.32;
     let index = 0;
-    for (let i = 0; i < items.length; i += 1) {
-      if (items[i].el.getBoundingClientRect().top <= line) index = i;
+    for (let i = 0; i < itemTops.length; i += 1) {
+      if (itemTops[i] <= line) index = i;
     }
     return index;
   }
@@ -240,7 +276,7 @@ function createRail(items: OutlineItem[]): void {
   let scrollTick = 0;
   function syncActive(): void {
     // 整条被 CSS 藏起来时（目录托盘打开 / 窄屏）不做无用功
-    if (scrollTick || !rail.offsetWidth) return;
+    if (scrollTick || !railVisible) return;
     scrollTick = requestAnimationFrame(() => {
       scrollTick = 0;
       setActive(currentItem());
@@ -290,8 +326,7 @@ function createRail(items: OutlineItem[]): void {
     previewText.hidden = !item.excerpt;
     preview.hidden = false;
     const height = preview.offsetHeight;
-    const room = rail.offsetHeight;
-    preview.style.top = `${Math.round(Math.max(0, Math.min(centers[at] - height / 2, room - height)))}px`;
+    preview.style.top = `${Math.round(Math.max(0, Math.min(centers[at] - height / 2, railHeight - height)))}px`;
   }
 
   /** 面板打开时，波峰不叠一张预览卡，改成选中面板里对应的那一行。 */
@@ -490,6 +525,23 @@ function createRail(items: OutlineItem[]): void {
     measure();
     syncActive();
   }).observe(rail);
+  /* 正文列宽 / 高度变化（目录托盘开合、图片解码、窗口缩放）都重新量一次：
+     导轨的位置跟着正文右缘走，标题的文档坐标也会随高度变。 */
+  new ResizeObserver(() => {
+    measure();
+    syncActive();
+  }).observe(scope);
+  /* 目录托盘开合 / 首行缩进 / 阅读宽度切换只改 body 的 class，正文列宽本身
+     未必变（托盘占的是栅格另一列），ResizeObserver 因此收不到 —— 监听 class
+     变化重新量一次，导轨才会跟着正文右缘移动。 */
+  new MutationObserver(() => {
+    measure();
+    syncActive();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  void document.fonts?.ready.then(() => {
+    measure();
+    syncActive();
+  });
   window.addEventListener('scroll', syncActive, { passive: true });
 
   measure();
@@ -508,11 +560,31 @@ function init(): void {
      同一个小窝详情页能差出半屏，判据会随加载时机变。导轨是 fixed 的，
      晚一步出现不引起布局偏移，所以宁可等到 load。 */
   if (document.documentElement.scrollHeight < window.innerHeight * MIN_SCREENS) return;
-  createRail(items);
+  createRail(items, scope);
+}
+
+/** 导轨是非关键路径：等用户第一次滚动 / 移动指针时再建，最多等 1.2s。
+ *
+ *  之前是 load 之后立刻建：一篇文章要造 30 多个按钮并量一遍正文几何，
+ *  4× CPU 下在 load 后紧跟一个 ~25ms 的长任务。导轨只在滚动定位时才有用，
+ *  所以把这段工作挪到「用户真的要读」的那一刻；不滚动的用户 1.2s 后也会看到它。
+ */
+let started = false;
+
+function start(): void {
+  if (started) return;
+  started = true;
+  init();
+}
+
+function arm(): void {
+  window.addEventListener('scroll', start, { once: true, passive: true });
+  window.addEventListener('pointermove', start, { once: true, passive: true });
+  window.setTimeout(start, 1200);
 }
 
 if (document.readyState === 'complete') {
-  init();
+  arm();
 } else {
-  window.addEventListener('load', init, { once: true });
+  window.addEventListener('load', arm, { once: true });
 }
