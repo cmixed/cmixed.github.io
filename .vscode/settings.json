@@ -1,4 +1,5 @@
 {
   "vitest.nodeExecArgs": ["--import", "./.vscode/vitest-localhost-ipv6.mjs"],
-  "files.eol": "\n"
+  "files.eol": "\n",
+  "js/ts.tsdk.path": "node_modules/typescript"
 }
