@@ -15,9 +15,11 @@
  *   - CLS 只报不判（超过 0.5 才拦）。目录随阅读自动展开会稳定贡献约 0.35，
  *     那是交互设计，不是缺陷 —— 正文的文档内位置全程不变。
  *
- * 用法：
- *   pnpm cls          # 输出表格，任何页 drift 不为 0 时退出码 1
- *   pnpm cls --ci     # 同上（CI 里用同一个判定）
+ * 用法（先 `npm run build`）：
+ *   pnpm check:cls    # 输出表格，任何页 drift 不为 0 时退出码 1
+ *
+ * 目前是手动 / 发布前检查，不进 `vp test`：它需要 dist 和 headless Chromium，
+ * 比静态护栏重得多；静态诱因由 `cls-guard.test.ts` 每轮守住。
  */
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, statSync } from 'node:fs';

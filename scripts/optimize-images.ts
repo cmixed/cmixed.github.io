@@ -68,6 +68,30 @@ function walk(dir: string, exts: string[]): string[] {
 const rel = (p: string): string => relative(ROOT, p).split('\\').join('/');
 const kb = (bytes: number): string => `${(bytes / 1024).toFixed(0)}KB`;
 
+/**
+ * 有界并发：sharp 自己会吃多线程，串行跑 N 张图时 CPU 反而闲着。
+ * 固定 2 路，避免和 CI 的小内存抢；日志在全部完成后按输入顺序输出。
+ */
+const JOBS = 2;
+async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = [];
+  let next = 0;
+  async function worker(): Promise<void> {
+    for (;;) {
+      const index = next;
+      next += 1;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
 function avifPathOf(source: string): string {
   return source.replace(/\.(png|jpe?g|webp)$/i, '.avif');
 }
@@ -107,16 +131,19 @@ async function runConvert(write: boolean): Promise<number> {
     return 1;
   }
 
-  let saved = 0;
-  for (const file of stale) {
+  const results = await mapLimit(stale, JOBS, async (file) => {
     const target = avifPathOf(file);
     const buf = await toAvif(file);
     writeFileSync(target, buf);
-    const before = statSync(file).size;
-    saved += Math.max(0, before - buf.length);
+    return { file, before: statSync(file).size, after: buf.length };
+  });
+
+  let saved = 0;
+  for (const { file, before, after } of results) {
+    saved += Math.max(0, before - after);
     console.log(
-      `  ${rel(file)} → .avif  ${kb(before)} → ${kb(buf.length)}` +
-        ` (${((1 - buf.length / before) * 100).toFixed(0)}%↓)`
+      `  ${rel(file)} → .avif  ${kb(before)} → ${kb(after)}` +
+        ` (${((1 - after / before) * 100).toFixed(0)}%↓)`
     );
   }
   console.log(`图片：转换 ${stale.length} 张，省 ${kb(saved)}。`);
@@ -125,29 +152,36 @@ async function runConvert(write: boolean): Promise<number> {
 
 async function runRecompress(write: boolean): Promise<number> {
   const files = ROOTS.flatMap((root) => walk(root, ['.avif']));
+
+  const results = await mapLimit(files, JOBS, async (file) => {
+    const original = readFileSync(file);
+    const buf = await toAvif(original);
+    const skipped = buf.length > original.length * (1 - MIN_GAIN);
+    if (!skipped && write) writeFileSync(file, buf);
+    return {
+      file,
+      before: original.length,
+      after: skipped ? original.length : buf.length,
+      skipped,
+    };
+  });
+
   let changed = 0;
   let skipped = 0;
   let before = 0;
   let after = 0;
-
-  for (const file of files) {
-    const original = readFileSync(file);
-    before += original.length;
-    const buf = await toAvif(original);
-
-    if (buf.length > original.length * (1 - MIN_GAIN)) {
+  for (const result of results) {
+    before += result.before;
+    after += result.after;
+    if (result.skipped) {
       skipped++;
-      after += original.length;
       continue;
     }
-
     changed++;
-    after += buf.length;
     console.log(
-      `  ${rel(file)}  ${kb(original.length)} → ${kb(buf.length)}` +
-        ` (${((1 - buf.length / original.length) * 100).toFixed(0)}%↓)`
+      `  ${rel(result.file)}  ${kb(result.before)} → ${kb(result.after)}` +
+        ` (${((1 - result.after / result.before) * 100).toFixed(0)}%↓)`
     );
-    if (write) writeFileSync(file, buf);
   }
 
   const saved = before - after;

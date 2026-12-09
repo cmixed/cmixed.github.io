@@ -11,6 +11,7 @@
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { firstRootBlock } from './css-root';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
 import sharp from 'sharp';
@@ -23,10 +24,7 @@ const OUTPUT = join(root, 'public', 'assets', 'og-image.png');
 /** 暗色主题那一整块 :root（站内默认主题），原样搬进渲染页面，token 不重复一遍。 */
 async function darkTokens(): Promise<string> {
   const css = await readFile(join(root, 'src/style.css'), 'utf8');
-  const start = css.indexOf('\n:root {');
-  const end = css.indexOf('\n}', start);
-  if (start < 0 || end < 0) throw new Error('src/style.css 里找不到 :root 块');
-  return css.slice(start + 1, end + 2);
+  return firstRootBlock(css);
 }
 
 /** 可选的本地字体：一个 variable woff2 就覆盖全部字重，所以每个家族取一份即可。 */

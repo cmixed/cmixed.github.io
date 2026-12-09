@@ -6,12 +6,12 @@
  *   - 更新日志 = git 提交记录（约定式提交拆出 type / scope）
  *
  * 拆成两个文件（和 scripts/client-scripts.ts 一样用 Vite 插件发）：
- *   - site-about.json   README 渲染结果（约 33KB / gzip 12KB）
- *   - site-commits.json 提交记录（约 76KB / gzip 19KB，最多 800 条）
+ *   - site-about.json   README 渲染结果（约 38KB / gzip 14.5KB）
+ *   - site-commits.json 提交记录（约 83KB / gzip 20.6KB，最多 800 条）
  *   - vp build：generateBundle 里分别 emit 到 dist/
  *   - vp dev：中间件现读现算（改了 README 刷新就有，不用重启）
  * 拆开的理由：两个入口互不相干 —— 点「关于本站」不该顺带下载几百条提交。
- * 合成一份时首次打开要等约 109KB（gzip 31KB）走完才渲染。
+ * 合成一份时首次打开要等约 121KB（gzip 35KB）走完才渲染。
  * 这样 package.json 里不用多一步构建，主站也不为这两块内容背运行时依赖
  * （首页模块一执行就并行预取两份，见 src/main.ts）。
  *
@@ -327,8 +327,13 @@ export function readSummaryArchive(): SummaryArchive {
   let raw: Record<string, unknown>;
   try {
     raw = parseToml(readFileSync(SUMMARIES_PATH, 'utf-8')) as Record<string, unknown>;
-  } catch {
-    /* 文件缺失 / 格式坏掉不阻断构建，只是没有总结、也没有公告文案 */
+  } catch (error) {
+    /* 文件缺失 / 格式坏掉不阻断构建，只是没有总结、也没有公告文案。
+       但一定要出声：静默返回空存档会让「总结突然消失」看起来像正常构建。 */
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(
+      `[summary] 读 ${SUMMARIES_PATH.replace(`${ROOT}/`, '')} 失败，按空存档处理：${reason}`
+    );
     return { entries: {}, inProgressNotice: null };
   }
 

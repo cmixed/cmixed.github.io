@@ -5,7 +5,7 @@
  * 避免以后新增 token 忘了写进文档。`color-docs.test.ts` 会再比一次
  * 文档与 CSS，防止有人只改文档或只改 token。
  *
- * 用法：`pnpm run color-docs`
+ * 用法：`pnpm run color-docs`；加 `--check` 只验证是否与 CSS 同步，不写盘。
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -297,8 +297,8 @@ L.push(
   '- **打印样式**：`blog/index.html` / `nook/index.html` / `nook/template/detail.html` 的 `@media print`',
   '  用 `#ccc` 画分隔线 —— 打印不跟随屏幕主题，用中性与纸张一致。',
   '- **图片灯箱遮罩**：`blog/template/post.html` 的 `rgba(0, 0, 0, 0.5)`，压在图片上，需要中性黑。',
-  '- **404 独立页**：`public/404.html` 自带内联样式，维护一份**暗色子集**（该页固定暗色）。',
-  '  改主站 token 时要同步它；`color-docs.test.ts` 会逐条比对这份子集与 `:root`。',
+  '- **404 独立页**：`public/404.html` 自带内联样式，构建期由 `scripts/inline-tokens.ts`',
+  '  注入同一份暗色 token；`color-docs.test.ts` 会逐条比对注入结果与 `:root`。',
   '- **选中态计数**：`rgba(255, 255, 255, 0.9)` 压在 `--accent-fill` 实心上，不随主题变。',
   '',
   '## 维护流程',
@@ -310,5 +310,21 @@ L.push(
   ''
 );
 
-writeFileSync(join(ROOT, 'docs/colors.md'), L.join('\n'), 'utf-8');
-console.log(`wrote docs/colors.md (${L.length} lines, ${wanted.length} tokens)`);
+const outPath = join(ROOT, 'docs/colors.md');
+const next = L.join('\n');
+let current = '';
+try {
+  current = readFileSync(outPath, 'utf-8');
+} catch {
+  // 首次生成
+}
+const check = process.argv.includes('--check');
+if (next === current) {
+  console.log(`docs/colors.md 已是最新（${L.length} 行 / ${wanted.length} 个 token）`);
+} else if (check) {
+  console.error('✗ docs/colors.md 与 style.css 不一致；跑 `pnpm color-docs` 重新生成。');
+  process.exitCode = 1;
+} else {
+  writeFileSync(outPath, next, 'utf-8');
+  console.log(`wrote docs/colors.md (${L.length} lines, ${wanted.length} tokens)`);
+}

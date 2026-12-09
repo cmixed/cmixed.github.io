@@ -18,7 +18,8 @@
  *   2. **路径数据落到仓库里**，不每次构建时读包。两个包合计几十 MB，而这份数据是静态的；
  *      脚本只在 `pnpm brand-icons` 时手动跑（与 `pnpm icons` 同一模式）。
  *
- * 改图标 = 改下面的 SOURCES 再跑 `pnpm brand-icons`。不要手改生成文件。
+ * 改图标 = 改下面的 SOURCES 再跑 `pnpm brand-icons`。不要手改生成文件；
+ * `pnpm brand-icons --check` 只验证生成物是否最新。
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -119,8 +120,23 @@ for (const g of glyphs) {
 lines.push('} as const satisfies Record<string, BrandGlyph>;', '');
 lines.push('export type BrandKey = keyof typeof BRAND_GLYPHS;', '');
 
-writeFileSync(OUT, lines.join('\n'), 'utf8');
-console.log(`wrote ${OUT}`);
-for (const g of glyphs) {
-  console.log(`  ${g.key.padEnd(11)} viewBox=${g.viewBox.padEnd(12)} bodyLen=${g.body.length}`);
+const next = lines.join('\n');
+let current = '';
+try {
+  current = readFileSync(OUT, 'utf8');
+} catch {
+  // 首次生成
+}
+const check = process.argv.includes('--check');
+if (next === current) {
+  console.log(`${OUT} 已是最新（${glyphs.length} 个品牌）`);
+} else if (check) {
+  console.error(`✗ ${OUT} 与 SOURCES 不一致；跑 \`pnpm brand-icons\` 重新生成。`);
+  process.exitCode = 1;
+} else {
+  writeFileSync(OUT, next, 'utf8');
+  console.log(`wrote ${OUT}`);
+  for (const g of glyphs) {
+    console.log(`  ${g.key.padEnd(11)} viewBox=${g.viewBox.padEnd(12)} bodyLen=${g.body.length}`);
+  }
 }

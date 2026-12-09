@@ -66,12 +66,9 @@ const block = [
   `    --spring-press: ${pressEase};`,
   `    --spring-scroll: ${scrollEase};`,
 ].join('\n');
-const next = css.replace(
-  /\/\* spring-ease:start \*\/[\s\S]*?\/\* spring-ease:end \*\//,
-  `/* spring-ease:start */\n${block}\n    /* spring-ease:end */`
-);
-if (next === css) throw new Error('style.css 里找不到 spring-ease 标记区');
-writeFileSync(cssPath, next);
+const marker = /\/\* spring-ease:start \*\/[\s\S]*?\/\* spring-ease:end \*\//;
+if (!marker.test(css)) throw new Error('style.css 里找不到 spring-ease 标记区');
+const next = css.replace(marker, `/* spring-ease:start */\n${block}\n    /* spring-ease:end */`);
 
 /** 运行时（滚动）用同一组参数求值，避免两处参数漂移。 */
 const tsPath = join(ROOT, 'src', 'lib', 'spring.ts');
@@ -84,6 +81,30 @@ const ts = `/**
 export const PRESS = { zeta: ${PRESS.zeta}, omega: ${PRESS.omega} } as const;
 export const SCROLL = { zeta: ${SCROLL.zeta}, omega: ${SCROLL.omega} } as const;
 `;
-writeFileSync(tsPath, ts);
 
-console.log(`✓ spring: press ${settle(PRESS).toFixed(2)}s / scroll ${settle(SCROLL).toFixed(2)}s`);
+let tsCurrent = '';
+try {
+  tsCurrent = readFileSync(tsPath, 'utf-8');
+} catch {
+  // 首次生成 / 文件被删除时按“需要写”处理
+}
+
+const changed: Array<[string, string]> = [];
+if (next !== css) changed.push([cssPath, next]);
+if (ts !== tsCurrent) changed.push([tsPath, ts]);
+
+const check = process.argv.includes('--check');
+if (check && changed.length > 0) {
+  console.error(
+    `✗ spring: 生成物与脚本不一致（${changed.map(([file]) => file.replace(`${ROOT}/`, '')).join(', ')}）；跑 \`pnpm spring\` 重新生成。`
+  );
+  process.exitCode = 1;
+} else if (check) {
+  console.log('✓ spring: 已是最新');
+} else {
+  for (const [file, content] of changed) writeFileSync(file, content);
+  console.log(
+    `✓ spring: press ${settle(PRESS).toFixed(2)}s / scroll ${settle(SCROLL).toFixed(2)}s` +
+      (changed.length > 0 ? `（更新 ${changed.length} 个文件）` : '（无变化）')
+  );
+}
