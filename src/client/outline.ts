@@ -17,6 +17,10 @@
  *   （不占地、不提供关闭入口，只用一列短横回答「现在在第几节」）。两者回答的不是同一个
  *   问题，所以文章页托盘默认展开时导轨照样在 —— 托盘关掉也不会让导轨消失。
  *
+ * 触屏也出（2026-12-10）：手机上没有 hover，波峰与停留展开都用不上，导轨退化成
+ *   「一条可点的刻度」—— 短横加长到 14px、hit 区 18px、格数收到 12 格，点一格跳一节。
+ *   桌面 26 格是一簇，触屏 12 格是一条能点的尺。
+ *
  * 尺寸全在 style.css（--outline-base / --outline-extra），脚本只写 0–1 的
  * `--grow`；唯一例外是 `--outline-right`（贴正文右缘的像素位置），因为列宽随
  * 视口 / 目录开合变化，CSS 拿不到正文 rect。
@@ -36,7 +40,7 @@ const MIN_ITEMS = 3;
 /** 页面至少要有这么多个视口高。导轨是「在长文里定位」的工具，
     一屏就读完的页面（当前五篇资源详情都是 1.0–1.3 屏）用它只是噪音。 */
 const MIN_SCREENS = 1.6;
-/** 导轨最多几道短横。26 × 10px 间距 = 260px，还在「一簇」的尺度内。 */
+/** 导轨最多几道短横。26 × 16px = 416px，还在「一簇」的尺度内（紧凑档会再压）。 */
 const MAX_DASHES = 26;
 /** 指针停多久算「停住」。 */
 const DWELL_MS = 420;
@@ -67,11 +71,26 @@ function excerptAfter(heading: HTMLElement): string {
   return out.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_LEN);
 }
 
+/** 首页每节里还能再点名的小块。卡片网格是运行时渲染的（接口快慢不定），
+    不进来 —— 只采模板里写死、load 之后必然在的那些。 */
+const HOME_SUB = '.about-facts dt, .about-skills-label, .contact-row-label';
+
+/** 首页二级项的一句话摘要：资质取值、技能取技能组、渠道取地址。 */
+function homeDetail(node: HTMLElement): string {
+  if (node.matches('.about-skills-label')) {
+    return textOf(node.parentElement?.querySelector('.skill-groups') ?? null);
+  }
+  const row = node.closest('.contact-row');
+  if (row) return textOf(row.querySelector('.contact-row-value'));
+  // dt 的值在紧邻的 dd 上
+  return textOf(node.nextElementSibling ?? null);
+}
+
 /**
  * 从作用域里读标题。
  *
- * 首页是 `<main data-outline>`：一格一个 `section`，名字取区块标题（图标是 svg，
- * 没有文字，textContent 拿到的就是「关于」这类词）。
+ * 首页是 `<main data-outline>`：一层一个 `section`，名字取区块标题（图标是 svg，
+ * 没有文字，textContent 拿到的就是「关于」这类词）；节内再采一小层（`HOME_SUB`）。
  * 阅读页是正文容器：一格一个 h2/h3/h4，层级直接拿来缩进。
  */
 function collect(scope: HTMLElement): OutlineItem[] {
@@ -88,6 +107,20 @@ function collect(scope: HTMLElement): OutlineItem[] {
         level: 2,
         // 不是每节都有导语（关于 / 联系没有），退回正文第一段，别让预览卡空着
         excerpt: (lede || textOf(section.querySelector('.about-text, p'))).slice(0, EXCERPT_LEN),
+      });
+      /* 首页只有五个大节。全给一级时，导轨是屏幕正中一簇 50px 的短线、面板是
+         五行两个字的词 —— 看起来像装饰而不是大纲。往下再采一层，节内那些
+         「有名字、跳得过去」的小块（技能、资质三行、三个联系渠道）成为二级格：
+         导轨有 12 格，面板有两级缩进，预览卡也有话可说。 */
+      section.querySelectorAll<HTMLElement>(HOME_SUB).forEach((node) => {
+        const name = textOf(node);
+        if (!name) return;
+        items.push({
+          el: node,
+          label: name,
+          level: 3,
+          excerpt: homeDetail(node).slice(0, EXCERPT_LEN),
+        });
       });
     });
     return items;
@@ -110,16 +143,16 @@ function collect(scope: HTMLElement): OutlineItem[] {
  * 这也是 gogoga 的做法：读者在导轨上认的是「第几章」，不是「第几小节」。
  * 连最浅的一级都放不下（一篇文章 30 个 h2）才退到等距抽样。
  */
-function pickDashes(items: OutlineItem[]): number[] {
+function pickDashes(items: OutlineItem[], limit: number): number[] {
   const all = items.map((_, i) => i);
-  if (items.length <= MAX_DASHES) return all;
+  if (items.length <= limit) return all;
 
   const levels = [...new Set(items.map((item) => item.level))].sort((a, b) => a - b);
   for (const cap of levels) {
     const kept = all.filter((i) => items[i].level <= cap);
-    if (kept.length <= MAX_DASHES) return kept;
+    if (kept.length <= limit) return kept;
   }
-  const step = Math.ceil(items.length / MAX_DASHES);
+  const step = Math.ceil(items.length / limit);
   return all.filter((i) => i % step === 0);
 }
 
@@ -133,7 +166,11 @@ function make<K extends keyof HTMLElementTagNameMap>(
 }
 
 function createRail(items: OutlineItem[], scope: HTMLElement): void {
-  const dashIdx = pickDashes(items);
+  /* 触屏只留 12 格。一格在触屏上是 18px 高的 hit 区 + 4px 间距，24 格就是 528px ——
+     667px 的屏上正好顶进导航与底部坞，手指也够不准。桌面 26 格是一簇，触屏 12 格
+     是一条能点的刻度。 */
+  const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const dashIdx = pickDashes(items, touch ? 12 : MAX_DASHES);
   const baseLevel = Math.min(...items.map((item) => item.level));
 
   /* 每个 item 归到哪道短横：自己不在导轨上时，算在上面最近的那一格。
@@ -222,19 +259,35 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
         : scope;
     const box = ref.getBoundingClientRect();
     const rightSpace = Math.max(0, window.innerWidth - box.right);
-    /* 正常档：26px 短横 + 10px 间距 + 至少 14px 离屏边。
-       放不下就收成 16px 短横 / 4px 间距，导轨仍留在滚动条之外（≥14px）。 */
+    /* 窄了就收成 16px 短横，别把正文挤走 */
     const narrow = rightSpace < 50;
     rail.classList.toggle('is-narrow', narrow);
-    const width = narrow ? 16 : 26;
-    const gap = narrow ? 4 : 10;
-    const right = Math.max(14, Math.round(rightSpace - gap - width));
-    rail.style.setProperty('--outline-right', `${right}px`);
-    /* 短横右缘离滚动条（10px）至少 4px：14px 这一档是下限。 */
+    /* 导轨的宽由 CSS 决定（桌面 26 / 窄桌面 16 / 触屏 20），这里直接读它 ——
+       脚本里再写一份常量，触屏加宽之后就会悄悄算错、把短横推进正文。 */
+    const width = Math.round(dashes.getBoundingClientRect().width);
+    const gap = 10;
+    /* 4px 是下限：短横右缘离滚动条（10px）还有 6px，仍点得到。 */
+    rail.style.setProperty(
+      '--outline-right',
+      `${Math.max(4, Math.round(rightSpace - gap - width))}px`
+    );
+  }
+
+  /* 导轨只占视口中间七成。手机上 24 格 × 22px（触屏档的行高）已经是 528px，
+     在 667px 的屏上会顶进导航与底部坞里，溢出视口的那半截连着高亮一起看不见 ——
+     这才是「胶囊不在当前页」。用数学推算而不是实测：`fit()` 改档会改变导轨高度，
+     以高度为判据会跟 ResizeObserver 打成来回。每格占高与 style.css 保持同步，
+     由 outline-rail.test.ts 钉住。 */
+  const PITCH = { desk: 16, touch: 22 } as const;
+
+  function fit(): void {
+    const pitch = touch ? PITCH.touch : PITCH.desk;
+    rail.classList.toggle('is-compact', dashNodes.length * pitch > window.innerHeight * 0.7);
   }
 
   function measure(): void {
     position();
+    fit();
     const box = rail.getBoundingClientRect();
     containerTop = box.top;
     railHeight = box.height;
@@ -247,6 +300,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
        图片 / 字体 / 目录开合改变高度时由 ResizeObserver 重新量。 */
     const top = window.scrollY;
     itemTops = items.map((item) => item.el.getBoundingClientRect().top + top);
+    measuredDocHeight = document.documentElement.scrollHeight;
   }
 
   let active = -1;
@@ -266,6 +320,11 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
        指示的正是「正在读」的那一节，而不是刚滚过去的那一节。
        用缓存的文档坐标 + scrollY，滚动时不再逐项 getBoundingClientRect。 */
     const line = window.scrollY + window.innerHeight * 0.32;
+    /* 滚到底时最后几节永远越不过判定线（它们在文档底部，撑不到 32% 那么高），
+       高亮会一直停在倒数第几节 —— 手机短屏上尤其明显。到底就认最后一节。 */
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+      return itemTops.length - 1;
+    }
     let index = 0;
     for (let i = 0; i < itemTops.length; i += 1) {
       if (itemTops[i] <= line) index = i;
@@ -274,18 +333,49 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   }
 
   let scrollTick = 0;
+  /** 上次 measure 时的文档高度。首页的 section 带着 `content-visibility: auto`
+     与 500px 占位：滚到哪一节、那一节才撑到真实高度，文档总高一路在长，
+       `itemTops` 里靠后的那些坐标全是旧值 —— 高亮于是「跑后面」，指的不是当前这节。
+       文档高度一变就重量一次，代价是 12 / 163 次 rect 读。 */
+  let measuredDocHeight = 0;
+  /** 刚点完的那一格：滚动落定之前由它顶着高亮（见 jump）。 */
+  let pinned = -1;
+  let pinTimer = 0;
+
   function syncActive(): void {
-    // 整条被 CSS 藏起来时（目录托盘打开 / 窄屏）不做无用功
+    // 整条被 CSS 藏起来时（窄屏 / 手动关闭）不做无用功
     if (scrollTick || !railVisible) return;
     scrollTick = requestAnimationFrame(() => {
       scrollTick = 0;
-      setActive(currentItem());
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight !== measuredDocHeight) {
+        measuredDocHeight = docHeight;
+        measure();
+      }
+      // 刚点完那一格：落点在滚动中会一路「路过」下一节，别让它把高亮抢走
+      setActive(pinned >= 0 ? pinned : currentItem());
     });
+  }
+
+  /* 点完一格之后把那格"钉住"，直到用户自己滚动。
+     不加锁的话，smooth scroll 的每一帧都会走 syncActive → currentItem，而判定线
+     在视口 32% 处 —— 落点刚停在 106px，32% 那条线（≈288px）已经把下一节也划进来，
+     于是「点第 4 章、亮第 5 章」。钉住之后点哪亮哪，滚了才回到跟随。
+     解锁不靠定时器：定时器会在用户什么都没做的时候把高亮挪走，等于白钉。
+     只认真正的滚动意图（滚轮 / 手指 / 滚动键），程序滚动不触发它们；
+     另留一条 3s 兜底，免得异常情况下永远钉着。 */
+  function unpin(): void {
+    if (pinned < 0) return;
+    pinned = -1;
+    syncActive();
   }
 
   function jump(itemIndex: number): void {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     items[itemIndex].el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    pinned = itemIndex;
+    window.clearTimeout(pinTimer);
+    pinTimer = window.setTimeout(unpin, 3000);
     setActive(itemIndex);
   }
 
@@ -416,6 +506,12 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
 
   rail.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse') return;
+    /* 面板打开后，指针一旦进到面板里就不再重算波峰。
+       paint() 会按「离指针最近的那道短横」把面板滚过去（面板打开时它是滚动条），
+       而指针在面板里移动时，这个「最近的短横」跟着 clientY 一路变 —— 面板自己往上
+       滚，行从指针底下溜走，松手点到的就是邻居那一行。这就是「点不中中间那几行」
+       的成因：越靠面板中部，被滚走的距离越大。 */
+    if (open && event.target instanceof Node && panel.contains(event.target)) return;
     pendingY = event.clientY;
     /* 只有「真的动了」才重置停留计时。反过来，扫动时每次移动都把计时推后，
        所以扫过导轨永远不会展开面板 —— 停住才展开，这是它唯一的意义。 */
@@ -518,6 +614,16 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     },
     { passive: true }
   );
+  /* 手机地址栏收起 / 展开只动 visualViewport，不触发 window.resize。
+     视口高了 60px，紧凑档与判定线都得跟着重算，否则滚动一段之后高亮会整体偏。 */
+  window.visualViewport?.addEventListener(
+    'resize',
+    () => {
+      measure();
+      syncActive();
+    },
+    { passive: true }
+  );
   /* 导轨会整条 display: none（目录托盘打开 / 窄屏），而它一露出来尺寸就变了。
      用 ResizeObserver 而不是在 pointerenter 里补一次量：显隐、断点、字号变化
      都走同一条路径，也不会在每次进导轨时多做一次布局查询。 */
@@ -543,6 +649,14 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     syncActive();
   });
   window.addEventListener('scroll', syncActive, { passive: true });
+  /* 用户真正的滚动意图才解除 jump 的钉住（见 unpin）：滚轮 / 手指滑动 / 滚动键。
+     程序化的 smooth scroll 不触发这三类事件，落点期间不会被误解锁；
+     触屏 tap 只发 touchstart 不发 touchmove，点完也不会立刻掉回跟随。 */
+  window.addEventListener('wheel', unpin, { passive: true });
+  window.addEventListener('touchmove', unpin, { passive: true });
+  window.addEventListener('keydown', (event) => {
+    if (/^(Arrow|Page|Home|End| )/.test(event.key)) unpin();
+  });
 
   measure();
   setActive(currentItem());

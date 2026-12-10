@@ -79,7 +79,7 @@ describe('浮动大纲', () => {
     );
     // 脚本只写 0–1 的 --grow 和导轨的右偏移，尺寸留在 CSS
     expect(script).toContain("dash.style.setProperty('--grow', text)");
-    expect(script).toContain("rail.style.setProperty('--outline-right'");
+    expect(script).toContain("'--outline-right',");
     expect(script).not.toMatch(/style\.setProperty\('width'/);
   });
 
@@ -167,5 +167,60 @@ describe('浮动大纲', () => {
     );
     expect(reduce).toContain('.outline-row');
     expect(reduce).toContain('transition: none');
+  });
+
+  it('首页再采一层：五个大节之外还有节内的小块', () => {
+    /* 只有五格时导轨是屏幕正中一簇 50px 的短线、面板是五行两个字的词，
+       看起来像装饰而不是大纲。节内那些「有名字、跳得过去」的小块
+       （资质三行 / 技能 / 三个联系渠道）成为二级格。 */
+    expect(script).toContain(
+      "const HOME_SUB = '.about-facts dt, .about-skills-label, .contact-row-label';"
+    );
+    expect(script).toContain('level: 3');
+    // 二级格也要有落点：跳过去不能顶在导航底下
+    expect(css).toContain(':is(.about-facts dt, .about-skills-label, .contact-row-label)');
+  });
+
+  it('触屏也出导轨：12 格，短横加长到能看见', () => {
+    // 触屏没有 hover，导轨退化成一条可点的刻度：24 格 × 22px 在 667px 的屏上
+    // 会顶进导航与底部坞，所以收到 12 格
+    expect(script).toContain("window.matchMedia('(hover: none) and (pointer: coarse)').matches");
+    expect(script).toContain('touch ? 12 : MAX_DASHES');
+    const touch = css.slice(
+      css.indexOf('@media (hover: none) and (pointer: coarse) {\n    /* 触屏没有 hover 波峰')
+    );
+    expect(touch).toContain('--outline-base: 14px');
+    expect(touch).toContain('height: 22px');
+    // 手机一定是窄档，`.is-narrow` 的 8 + 8 特异性更高，必须一并点名
+    expect(touch).toContain('.outline-rail.is-narrow {');
+    // 紧凑档在触屏上只能收间距，hit 高度不能跌到点不中
+    expect(touch).toContain('height: 15px');
+  });
+
+  it('面板里移动不重算波峰，到底认最后一节，文档长高就重量', () => {
+    /* 面板打开时 paint 会按「离指针最近的短横」把面板滚过去。指针在面板里移动时
+       那个「最近」一路在变，面板自己往上滚，行从指针底下溜走 —— 点到的就是邻居。
+       这三条是「点不中中间那几行」「高亮跑后面」的成因与修法。 */
+    expect(script).toContain('panel.contains(event.target)');
+    expect(script).toContain('document.documentElement.scrollHeight - 4');
+    expect(script).toContain('measuredDocHeight');
+  });
+
+  it('紧凑档：格数 × 单格高超过视口七成才挂上', () => {
+    // 用数学推算而不是实测：改档会改变导轨高度，以高度为判据会跟 ResizeObserver 来回
+    expect(script).toContain('const PITCH = { desk: 16, touch: 22 }');
+    expect(script).toContain('window.innerHeight * 0.7');
+    expect(css).toContain('.outline-rail.is-compact .outline-dash');
+  });
+
+  it('整列连续命中：短横之间没有缝，pointermove 才不会断', () => {
+    /* 早先是「8px 线 + 8px 缝」：缝不吃指针，指针落在缝里时 pointermove
+       根本不触发 —— 波峰断在缝上、停留计时也不启动，面板扫到一半不展开。
+       现在格距全部交给短横自己的 hit 区，gap 必须是 0。 */
+    const dashes = block('.outline-dashes', 'width: calc');
+    expect(dashes).toContain('gap: 0');
+    expect(block('.outline-dash', '--grow')).toContain('height: 16px');
+    // 脚本的 PITCH.desk 与这里的 16px 是同一个数
+    expect(script).toContain('desk: 16');
   });
 });

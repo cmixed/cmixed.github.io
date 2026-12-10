@@ -6836,13 +6836,20 @@ html.card-preview-mode [data-card] {
       正文最右侧那一窄条照样能选中文字。
 
    尺寸：--outline-base（静止长度）+ --outline-extra（波峰增量）都由这里定，
-   outline.ts 只写 0–1 的 --grow。间距 8px + 短横 2px = 10px 一格，
-   26 格正好 260px，与脚本的 MAX_DASHES 对应。 */
+   outline.ts 只写 0–1 的 --grow。一格的 hit 区就是 16px（桌面）/ 22px（触屏），
+   视觉线始终只有 2px、居中，整格之间没有缝 —— 缝隙会吞掉 pointermove。
+   26 格 × 16px = 416px，与脚本的 MAX_DASHES 对应。 */
 /* 跳过去的落点：导轨 / 目录读的是同一条呼吸线。博客文章页在模板里写的是
    `body.reading .md-body :is(h2…h5)`；资源详情的正文标题此前没有锚点落点
-   （没有目录，也没人从外面跳进来），导轨一上线就有了，补在这里。 */
+   （没有目录，也没人从外面跳进来），导轨一上线就有了，补在这里。
+   首页的二级格（资质行 / 技能 / 联系渠道）没有自己的锚点规则，也在这里补：
+   与 section 的 `--nav-h + 1.5rem` 同一条线，跳过去不会顶到导航底下。 */
 [data-outline] :is(h2, h3, h4) {
     scroll-margin-top: calc(var(--nav-h) + var(--read-gap));
+}
+
+[data-outline] :is(.about-facts dt, .about-skills-label, .contact-row-label) {
+    scroll-margin-top: calc(var(--nav-h) + 1.5rem);
 }
 
 .outline-rail {
@@ -6869,12 +6876,23 @@ html.card-preview-mode [data-card] {
     --outline-extra: 8px;
 }
 
+/* 紧凑档：格数 × 单格高超过视口七成时由脚本挂上（见 outline.ts 的 PITCH / fit）。
+   只压格距、不动长度 —— 短横本身已经是 2px 的线，再短就认不出「这里有一格」了。
+   桌面矮窗口（< 594px）与横屏平板会走到这一档。 */
+.outline-rail.is-compact .outline-dash {
+    height: 9px;
+}
+
 
 .outline-dashes {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 8px;
+    /* 间距为 0，格距全部交给短横自己的 hit 区（16px 高，视觉线只有 2px、居中）。
+       之前是「8px 线 + 8px 缝」：缝那条 8px 不吃指针，指针落在缝里时
+       pointermove 根本不触发 —— 波峰断在缝上、停留计时也不启动，
+       面板扫到一半就不展开了。整列连续命中之后，扫动是连续的。 */
+    gap: 0;
     /* 固定宽度：不写的话容器宽度会跟着最长的短横一起变，
        预览卡与面板锚在 right: 100% 上就会跟着抖 */
     width: calc(var(--outline-base) + var(--outline-extra));
@@ -6885,15 +6903,16 @@ html.card-preview-mode [data-card] {
     content: none;
 }
 
-/* 短横是「2px 的线 + 8px 的 hit 区」：线用伪元素画，按钮自己撑出高度。
-   直接给一个 2px 高的按钮，指针根本对不准。 */
+/* 短横是「2px 的线 + 16px 的 hit 区」：线用伪元素画、居中，按钮自己撑满整格。
+   直接给一个 2px 高的按钮，指针根本对不准；留出 8px 的缝，指针落在缝里
+   连 pointermove 都收不到。整格 16px 与脚本的 PITCH.desk 对齐。 */
 .outline-dash {
     --grow: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     width: 100%;
-    height: 8px;
+    height: 16px;
     padding: 0;
     border: 0;
     background: none;
@@ -7061,14 +7080,27 @@ html.card-preview-mode [data-card] {
 
 /* 触屏面板的行至少 44px，和坞里的按钮同一触控档 */
 @media (hover: none) and (pointer: coarse) {
-    /* 触屏没有 hover 面板，短横本身就是跳转入口：把点击高度从 8px 放到 18px，
-       视觉线仍只有 2px，不靠加粗来提示。 */
-    .outline-dash {
-        height: 18px;
+    /* 触屏没有 hover 波峰，短横就是唯一的入口：视觉线从 8px 放到 14px、
+       整格 22px、hit 高度 22px。手指要能看出「这里有一列刻度」，
+       光靠 8px × 2px 的一根细线在手机上等于没有。格数由脚本收到 12 格
+       （见 outline.ts 的 createRail），12 × 22px = 264px，任何手机都放得下。
+       总宽 20px（14 + 6）：手机正文右缘离视口 20px 左右，短横落在那一窄条里，
+       不压字。
+       `.is-narrow` 也点名：手机一定是窄档（正文右侧没有 50px 安全带），
+       它的 8 + 8 特异性更高，不写就会把这一档盖掉。 */
+    .outline-rail,
+    .outline-rail.is-narrow {
+        --outline-base: 14px;
+        --outline-extra: 6px;
     }
 
-    .outline-dashes {
-        gap: 4px;
+    .outline-dash {
+        height: 22px;
+    }
+
+    /* 紧凑档在触屏上只收间距：hit 高度跌到个位数就点不中了 */
+    .outline-rail.is-compact .outline-dash {
+        height: 15px;
     }
 
     .outline-row {
