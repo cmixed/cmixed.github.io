@@ -79,6 +79,21 @@ describe('弹窗右侧浮动导轨', () => {
     expect(sub).toContain('text-overflow: ellipsis');
   });
 
+  it('窄屏横排胶囊条：高亮那颗要自己滚进可见区', () => {
+    /* ≤600px 时导轨变成 overflow-x: auto 的胶囊条，十几条章节名一千多像素宽。
+       只换 active 底色、条子不动的话，读到后面的节时高亮在屏幕右缘之外 ——
+       看起来就是「只有高亮逻辑、没有高亮」。 */
+    expect(main).toContain('function revealChip');
+    expect(main).toContain('metaActions.scrollLeft');
+    // 用 scrollLeft 自己算，不用 scrollIntoView：后者会连带滚动弹窗正文
+    expect(main).not.toContain('chip.scrollIntoView');
+    // 两个弹窗（章节 / 季度）都要跟随
+    const calls = [...main.matchAll(/if \(on\) revealChip\(chip\);/g)].length;
+    expect(calls, '章节与季度两处同步各调一次').toBe(2);
+    // 竖向（overflows: visible）导轨的可滚距离是 0，桌面不受影响
+    expect(main).toContain('if (max <= 0) return;');
+  });
+
   it('键盘：短横 / 行方向键移动，Esc 回短横', () => {
     expect(main).toContain("event.key === 'ArrowDown'");
     expect(main).toContain("'ArrowUp'");

@@ -781,7 +781,10 @@ function syncQuarterTabs(): void {
   metaActions.querySelectorAll<HTMLElement>('[data-quarter]').forEach((chip) => {
     const on = chip.dataset.quarter === current;
     chip.classList.toggle('active', on);
-    if (chip.classList.contains('outline-dash')) chip.tabIndex = on ? 0 : -1;
+    if (chip.classList.contains('outline-dash')) {
+      chip.tabIndex = on ? 0 : -1;
+      if (on) revealChip(chip);
+    }
   });
 }
 
@@ -825,6 +828,42 @@ function scrollToQuarter(quarter: string): void {
 }
 
 /**
+ * 窄屏把当前那颗胶囊滚进可见区。
+ *
+ * ≤600px 时弹窗导轨从竖排短横变成标题行下面一条横排胶囊（`overflow-x: auto`），
+ * 十三条章节名加起来有一千多像素宽。滚动正文时原来只换 `active` 的底色、条子不动，
+ * 读到「内容」「构建」这些靠后的节时，高亮那颗已经在屏幕右缘之外 —— 看上去
+ * 就是「只有高亮逻辑、没有高亮」。
+ *
+ * 用 `scrollLeft` 自己算，不用 `scrollIntoView`：后者会连带滚动祖先，弹窗正文
+ * 跟着跳一下（`scrollToSection` 踩过同一个坑）。竖排导轨（`overflow: visible`）
+ * 的可滚距离是 0，这里自然跳过，桌面完全不受影响。
+ */
+function revealChip(chip: HTMLElement): void {
+  if (!metaActions) return;
+  const max = metaActions.scrollWidth - metaActions.clientWidth;
+  if (max <= 0) return;
+  const box = chip.getBoundingClientRect();
+  const rail = metaActions.getBoundingClientRect();
+  const pad = 12; // 高亮那颗两侧各留一点，别顶在边上
+  const left = box.left - rail.left;
+  /* 胶囊比可视区还宽时只能左对齐：否则「左边不够」与「右边超出」会每帧互相
+     触发，条子左右弹。 */
+  if (box.width >= rail.width - pad * 2) {
+    metaActions.scrollLeft = Math.max(0, metaActions.scrollLeft + left - pad);
+    return;
+  }
+  if (left < pad) {
+    metaActions.scrollLeft = Math.max(0, metaActions.scrollLeft + left - pad);
+  } else if (left + box.width > rail.width - pad) {
+    metaActions.scrollLeft = Math.min(
+      max,
+      metaActions.scrollLeft + left + box.width - rail.width + pad
+    );
+  }
+}
+
+/**
  * 关于本站的目录高亮跟着滚动走（和季度标签同一套判定线）。
  * 只在「有跳转点的节」里找当前节 —— 中间隔着没跳转点的短节时，
  * 高亮停在最近越过判定线的那条跳转点上，不会全灭。
@@ -847,7 +886,10 @@ function syncAboutTabs(): void {
   metaActions.querySelectorAll<HTMLElement>('[data-target]').forEach((chip) => {
     const on = chip.dataset.target === current;
     chip.classList.toggle('active', on);
-    if (chip.classList.contains('outline-dash')) chip.tabIndex = on ? 0 : -1;
+    if (chip.classList.contains('outline-dash')) {
+      chip.tabIndex = on ? 0 : -1;
+      if (on) revealChip(chip);
+    }
   });
 }
 
