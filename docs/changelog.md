@@ -599,3 +599,12 @@
 - **宽度取 12px**：比实测的 6px 宽一档 —— 宁可让它在面板底下叠 6px（面板在 DOM 里更靠后、在上层，不影响命中），也不要换个字号或缩放之后又露出一条缝。
 - **不挡正文**：桥落在 `.site-modal-body` 的 `padding-right: 3.1rem` 里。
 - **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 402 项**全过（`modal-rail.test.ts` 新增 1 项钉住这块桥）；`npm run build` 通过。实测 1100×800：逐像素从 974 到 930 全程 `visible/auto`；悬停 → 进面板 → 回短横 → 再进面板四次穿越全程不消失；点面板第二行跳到 26Q2（scrollTop 25525）；指针移到正文后 `hidden/none` 正常收起。
+
+## 2026-12-10 16:16 弹窗面板：鼠标点完收起、焦点还给短横
+
+- **改**：鼠标点面板里的一行跳转后，面板收起、焦点还给当前那颗短横（`dismissRail()`）。
+- **为什么不能只 `focus()`**：面板靠 `:focus-within` 撑开，焦点从行挪回短横后依然「在导轨里」，面板会继续挂在正文上。所以同时挂一道 `is-dismissed`，展开条件写成 `:not(.is-dismissed):hover` / `:not(.is-dismissed):focus-within`。
+- **怎么解除**：`pointerenter`（指针重新进导轨）或键盘方向键——都不该让鼠标点击留下的一笔把键盘用户挡在外面。
+- **顺手修掉的老问题**：Esc 之前只是把焦点从行退回短横，面板并没有收起（同一个 `:focus-within`）。现在 Esc 走 `dismissRail()`，收起 + 焦点回短横一次做完。
+- **`preventScroll`**：短横常在视口中部，默认的 `focus()` 滚动对齐会把弹窗正文挪一下。
+- **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 403 项**全过（`modal-rail.test.ts` 新增 1 项，键盘那条改成钉 `dismissRail`）；`npm run build` 通过。实测 1100×800：悬停→`visible`；点第二行→`is-dismissed` / `hidden` / 焦点 `outline-dash active`（26Q2）；指针移回短横→类被摘掉、`visible`；`ArrowDown` 与 `ArrowRight` 全程可用；`Esc`→`hidden` 且焦点回短横。
