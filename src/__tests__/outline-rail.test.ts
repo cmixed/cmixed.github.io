@@ -73,7 +73,7 @@ describe('浮动大纲', () => {
   it('波峰只由 --grow 表达，脚本不写像素', () => {
     const dash = block('.outline-dash', '--grow');
     expect(dash).toContain('--grow: 0');
-    expect(dash).toContain('opacity: calc(0.45 + var(--grow) * 0.55)');
+    expect(dash).toContain('opacity: calc(0.5 + var(--grow) * 0.5)');
     expect(block('.outline-dash::before', 'width: calc')).toContain(
       'width: calc(var(--outline-base) + var(--grow) * var(--outline-extra))'
     );
@@ -98,13 +98,20 @@ describe('浮动大纲', () => {
     expect(script).not.toContain('items[i].el.getBoundingClientRect()');
   });
 
-  it('当前行是整块淡青，不靠左侧 2px 线；当前短横长半档', () => {
+  it('当前行是整块淡青，不靠左侧 2px 线；当前短横是一枚偏长的键', () => {
     const active = block('.outline-row.is-active', 'background');
     expect(active).toContain('background: var(--wash-accent)');
     expect(active).not.toContain('inset 2px 0 0');
     const dash = block('.outline-dash.is-active::before', 'width: calc');
-    expect(dash).toContain('var(--outline-extra) * 0.55');
+    // 「四分之三档」而不是「半档」：半档的 18px 与波峰最宽的 26px 太接近，
+    // 一眼分不出「当前」和「指针下」
+    expect(dash).toContain('var(--outline-extra) * 0.75');
     expect(dash).toContain('--glow-accent');
+    // 厚度是胶囊的另一半：2px 只读成一根线，3px 起两端才立得住圆头
+    expect(block('.outline-dash::before', 'border-radius')).toContain(
+      'height: calc(3px + var(--grow) * 1.5px)'
+    );
+    expect(dash).toContain('height: 4px');
   });
 
   it('非关键路径：首次滚动 / 指针移动才建，最多等 1.2s', () => {
@@ -222,5 +229,17 @@ describe('浮动大纲', () => {
     expect(block('.outline-dash', '--grow')).toContain('height: 16px');
     // 脚本的 PITCH.desk 与这里的 16px 是同一个数
     expect(script).toContain('desk: 16');
+  });
+
+  it('胶囊分三段明度：已读 / 未读 / 当前，只有当前带色相', () => {
+    // 已读段亮一档但不换色相 —— 整条导轨仍只有一处带色相
+    const read = block('.outline-dash.is-read', 'color');
+    expect(read).toContain('color: var(--ink-2)');
+    expect(read).toContain('max(0.72');
+    // 波峰扫过已读段照样要提亮到 1
+    expect(read).toContain('0.5 + var(--grow) * 0.5');
+    expect(script).toContain("dash.classList.toggle('is-read', i < at)");
+    // 当前段是唯一的色相
+    expect(block('.outline-dash.is-active', 'color')).toContain('color: var(--ink-accent)');
   });
 });

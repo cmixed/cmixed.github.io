@@ -6917,8 +6917,10 @@ html.card-preview-mode [data-card] {
     border: 0;
     background: none;
     color: var(--ink-3);
-    /* 波峰同时提亮：只有长度变化时，扫动在余光里几乎看不出来 */
-    opacity: calc(0.45 + var(--grow) * 0.55);
+    /* 波峰同时提亮：只有长度变化时，扫动在余光里几乎看不出来。
+       底从 0.45 提到 0.5 —— 加厚到 3px 之后，0.45 在亮色主题的近白底上会糊成
+       一片浅灰，仍然读不出「这里有一格」。 */
+    opacity: calc(0.5 + var(--grow) * 0.5);
     cursor: pointer;
     pointer-events: auto;
     outline-offset: 1px;
@@ -6928,7 +6930,11 @@ html.card-preview-mode [data-card] {
 .outline-dash::before {
     content: '';
     width: calc(var(--outline-base) + var(--grow) * var(--outline-extra));
-    height: 2px;
+    /* 厚度也是胶囊的一部分：2px 在 1x 屏上就是两个像素，读成「一根线」而不是
+       「一枚键」。3px 起两端才立得住圆头，与 10px 的长度凑成 10:3 的小棒；
+       波峰同时加厚 1.5px —— 只变长时，隆起在余光里像「拉长」，加厚之后才是「鼓起来」。
+       行高 16px 固定、线在行内居中，厚度变化不推动任何布局。 */
+    height: calc(3px + var(--grow) * 1.5px);
     border-radius: 999px;
     background: currentColor;
 }
@@ -6938,17 +6944,28 @@ html.card-preview-mode [data-card] {
     color: var(--ink-2);
 }
 
+/* 已读的那一段比未读亮一档，明度不同、色相不动 —— 整条导轨仍只有当前节一处带色相。
+   它回答的是「我读到哪了」：滚动时这道明暗分界一路往上走，比「一格青 + 一列灰」
+   更能读出进度。0.72 的下限是给扫过时留的：`max()` 保证波峰经过已读段照样提亮到 1。 */
+.outline-dash.is-read {
+    color: var(--ink-2);
+    opacity: max(0.72, calc(0.5 + var(--grow) * 0.5));
+}
+
 /* 当前章节用强调色：这是整条导轨唯一带色相的信息，别再加第二处。
-   当前短横比静止档长半档、加一道很淡的辉光，扫过时仍能被 --grow 继续拉长。 */
+   长度从「半档」提到「四分之三档」（10 → 22px），厚度再加 1px ——
+   扫过时波峰最宽 26px，半档的 18px 与它太接近，一眼分不出「当前」和「指针下」；
+   拉开之后，当前是一枚偏长的实心键，波峰是一条被拉亮的线。辉光同时收窄
+   （8px → 6px）：3px 粗的线配 8px 光晕会糊成一团。 */
 .outline-dash.is-active {
     color: var(--ink-accent);
     opacity: 1;
 }
 
 .outline-dash.is-active::before {
-    width: calc(var(--outline-base) + var(--outline-extra) * 0.55);
-    height: 2.5px;
-    box-shadow: 0 0 8px var(--glow-accent);
+    width: calc(var(--outline-base) + var(--outline-extra) * 0.75);
+    height: 4px;
+    box-shadow: 0 0 6px var(--glow-accent);
 }
 
 /* --- 完整大纲面板：浮层，坐在导轨左侧 --- */
@@ -7096,6 +7113,16 @@ html.card-preview-mode [data-card] {
 
     .outline-dash {
         height: 22px;
+    }
+
+    /* 手指看不出 3px 的线，触屏再厚一档：4px 的圆头小棒、当前节 5px，
+       与「一格 22px」的比例正好是一排刻度。波峰同样加厚 1.5px。 */
+    .outline-dash::before {
+        height: calc(4px + var(--grow) * 1.5px);
+    }
+
+    .outline-dash.is-active::before {
+        height: 5px;
     }
 
     /* 紧凑档在触屏上只收间距：hit 高度跌到个位数就点不中了 */

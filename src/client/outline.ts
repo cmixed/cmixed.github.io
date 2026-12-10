@@ -310,6 +310,9 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     const at = owner[itemIndex];
     dashNodes.forEach((dash, i) => {
       dash.classList.toggle('is-active', i === at);
+      /* 已读那一段比未读亮一档（明度不同、色相不动）：滚动时这道分界一路往上走，
+         比「一格青 + 一列灰」更能读出进度。 */
+      dash.classList.toggle('is-read', i < at);
       dash.tabIndex = i === at ? 0 : -1;
     });
     rows.forEach((row, i) => row.classList.toggle('is-active', i === itemIndex));
