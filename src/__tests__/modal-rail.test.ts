@@ -131,4 +131,17 @@ describe('弹窗右侧浮动导轨', () => {
       "if (event.key !== 'Escape') metaActions.classList.remove('is-dismissed')"
     );
   });
+
+  it('点完收起可关掉：开关放行鼠标点击，但 Esc 照收', () => {
+    /* 设置里新增的「点完目录就收起」关掉时，点一条只跳转、面板留着，
+       用户能接着点下一节。但 Esc 是明确的收起意图，不能被开关堵死 ——
+       否则面板在键盘上就没有出口了，所以 dismissRail 必须带 force 分支。 */
+    expect(main).toContain('function dismissRail(force = false): void');
+    expect(main).toContain(
+      "if (!force && document.documentElement.hasAttribute('data-rail-stay-open')) return;"
+    );
+    expect(main).toContain('dismissRail(true);');
+    // 鼠标路径保持不带参：受开关约束
+    expect(main).toContain('dismissRail();');
+  });
 });

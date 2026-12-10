@@ -76,6 +76,9 @@
       '<rect x="4.6" y="5.6" width="9.8" height="13" rx="1.8"/><path d="M7.8 3.6h9.4a2 2 0 0 1 2 2v10.8"/>',
     /* 右侧大纲：三条右对齐的短横，和页面右缘的导轨同一形态。 */
     outline: '<path d="M12.6 7h6.8"/><path d="M15.2 12h4.2"/><path d="M17.4 17h2"/>',
+    /* 点完收起：面板边缘 + 向左折的箭头，读成「把这块收回去」。 */
+    collapse:
+      '<path d="M19.2 5.4v13.2"/><path d="M14.4 12H4.8"/><path d="m9.6 7.2-4.8 4.8 4.8 4.8"/>',
   } as const;
 
   type IconName = keyof typeof ICONS;
@@ -458,6 +461,11 @@
       <span class="settings-row-icon">${svg('outline')}</span>
       <span class="settings-row-text"><span class="settings-row-label">显示右侧大纲</span><span class="settings-row-hint">页面右侧的浮动目录条</span></span>
       <span class="settings-switch" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="settings-row" role="switch" aria-checked="true" data-setting="railDismiss">
+      <span class="settings-row-icon">${svg('collapse')}</span>
+      <span class="settings-row-text"><span class="settings-row-label">点完目录就收起</span><span class="settings-row-hint">弹窗右侧大纲点一条后关上，焦点回到短横</span></span>
+      <span class="settings-switch" aria-hidden="true"></span>
     </button>`;
   document.body.append(settingsPanel);
 
@@ -465,6 +473,7 @@
   const PIN_KEY = 'pins';
   const DOCK_PAGES_KEY = 'dockPages';
   const OUTLINE_KEY = 'outline';
+  const RAIL_DISMISS_KEY = 'railDismiss';
 
   function setRow(key: string, on: boolean): void {
     settingsPanel
@@ -558,15 +567,27 @@
     setRow('outline', show);
   }
 
+  /* 弹窗导轨点完一条是否立即收起。属性取反存的：`data-rail-stay-open` 在，
+     就表示「保持展开」。默认没有这个属性 —— 与脚本没跑起来时一致，
+     旧行为（点完还开着）不会因为这段代码出错而悄悄变回来。
+     它是给 main.ts 读的（`dismissRail()`）：两个 bundle 之间只靠 <html> 上的
+     属性通信，没有共享模块。 */
+  function applyRailDismiss(on: boolean): void {
+    document.documentElement.toggleAttribute('data-rail-stay-open', !on);
+    setRow('railDismiss', on);
+  }
+
   let dockOn = true;
   let pinsOn = true;
   let dockPagesOn = true;
   let outlineOn = true;
+  let railDismissOn = true;
   try {
     dockOn = localStorage.getItem(DOCK_KEY) !== 'off';
     pinsOn = localStorage.getItem(PIN_KEY) !== 'off';
     dockPagesOn = localStorage.getItem(DOCK_PAGES_KEY) !== 'off';
     outlineOn = localStorage.getItem(OUTLINE_KEY) !== 'off';
+    railDismissOn = localStorage.getItem(RAIL_DISMISS_KEY) !== 'off';
   } catch {
     // 隐私模式下 localStorage 不可用，按默认显示处理
   }
@@ -613,6 +634,16 @@
       applyOutline(outlineOn);
       try {
         localStorage.setItem(OUTLINE_KEY, outlineOn ? 'on' : 'off');
+      } catch {
+        // 同上
+      }
+      return;
+    }
+    if (key === 'railDismiss') {
+      railDismissOn = next;
+      applyRailDismiss(railDismissOn);
+      try {
+        localStorage.setItem(RAIL_DISMISS_KEY, railDismissOn ? 'on' : 'off');
       } catch {
         // 同上
       }
@@ -753,4 +784,7 @@
   applyPins(pinsOn);
   applyDockPages(dockPagesOn);
   applyOutline(outlineOn);
+  /* 这个开关只有 main.ts 会读（`dismissRail()`），但属性必须在用户打开第一个
+     弹窗之前就落好，否则第一次点目录还是老行为。 */
+  applyRailDismiss(railDismissOn);
 })();

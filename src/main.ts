@@ -953,8 +953,12 @@ function ensureQuarter(quarter: string): void {
  *  要求回到短横，面板先收起；指针重新进入导轨、或键盘按方向键时摘掉，回到原行为。
  *  `preventScroll` 是必需的：短横常在视口中部，默认的滚动对齐会把弹窗正文挪一下。
  */
-function dismissRail(): void {
+function dismissRail(force = false): void {
   if (!metaActions) return;
+  /* 设置里的「点完目录就收起」关掉时保持原样：焦点留在那一行上，
+     键盘可以接着按 ↓ 继续浏览。属性由 fab.ts 写（默认不存在 = 收起）。
+     Esc 传 force：收起是明确的键盘意图，不能被这个开关堵掉，否则面板没有出口。 */
+  if (!force && document.documentElement.hasAttribute('data-rail-stay-open')) return;
   metaActions.classList.add('is-dismissed');
   metaActions.querySelector<HTMLElement>('.outline-dash.active')?.focus({ preventScroll: true });
 }
@@ -1006,7 +1010,7 @@ metaActions?.addEventListener('keydown', (event) => {
       event.preventDefault();
       /* 纯 CSS 的 `:focus-within` 收不起面板 —— 焦点退回短横后仍算「在导轨里」。
          走 dismissRail：焦点回短横的同时挂上收起态，Esc 才是真的收起。 */
-      dismissRail();
+      dismissRail(true);
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
