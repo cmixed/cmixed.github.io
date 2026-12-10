@@ -15,21 +15,26 @@ description: 按当前 D 盘实际目录与 winget 安装记录整理的 Windows
 
 ```text
 D:\
-├─ usr\
+├─ usr\                    Linux 风格的程序前缀
 │  ├─ bin\                 软件、winget 软件安装包
 │  ├─ fun\                 游戏、游戏平台
 │  └─ local\bin\           便携软件快捷方式
-├─ home\cmixed\
+├─ etc\                    配置文件（对应 Linux /etc）
+├─ home\cmixed\            用户数据与工作区
 │  ├─ code\                语言项目
 │  ├─ project\             项目
 │  ├─ system\              包括字体
 │  ├─ Documents\           文档、Obsidian 等知识库软件仓库
 │  ├─ Desktop\             学校事务 / 学校课程 / extra
 │  ├─ Pictures\            壁纸 / 手机图片 / 档案
-│  ├─ Music\  Videos\
+│  └─ Music\  Videos\
 ├─ lib\                    cargo / pixi / uv 等包管理工具缓存
 ├─ opt\driver_bak\         驱动备份
-└─ tmp\                    临时目录
+├─ var\                    运行数据与缓存
+│  ├─ cache\               应用缓存（QQ 音乐 / 微信 / 腾讯会议 / Bandizip 等）
+│  └─ lib\containers\do\  WSL / Docker 的 ext4.vhdx
+├─ tmp\                    临时目录
+└─ ...
 ```
 
 **命名约定**：`usr/bin` 下每个软件一个目录，目录名尽量保持 `PackageId` 或原安装名；**不改成中文名**。winget 的卸载、升级和开始菜单快捷方式都按这个路径工作，改名会让它们找不到程序。中文说明只写在本清单里。
@@ -140,6 +145,18 @@ C 盘只留**系统级、驱动、Office / Visual Studio / WSL** 这类不适合
 - `Desktop`：学校事务 / 学校课程 / extra
 - `Pictures`、`Music`、`Videos`：个人媒体
 
+## D:\etc 与 D:\var
+
+这一层是照着 Linux 的目录职责做的，不按「哪个软件」分：
+
+- **`D:\etc`**：配置文件位。对应 Linux `/etc`，放应用配置、脚本、服务的环境文件；当前是空目录，后续新增长期配置时优先放这里，不再散落到软件安装目录。
+- **`D:\var\cache`**：应用缓存。当前有 Bandizip、FilmCraft、QQ 音乐、Tencent Files、TencentMeeting、微信（`xwechat_files`）等。
+  - QQ 音乐 / Bandizip 等纯缓存可以清；
+  - `xwechat_files` 里可能混有微信聊天数据，不能按「缓存」整目录删除。
+- **`D:\var\lib\containers\do\ext4.vhdx`**：WSL / Docker 的虚拟磁盘，当前约 59GB。**不要当临时文件删**；WSL 发版迁移或扩容时先备份。
+- **`D:\var\lib\containers_bak\do.tar.gz`**：上面的备份归档，当前约 23GB；确认新虚拟机可用前不要清。
+- **`D:\var\lib\containers\do\shortcut.ico`**：启动入口图标，随虚拟磁盘保留。
+
 ## winget 安装记录
 
 当前 `D:\usr\bin` 中能从 winget 记录对上版本的软件：
@@ -175,3 +192,4 @@ C 盘只留**系统级、驱动、Office / Visual Studio / WSL** 这类不适合
 2. 每月执行一次 `winget list`，更新本文的 winget 表；需要备份时用 `winget export -o D:\home\cmixed\Documents\winget-packages.json`。
 3. 新增分类时先看 `D:\usr\bin` 的实际目录，不凭旧清单猜路径。
 4. 删除软件前先看 `D:\usr\bin` 对应目录；旧 `D:\base\winget` 只作历史记录，不再当作安装位置。
+5. `D:\var\cache` 可定期清理；`D:\var\lib\containers`（WSL / Docker 虚拟磁盘）不能当缓存删；`D:\etc` 只放配置，不塞安装包。
