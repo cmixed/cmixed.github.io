@@ -590,3 +590,12 @@
 - **不动桌面**：竖排导轨的可滚距离是 `scrollWidth - clientWidth = 0`（实测 26 / 26），函数第一行返回。
 - **边界**：胶囊比可视区还宽时只左对齐，否则「左边不够」与「右边超出」每帧互相触发、条子左右弹。
 - **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 401 项**全过（`modal-rail.test.ts` 新增 1 项，钉住 revealChip / 不用 scrollIntoView / 两处调用 / 竖向早退）；`npm run build` 通过。实测 430×800：「关于本站」滚到 0 / 25 / 50 / 75 / 100%，高亮依次 技术栈 / 设计说明 / 设计说明 / 构建 / License，`scrollLeft` 0 → 21 → 455，`insideLeft` 与 `insideRight` 全程 true；1100×800 桌面 `scrollLeft` 恒 0。
+
+## 2026-12-10 16:10 弹窗面板够不着：补一块 hover 桥
+
+- **问题**：面板 `right: 100%` + `margin-right: 10px`，与短横之间留下 6px 既不属于短横也不属于面板的死区。指针一进去，`.site-modal-actions:hover` 就断了，面板立刻 `visibility: hidden` —— 比指针快一步。移动快、事件稀疏时能「跳」过去，移动慢就停在死区里，于是表现成「有时候能移到面板上，有时候还没到就消失」。
+- **实测**：短横右缘 975 / 导轨左缘 953 / 面板右缘 947。逐像素向左，954 还是 `visible/auto`，952 就成了 `hidden/none`，之后 950 / 948 / 946 一路进不去。
+- **修法**：`.site-modal-actions::before` 铺一块 `right: 100%; width: 12px; pointer-events: auto` 的透明命中区。页面大纲那条是 JS 的 180ms 宽限计时器（`outline.ts` 的 `CLOSE_MS`）补的同一座桥，弹窗是纯 CSS 悬停，只能靠命中区。
+- **宽度取 12px**：比实测的 6px 宽一档 —— 宁可让它在面板底下叠 6px（面板在 DOM 里更靠后、在上层，不影响命中），也不要换个字号或缩放之后又露出一条缝。
+- **不挡正文**：桥落在 `.site-modal-body` 的 `padding-right: 3.1rem` 里。
+- **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 402 项**全过（`modal-rail.test.ts` 新增 1 项钉住这块桥）；`npm run build` 通过。实测 1100×800：逐像素从 974 到 930 全程 `visible/auto`；悬停 → 进面板 → 回短横 → 再进面板四次穿越全程不消失；点面板第二行跳到 26Q2（scrollTop 25525）；指针移到正文后 `hidden/none` 正常收起。
