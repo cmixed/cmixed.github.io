@@ -16,19 +16,19 @@ description: 按当前 D 盘实际目录与 winget 安装记录整理的 Windows
 ```text
 D:\
 ├─ usr\
-│  ├─ bin\                 winget / 便携软件，一包一目录
-│  ├─ fun\                 游戏与游戏平台
-│  └─ local\bin\           Magpie 快捷方式
+│  ├─ bin\                 软件、winget 软件安装包
+│  ├─ fun\                 游戏、游戏平台
+│  └─ local\bin\           便携软件快捷方式
 ├─ home\cmixed\
-│  ├─ code\                cs / cxx / py / rs / ts / vs
-│  ├─ project\             craft-anything / InnoSetup / Resolve Project Library
-│  ├─ system\              字体
-│  ├─ Documents\           Obsidian 仓库与文档
+│  ├─ code\                语言项目
+│  ├─ project\             项目
+│  ├─ system\              包括字体
+│  ├─ Documents\           文档、Obsidian 等知识库软件仓库
 │  ├─ Desktop\             学校事务 / 学校课程 / extra
 │  ├─ Pictures\            壁纸 / 手机图片 / 档案
 │  ├─ Music\  Videos\
-├─ lib\                    cargo / pixi / uv 缓存
-├─ opt\driver_bak\         驱动备份（网卡 / Eagle / VS Code）
+├─ lib\                    cargo / pixi / uv 等包管理工具缓存
+├─ opt\driver_bak\         驱动备份
 └─ tmp\                    临时目录
 ```
 
