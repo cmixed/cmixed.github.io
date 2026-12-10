@@ -2633,6 +2633,24 @@ footer::before {
     pointer-events: auto;
 }
 
+/* 面板与短横之间那道 margin 是 hover 的死区：指针一穿过去，父级 :hover 就断了，
+   面板立刻 visibility: hidden —— 比指针快一步，手停下就永远到不了面板。
+   实测短横右缘 975 / 导轨左缘 953 / 面板右缘 947，中间 6px：指针走到 952 就
+   是 hidden，之后 950 / 948 / 946 一路都进不去。
+   页面右缘那条大纲用 JS 的 180ms 宽限计时器补这座桥（见 outline.ts 的 CLOSE_MS）；
+   弹窗这套是纯 CSS 悬停，只能靠一块透明命中区。宽度取 12px，比实测的 6px 宽一档
+   —— 宁可让它在面板底下叠 6px（面板在 DOM 里更靠后、在上层，不影响命中），
+   也不要换个字号 / 缩放之后又露出一条缝。 */
+.site-modal-actions::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 12px;
+    pointer-events: auto;
+}
+
 /* 弹窗里没有「指针扫过」的波峰逻辑，悬停只让当前短横长到最长一档 */
 .site-modal-actions .outline-dash:hover {
     --grow: 1;

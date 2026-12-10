@@ -51,6 +51,20 @@ describe('弹窗右侧浮动导轨', () => {
     expect(css).toContain('background-color: var(--surface-popover)');
   });
 
+  it('面板与短横之间没有 hover 死区', () => {
+    /* 指针穿过面板与短横之间那道 margin 时，父级 :hover 已经断了，面板立刻
+       visibility: hidden —— 比指针快一步。表现就是「有时候能移到面板上，
+       有时候还没到就消失」。页面大纲用 JS 的 180ms 宽限计时器补这座桥
+       （outline.ts 的 CLOSE_MS），弹窗这套是纯 CSS 悬停，只能靠一块透明命中区。 */
+    const start = css.indexOf('.site-modal-actions::before {');
+    expect(start, '缺了这块桥，面板就永远够不着').toBeGreaterThan(-1);
+    const bridge = css.slice(start, css.indexOf('}', start));
+    expect(bridge).toContain('position: absolute');
+    expect(bridge).toContain('right: 100%');
+    expect(bridge).toContain('pointer-events: auto');
+    expect(bridge).toContain('width: 12px');
+  });
+
   it('正文给导轨让出安全带，窄屏收回', () => {
     expect(css).toContain('.site-modal.has-rail .site-modal-body');
     expect(css).toMatch(/\.site-modal\.has-rail \.site-modal-body \{\s*padding-right: 3\.1rem/);
