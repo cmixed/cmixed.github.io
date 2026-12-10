@@ -608,3 +608,14 @@
 - **顺手修掉的老问题**：Esc 之前只是把焦点从行退回短横，面板并没有收起（同一个 `:focus-within`）。现在 Esc 走 `dismissRail()`，收起 + 焦点回短横一次做完。
 - **`preventScroll`**：短横常在视口中部，默认的 `focus()` 滚动对齐会把弹窗正文挪一下。
 - **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 403 项**全过（`modal-rail.test.ts` 新增 1 项，键盘那条改成钉 `dismissRail`）；`npm run build` 通过。实测 1100×800：悬停→`visible`；点第二行→`is-dismissed` / `hidden` / 焦点 `outline-dash active`（26Q2）；指针移回短横→类被摘掉、`visible`；`ArrowDown` 与 `ArrowRight` 全程可用；`Esc`→`hidden` 且焦点回短横。
+
+## 2026-12-10 16:35 两个弹窗都能点完收起，并给这行为一个开关
+
+- **两个弹窗共用一条通路**：关于本站走 `[data-target]`、更新日志走 `[data-quarter]`，都在 `#siteModalActions` 的同一个 click 委托里收尾，所以上一轮加进 `dismissRail()` 的收起行为本来就同时覆盖两个弹窗。这一轮把它明确下来并补了护栏，不必各写一套。
+- **新增设置行 `railDismiss`「点完目录就收起」**（默认开，`localStorage['railDismiss']`）：关掉之后点一条只跳转、面板留着，可以接着点下一节；焦点留在那一行上，键盘 ↓ 能继续走。
+- **跨 bundle 只靠 `<html>` 属性**：`fab.ts` 与 `main.ts` 是两个入口，没有共享模块。开关状态写成 `document.documentElement.toggleAttribute('data-rail-stay-open', !on)`，`main.ts` 读它决定要不要收起。**取反存**是刻意的 —— 没有属性 = 收起，与脚本没跑起来时的旧行为一致，这段代码出问题也不会悄悄把行为翻面。
+- **Esc 不受开关约束**：`dismissRail(force = false)`，Esc 传 `true`。否则关掉开关后面板在键盘上就没有出口了 —— 收起是明确的键盘意图，不该被一个「鼠标习惯」的偏好堵住。
+- **图标**：新增 `collapse`（面板边缘 + 向左折的箭头），与「显示右侧大纲」那颗三条右对齐短横区分开。
+- **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 405 项**全过（`modal-rail.test.ts` 新增「开关放行鼠标点击、Esc 照收」；`nav-settings.test.ts` 由四行改五行并钉住属性写法）；`npm run build` 通过。实测 1100×800：
+  - 开关关：点「主要特性」→ `dismissed:false` / `panel:visible` / 焦点 `outline-row active` / 高亮跟到「主要特性」；按 Esc → `dismissed:true` / `hidden` / 焦点回 `outline-dash active`。更新日志同理（点 `26Q4` → 面板仍开、焦点在行；Esc 收起）。
+  - 开关开：点第二行 → `dismissed:true` / `hidden` / 焦点回短横，与上一轮一致。
