@@ -582,3 +582,11 @@
 - **静止底提亮**：不透明度 0.45 → 0.5 —— 加厚之后 0.45 在亮色主题的近白底上会糊成一片浅灰，仍读不出「这里有一格」。
 - **不动布局**：线在 16px（触屏 22px）的行内居中，厚度变化不推动任何东西。
 - **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 400 项**全过（大纲 21 项，新增「胶囊分三段明度」）；`npm run build` 通过；`npm run check:cls` 全页 drift 0。实测：桌面静止 10×3 / 当前 22×4 / 波峰 26×4.5（衰减 22×4.1、15×3.5）；触屏 14×4 / 18.5×5 / 20×5.5；滚到 35% 时 16 格里 4 格 `is-read`（opacity 0.72、`#3f5656`），滚到 100% 时 15 格。
+
+## 2026-12-10 14:22 弹窗胶囊条跟着高亮自己滚
+
+- **问题**：≤600px 时弹窗导轨是一条横排胶囊（`overflow-x: auto`，13 条章节名 817px 宽、可视 362px）。滚动正文只换 `active` 底色、条子不动，读到「内容维护」「License」这些靠后的节时高亮在屏幕右缘之外 —— 看到的只有「有高亮逻辑、没有高亮」。
+- **修法**：`syncAboutTabs()` / `syncQuarterTabs()` 命中当前项时调 `revealChip()`，按 chip 与容器的 rect 差算 `scrollLeft`，两侧各留 12px。**不用 `scrollIntoView`** —— 它会连带滚动祖先，弹窗正文跟着跳一下（`scrollToSection` 踩过同一个坑）。
+- **不动桌面**：竖排导轨的可滚距离是 `scrollWidth - clientWidth = 0`（实测 26 / 26），函数第一行返回。
+- **边界**：胶囊比可视区还宽时只左对齐，否则「左边不够」与「右边超出」每帧互相触发、条子左右弹。
+- **验证**：`npx vp check` 通过；`npx vp test run` **48 文件 / 401 项**全过（`modal-rail.test.ts` 新增 1 项，钉住 revealChip / 不用 scrollIntoView / 两处调用 / 竖向早退）；`npm run build` 通过。实测 430×800：「关于本站」滚到 0 / 25 / 50 / 75 / 100%，高亮依次 技术栈 / 设计说明 / 设计说明 / 构建 / License，`scrollLeft` 0 → 21 → 455，`insideLeft` 与 `insideRight` 全程 true；1100×800 桌面 `scrollLeft` 恒 0。
