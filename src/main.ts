@@ -945,6 +945,24 @@ function ensureQuarter(quarter: string): void {
 
 /* 季度/目录按钮常驻在标题行，不随正文重渲染消失，所以事件只绑一次。
    绑在容器上做委托，重建按钮也不用重新绑。 */
+
+/** 鼠标点完一行：面板收起、焦点还给当前短横。
+ *
+ *  面板是靠 `:focus-within` 撑开的，焦点只要还在导轨里就不会收 —— 鼠标点完之后
+ *  那块面板会一直挡在正文上。这里给导轨挂一道 `is-dismissed` 抑制，焦点按用户
+ *  要求回到短横，面板先收起；指针重新进入导轨、或键盘按方向键时摘掉，回到原行为。
+ *  `preventScroll` 是必需的：短横常在视口中部，默认的滚动对齐会把弹窗正文挪一下。
+ */
+function dismissRail(): void {
+  if (!metaActions) return;
+  metaActions.classList.add('is-dismissed');
+  metaActions.querySelector<HTMLElement>('.outline-dash.active')?.focus({ preventScroll: true });
+}
+
+metaActions?.addEventListener('pointerenter', () => {
+  metaActions.classList.remove('is-dismissed');
+});
+
 metaActions?.addEventListener('click', (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -954,6 +972,7 @@ metaActions?.addEventListener('click', (event) => {
   const sectionId = button?.dataset.target;
   if (sectionId) {
     scrollToSection(sectionId);
+    dismissRail();
     return;
   }
 
@@ -961,8 +980,12 @@ metaActions?.addEventListener('click', (event) => {
   const quarter = button?.dataset.quarter;
   if (!quarter) return;
   ensureQuarter(quarter);
-  /* 补内容会重置滚动位置，等下一帧布局稳定再跳 */
-  requestAnimationFrame(() => scrollToQuarter(quarter));
+  /* 补内容会重置滚动位置，等下一帧布局稳定再跳；收起等跳完 —— 那时
+     syncQuarterTabs 才把 active 挪到新季度上，焦点要交给那颗新短横。 */
+  requestAnimationFrame(() => {
+    scrollToQuarter(quarter);
+    dismissRail();
+  });
 });
 
 /** 导轨键盘：短横之间上下移动，右键 / 回车展开面板并进入当前行；
@@ -975,11 +998,15 @@ metaActions?.addEventListener('keydown', (event) => {
   if (!dash && !row) return;
   const dashes = [...metaActions.querySelectorAll<HTMLElement>('.outline-dash')];
   const rows = [...metaActions.querySelectorAll<HTMLElement>('.outline-row')];
+  /* 键盘接管：除了 Esc（它是「收起」），任何方向键 / 展开键都摘掉鼠标点击留下的
+     收起态，让面板照旧跟着焦点走。 */
+  if (event.key !== 'Escape') metaActions.classList.remove('is-dismissed');
   if (row) {
     if (event.key === 'Escape') {
       event.preventDefault();
-      const active = dashes.find((item) => item.classList.contains('active')) || dashes[0];
-      active?.focus();
+      /* 纯 CSS 的 `:focus-within` 收不起面板 —— 焦点退回短横后仍算「在导轨里」。
+         走 dismissRail：焦点回短横的同时挂上收起态，Esc 才是真的收起。 */
+      dismissRail();
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;

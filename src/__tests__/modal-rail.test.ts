@@ -46,8 +46,8 @@ describe('弹窗右侧浮动导轨', () => {
     expect(panel).toContain('visibility: hidden');
     expect(panel).toContain('opacity: 0');
     expect(panel).toContain('pointer-events: none');
-    expect(css).toContain('.site-modal-actions:hover .outline-panel');
-    expect(css).toContain('.site-modal-actions:focus-within .outline-panel');
+    expect(css).toContain('.site-modal-actions:not(.is-dismissed):hover .outline-panel');
+    expect(css).toContain('.site-modal-actions:not(.is-dismissed):focus-within .outline-panel');
     expect(css).toContain('background-color: var(--surface-popover)');
   });
 
@@ -108,11 +108,27 @@ describe('弹窗右侧浮动导轨', () => {
     expect(main).toContain('if (max <= 0) return;');
   });
 
-  it('键盘：短横 / 行方向键移动，Esc 回短横', () => {
+  it('键盘：短横 / 行方向键移动，Esc 真的收起', () => {
     expect(main).toContain("event.key === 'ArrowDown'");
     expect(main).toContain("'ArrowUp'");
     expect(main).toContain("event.key === 'ArrowRight'");
     expect(main).toContain("event.key === 'Escape'");
-    expect(main).toContain('dashes.find');
+    // 纯 CSS 的 :focus-within 收不起面板（焦点退回短横后仍算「在导轨里」），
+    // Esc 必须走 dismissRail 才收得掉
+    expect(main).toContain('function dismissRail');
+    expect(main).toContain("classList.add('is-dismissed')");
+    expect(main).toContain('dismissRail();');
+  });
+
+  it('鼠标点完一行：面板收起，焦点还给短横', () => {
+    // 焦点还给短横之后 :focus-within 依然成立，所以要用 is-dismissed 抑制
+    expect(main).toContain('focus({ preventScroll: true })');
+    expect(main).toContain('.outline-dash.active');
+    // 指针重新进入导轨就摘掉抑制，回到「悬停即展开」
+    expect(main).toContain("metaActions?.addEventListener('pointerenter'");
+    // 键盘方向键同样摘掉，面板照旧跟着焦点走
+    expect(main).toContain(
+      "if (event.key !== 'Escape') metaActions.classList.remove('is-dismissed')"
+    );
   });
 });

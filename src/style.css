@@ -2667,8 +2667,11 @@ footer::before {
     box-shadow: 0 0 8px var(--glow-accent);
 }
 
-/* 面板默认收起；指针或焦点进入整条导轨时向左展开。面板本身必须不透明，
-   与页面大纲同一条理由：它压在正文上。 */
+/* 面板默认收起；指针或键盘焦点进入整条导轨时向左展开。面板本身必须不透明，
+   与页面大纲同一条理由：它压在正文上。
+   `.is-dismissed` 是「鼠标刚点完一行」的抑制态：焦点按用户要求还给短横，
+   但 `:focus-within` 会因此继续成立、面板一直挡在正文上。指针重新进入导轨
+   或键盘按方向键时由脚本摘掉这个类，回到原来的行为。 */
 .site-modal-actions .outline-panel {
     top: 50%;
     right: 100%;
@@ -2679,8 +2682,8 @@ footer::before {
     pointer-events: none;
 }
 
-.site-modal-actions:hover .outline-panel,
-.site-modal-actions:focus-within .outline-panel {
+.site-modal-actions:not(.is-dismissed):hover .outline-panel,
+.site-modal-actions:not(.is-dismissed):focus-within .outline-panel {
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
