@@ -2,7 +2,7 @@
   {
     "group": "语言",
     "items": [
-      { "name": "Modern C++ (C++17/23)", "project": "zcol" },
+      { "name": "Modern C++ (C++17/23)", "project": "route" },
       { "name": "Rust", "project": "ra2-clicker" },
       { "name": "Python 3", "project": "srs" },
       { "name": "TypeScript", "project": "cmixed.github.io" },
@@ -14,7 +14,7 @@
     "items": [
       { "name": "Linux" },
       { "name": "Low-level Architecture" },
-      { "name": "Large-Scale C++ Design", "project": "zcol" },
+      { "name": "Large-Scale C++ Design", "project": "route" },
       { "name": "Performance Optimization" },
       { "name": "Multithreading", "project": "route" },
       { "name": "Reverse Engineering" }
@@ -24,14 +24,14 @@
     "group": "AI 与数据",
     "items": [
       { "name": "LLM & RAG", "project": "srs" },
-      { "name": "Agent / LangGraph" },
+      { "name": "Agent / LangGraph", "project": "team-kb-agent" },
       { "name": "Vector Database", "project": "srs" }
     ]
   },
   {
     "group": "工程与工具",
     "items": [
-      { "name": "Library / API Design", "project": "zcol" },
+      { "name": "Library / API Design", "project": "route" },
       { "name": "CLI Tool Development" },
       { "name": "Algorithm Design", "project": "route" },
       { "name": "Frontend Build (Vite+)", "project": "cmixed.github.io" }
