@@ -827,3 +827,10 @@
 - **同步链路**：`scripts/sync-projects.ts` 读取各仓库公开的 GitHub Contents API（本站读本地文件），校验后只更新展示字段，保留 `id` / `title` / `url` 与顺序；仓库尚未添加卡片只提示并保留旧内容，卡片非法则报错且不覆盖。支持 `--check` 只检查不写盘。
 - **触发方式**：新增 `.github/workflows/sync-projects.yml`，每天定时 + 手动触发，有变化时提交 `chore(projects): sync project descriptions` 并推送触发部署；现有部署构建前也跑一次同步，失败不阻塞部署（仍用已提交的描述）。
 - **回归防线**：`src/__tests__/project-card.test.ts` 钉住本站本地卡片与 `projects.json` 一致、所有条目满足字段约束、`projects.json` 排版稳定、校验/合并/URL 解析规则、定时与部署 workflow 顺序；`docs/standards.md` 的单一来源表、命令表与文档地图同步更新，`docs/project-card.md` 纳入 markdownlint 检查范围。
+
+## 2026-12-22 16:05 项目清单改用 TOML，`priority` 决定排序，展示字段留本地保底
+
+- **格式迁移**：`src/data/projects.json` 换成 `src/data/projects.toml`（`[[projects]]` 数组表），新增必填整数 `priority`，首页按 `priority` 从高到低排序，同值保持文件顺序；同步脚本只改展示字段，`id` / `title` / `url` / `priority` 与排序由本站持有。取代上一轮「展示顺序由 `projects.json` 文件顺序决定」的约定。
+- **保底值**：`projects.toml` 里的 `subtitle` / `desc` / `language` / `platform` / `tags` 保留为本地保底；网页端描述优先来自各项目仓库的 `.github/project-card.json`，由 `pnpm sync:projects` 校验后覆盖写回 TOML，仓库缺卡片、格式非法或同步失败时仍显示保底内容。
+- **构建期注入**：新增 `scripts/project-data.ts` 读取并校验 TOML，经 `virtual:projects` 给 `src/main.ts` 提供已排序数组；浏览器端不打包 `smol-toml`。`scripts/sync-projects.ts` 改为读写 `projects.toml`，定时 workflow 的变更检测同步跟随。
+- **回归防线**：`project-card.test.ts` 新增 TOML 解析、`priority` 排序（含同值稳定）、合并保留 `priority`、危险字段拒绝与排版稳定性断言；`skills-data.test.ts` 改从 `projects.toml` 读项目 id；`AGENTS.md`、`README.md`、`docs/standards.md`、`docs/design.md` 的现行说明同步更新。

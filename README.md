@@ -83,7 +83,7 @@
 │   ├── main.ts          # 主站交互：主题接线、导航、搜索、项目与技能渲染、悬浮框（页脚 + 首页入口）
 │   ├── client/          # 全站共用的经典脚本源码（TS）：theme / cursor / search / sort / filter-panel / fab / scrollbar / keys / caret / focus-scroll / card-popover / card-preview / card-action / outline
 │   ├── style.css        # 全站样式、Mica Alt 材质与 Markdown 正文排版（.md-body，token 的唯一来源）
-│   ├── data/            # projects.json / skills.json / quarter-summaries.toml（主页卡片与季度总结的内容源）
+│   ├── data/            # projects.toml / skills.json / quarter-summaries.toml（主页卡片与季度总结的内容源）
 │   ├── __tests__/       # 单测：构建工具、图标、站点元数据、技能与项目 id 的一致性，以及导航 / 筛选 / 浮坞 / 弹窗材质的回归（nav-meta-rss.test.ts、fab-dock.test.ts、changelog-layout.test.ts 等）
 │   └── lib/             # 卡片渲染 card.ts、构建工具（front-matter / 模板 / 日期 / git）与图标单一来源 icons.ts
 ├── blog/
@@ -110,8 +110,9 @@
 │   ├── client-scripts.ts    # src/client/*.ts → dist/{theme,cursor,ui,list}.js（固定文件名，按共用场景分组）
 │   ├── icon-tokens.ts       # HTML 里的 {{icon:…}} → 内联 SVG（首页 Vite 入口）
 │   ├── site-meta.ts         # README + git log → dist/site-about.json / site-commits.json（页脚两个悬浮框）
-│   ├── sync-projects.ts     # 拉取各项目仓库 .github/project-card.json → src/data/projects.json
-│   ├── project-card.ts      # 项目卡片字段约束、校验与序列化纯函数
+│   ├── sync-projects.ts     # 拉取各项目仓库 .github/project-card.json → src/data/projects.toml
+│   ├── project-card.ts      # 项目卡片字段约束、校验与合并纯函数
+│   ├── project-data.ts      # projects.toml 解析、priority 排序、序列化与 virtual:projects 虚拟模块
 │   ├── build-color-docs.ts  # style.css 的颜色 token → docs/colors.md（新增 token 未归组会报错）
 │   ├── inline-tokens.ts     # 把暗色 token 注入 public/404.html（那一页不加载 style.css）
 │   ├── build-brand-icons.ts # 语言 / 平台品牌图标 → src/lib/brand-icons.ts
@@ -228,7 +229,7 @@ tags: [标签1, 标签2]
 
 ### 项目卡片说明
 
-首页项目卡片的展示内容（`subtitle` / `desc` / `language` / `platform` / `tags`）来自每个项目仓库的 `.github/project-card.json`，由 `vp run sync:projects` 校验并同步到 `src/data/projects.json`；`id` / `title` / `url` 与顺序由本站保留。每天定时检查，有变化时自动提交并部署；可直接复制给其他项目仓库 AI 的约束文档见 [`docs/project-card.md`](docs/project-card.md)。
+首页项目清单在 `src/data/projects.toml`，`priority` 数值越大越靠前（同值按文件顺序）。展示内容（`subtitle` / `desc` / `language` / `platform` / `tags`）会由 `vp run sync:projects` 从每个项目仓库的 `.github/project-card.json` 校验并覆盖；`projects.toml` 里这些字段是保底值，仓库没有卡片或同步失败时照常显示；`id` / `title` / `url` / `priority` 始终由本站保留。每天定时检查，有变化时自动提交并部署；可直接复制给其他项目仓库 AI 的约束文档见 [`docs/project-card.md`](docs/project-card.md)。
 
 ## 可用命令
 
@@ -253,7 +254,7 @@ tags: [标签1, 标签2]
 | `vp run optimize-images` | 源图（png / jpg / jpeg / webp）→ 同名 `.avif`，增量：已有且不比源图旧就跳过 |
 | `vp run check:images` | 只查不写：有源图没转成 `.avif`（或比源图旧）就失败。`build` 里跑的是这个 |
 | `vp run og-image` | 重新生成分享卡 `public/assets/og-image.png` |
-| `vp run sync:projects` | 拉取各项目仓库的项目卡片并同步到 `src/data/projects.json`（`--check` 只检查） |
+| `vp run sync:projects` | 拉取各项目仓库的项目卡片并同步到 `src/data/projects.toml`（`--check` 只检查） |
 | `vp run color-docs` | 从 `style.css` 重新生成 `docs/colors.md`（改色后必跑） |
 | `vp run check:cls` | **构建后**量真实 CLS：滚完全页，报每页 CLS 与「滚动中文档高度的变化」 |
 

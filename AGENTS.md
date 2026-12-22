@@ -87,8 +87,7 @@ npm run build
 - **单一来源**：卡片 `renderCard()`、图标 `icons.ts`、颜色 / 材质 `style.css`、提交解析
   `COMMIT_TITLE`、站点「关于本站」`README.md`。不要新增第二套 HTML / 类名 / 色值。
 - **项目卡片说明只认各仓库的 `.github/project-card.json`**：由 `scripts/sync-projects.ts` 同步进
-  `src/data/projects.json`（保留 `id` / `title` / `url` 与顺序）；字段约束和可直接复制给项目仓库
-  AI 的文档在 [`docs/project-card.md`](docs/project-card.md)，不要手改同步字段的第二份来源。
+  `src/data/projects.toml`（保留 `id` / `title` / `url` / `priority` 与 `priority` 排序）；`projects.toml` 里的展示字段是保底值；字段约束和可直接复制给项目仓库 AI 的文档在 [`docs/project-card.md`](docs/project-card.md)，不要新增第二份手写来源。
 - **卡片根是 `<a>`**，卡内动作只能是 `role="link"` + `tabindex="0"` + `data-card-action` 的
   span，由 `card-action.ts` 接管；`card-preview.ts` 捕获阶段必须放行 `[data-card-action]`。
 - **按钮不画整圈颜色边框**：统一「体 + 顶部 1px 受光」，层级靠体实度 + 字亮 + 尺寸，
@@ -134,7 +133,7 @@ npm run build
 | `npm run build` | 全量构建（markdown 检查、图片优化、博客 / 小窝生成） |
 | `npx tsx scripts/quarter-summary.ts --ci` | 季度总结缺口检查 |
 | `pnpm brand-icons` | 重新生成语言 / 平台的品牌图标（`src/lib/brand-icons.ts`）。加语言 / 平台时改 `scripts/build-brand-icons.ts` 的 `SOURCES` 再跑。生成文件不要手改 |
-| `pnpm sync:projects` | 拉取各项目仓库 `.github/project-card.json` 同步到 `src/data/projects.json`（`--check` 只检查） |
+| `pnpm sync:projects` | 拉取各项目仓库 `.github/project-card.json` 同步到 `src/data/projects.toml`（`--check` 只检查） |
 | `pnpm color-docs` | 从 `src/style.css` 重新生成 `docs/colors.md`。改任何颜色 token 后必跑，新增 token 要先归组 |
 | `pnpm check:cls` | **构建后**用 headless Chromium 滚完全页，量真实 CLS 与「滚动中文档高度的变化」。改布局、加区块、动 `content-visibility` / 图片渲染后必跑 |
 

@@ -36,7 +36,7 @@
 | `pnpm color-docs` | 重新生成 `docs/colors.md` | 改任何颜色 token 后必跑 |
 | `pnpm color-docs --check` / `pnpm spring --check` / `pnpm brand-icons --check` / `pnpm icons --check` | 验证生成物是否最新，不写盘 | 改源头后先跑对应生成器，再跑 check |
 | `pnpm brand-icons` | 重新生成 `src/lib/brand-icons.ts` | 加语言 / 平台时改 `SOURCES` 再跑 |
-| `pnpm sync:projects` | 拉取各项目仓库 `.github/project-card.json` 并同步到 `src/data/projects.json` | `--check` 只检查不写盘；定时 workflow 与构建前会跑 |
+| `pnpm sync:projects` | 拉取各项目仓库 `.github/project-card.json` 并同步到 `src/data/projects.toml` | `--check` 只检查不写盘；定时 workflow 与构建前会跑 |
 | `npx tsx scripts/quarter-summary.ts --ci` | 季度总结缺口检查 | CI 用，只提醒不改写 |
 
 交付顺序固定：`vp check` → `vp test run` → `npm run build`。不可跳过、不可用 `--no-verify` 绕过钩子。
@@ -53,7 +53,7 @@
 | 提交标题解析 | `scripts/site-meta.ts` 的 `COMMIT_TITLE` / `parseCommitLine()` | 无 | `site-meta.test.ts` |
 | 站点「关于本站」 | `README.md` | `dist/site-about.json`（构建期渲染） | `site-meta.test.ts` |
 | 站点「更新日志」 | git 历史 | `dist/site-commits.json` | `site-meta.test.ts` |
-| 项目卡片说明 | 各项目仓库的 `.github/project-card.json`（本站自身也从本地该文件同步） | `src/data/projects.json`（同步副本，保留 `id` / `title` / `url` 与顺序） | `project-card.test.ts` |
+| 项目卡片说明 | 各项目仓库的 `.github/project-card.json`（本站自身也从本地该文件同步） | `src/data/projects.toml` 的展示字段（同步副本，本地值作保底；`id` / `title` / `url` / `priority` 与排序本站维护） | `project-card.test.ts` |
 | 季度总结 | `src/data/quarter-summaries.toml` | 无（构建期只读） | `quarter-summary.ts` |
 
 规则：
@@ -78,11 +78,11 @@
   | `list.js` | search / sort / filter-panel | 博客 / 小窝列表页 |
 
 - **不引入运行时依赖 / 框架**；需要交互能力时先看现有 `src/client` 有没有可复用件。
-- **数据格式分层**：`src/data/projects.json` / `skills.json` 保持 JSON（Vite 原生 import、
-  `resolveJsonModule` 类型推导）；`src/data/quarter-summaries.toml` 用 TOML（人工长文本、只有构建期
-  `smol-toml` 读取，不进前端包）。`projects.json` 的展示字段由 `scripts/sync-projects.ts` 从各项目仓库
-  的 `.github/project-card.json` 同步（约束见 `docs/project-card.md`），不要新增第二份手写来源。
-  `dist/**/data.json` 是运行时 JSON 生成物，永远不要换成 TOML。
+- **数据格式分层**：`src/data/projects.toml` / `src/data/quarter-summaries.toml` 用 TOML（构建期 Node 侧
+  `smol-toml` 读取，不进前端包）：`projects.toml` 由 `scripts/project-data.ts` 解析并通过 `virtual:projects`
+  注入主站，展示字段由 `scripts/sync-projects.ts` 从各项目仓库的 `.github/project-card.json` 同步覆盖，
+  本地值作保底（约束见 `docs/project-card.md`）；`skills.json` 保持 JSON（Vite 原生 import、
+  `resolveJsonModule` 类型推导）。`dist/**/data.json` 是运行时 JSON 生成物，永远不要换成 TOML。
 - **HTML 转义在边界做**：用户可见文本经 `esc()` / `escapeHtml()` 再拼进 HTML；
   卡片内动作必须是 `role="link"` + `tabindex="0"` + `data-card-action` 的 span（根节点是 `<a>`，链接不能套链接）。
 - **颜色分三层，组件只读角色**：色板（`:root` 的色号）→ 角色（`--ink-*` / `--line` /
@@ -207,8 +207,10 @@
 
 - 展示内容来源：每个项目仓库的 `.github/project-card.json`；字段约束与可直接复制给项目仓库 AI 的
   文档见 [`project-card.md`](project-card.md)。
-- 同步：`pnpm sync:projects` 拉取、校验并只更新 `src/data/projects.json` 的
-  `subtitle` / `desc` / `language` / `platform` / `tags`；`id` / `title` / `url` 与顺序由本站保留。
+- 清单：`src/data/projects.toml` 的 `[[projects]]` 保存本站字段 `id` / `title` / `url` / `priority`，
+  以及展示字段的保底值；首页按 `priority` 从高到低排序，同值按文件顺序。
+- 同步：`pnpm sync:projects` 拉取、校验并只更新 `src/data/projects.toml` 的
+  `subtitle` / `desc` / `language` / `platform` / `tags`；`id` / `title` / `url` / `priority` 与排序由本站保留。
 - 定时任务 `.github/workflows/sync-projects.yml` 每天检查，有变化时提交
   `chore(projects): sync project descriptions`；部署构建前也会尝试同步（失败不阻塞部署）。
 
