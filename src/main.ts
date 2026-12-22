@@ -1,4 +1,4 @@
-import projects from './data/projects.json';
+import projects from 'virtual:projects';
 import skills from './data/skills.json';
 import { renderCard } from './lib/card';
 import { cardAttribute } from './lib/icons';
@@ -11,19 +11,6 @@ interface SkillItem {
 interface SkillGroup {
   group: string;
   items: SkillItem[];
-}
-
-interface Project {
-  id: string;
-  title: string;
-  subtitle: string;
-  desc: string;
-  url: string;
-  /** 实现语言，渲染成卡片右上角的图标 + 文字 */
-  language: string;
-  /** 运行平台，可选；有它时语言优先显示，平台退到次位 */
-  platform?: string;
-  tags: string[];
 }
 
 interface BlogPost {
@@ -193,7 +180,7 @@ if (prefersReduced.matches) {
 
 function renderProjects(): void {
   const grid = document.getElementById('projectsGrid') as HTMLElement;
-  grid.innerHTML = (projects as Project[])
+  grid.innerHTML = projects
     .map((p) => {
       /* 右上角只留一颗属性：语言优先，其次平台，都没有才回退首个标签。
          项目卡带文字 —— C++20 与 C++23 共用一颗图标，没有文字就分不出来了。
@@ -235,7 +222,7 @@ function renderSkillChip(item: SkillItem): string {
   );
 }
 
-/* 项目卡用稳定的 id（projects.json 的 id）做锚点，而不是拿显示标题当键：
+/* 项目卡用稳定的 id（projects.toml 的 id）做锚点，而不是拿显示标题当键：
    改标题不会悄悄断掉技能跳转，data 里也能在测试里校验两边是否对得上。 */
 let targetCard: HTMLElement | null = null;
 let targetTimer = 0;
@@ -289,7 +276,7 @@ renderSkills();
 
 /* ===== 站点速览 =====
    「关于」和「项目」之间那条小字：只报内容规模（项目 / 文章 / 资源）。
-   项目数来自打包进来的 projects.json；文章 / 资源数跟着各自的预览数据一起到货。
+   项目数来自打包进来的 projects.toml；文章 / 资源数跟着各自的预览数据一起到货。
    提交信息不放这里 —— 完整记录在「更新日志」里，到货一项填一项，全空时不占位。 */
 interface StatsView {
   projects?: number;
@@ -297,7 +284,7 @@ interface StatsView {
   resources?: number;
 }
 
-const statsView: StatsView = { projects: (projects as Project[]).length };
+const statsView: StatsView = { projects: projects.length };
 
 function renderSiteStats(): void {
   const host = document.getElementById('siteStats');

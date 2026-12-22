@@ -57,7 +57,7 @@ describe('首页节奏：间距 / 导语 / 站点速览', () => {
     expect(css).toMatch(/\.section-header::after \{[^}]*order: 1;/);
     expect(css).toContain('var(--glow-accent) 0%');
 
-    // 项目数来自打包进来的 projects.json；文章 / 资源跟着预览数据到货
+    // 项目数来自打包进来的 projects.toml；文章 / 资源跟着预览数据到货
     expect(main).toContain('statsView.posts = data.posts.length');
     expect(main).toContain('statsView.resources = data.resources.length');
     expect(main).toContain('renderSiteStats()');

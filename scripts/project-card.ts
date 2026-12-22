@@ -1,8 +1,8 @@
 /* 项目卡片内容的唯一约束与纯函数。
  *
  * 每个项目仓库的 `.github/project-card.json` 是展示内容的来源；
- * `scripts/sync-projects.ts` 负责拉取、校验、合并进 `src/data/projects.json`。
- * 这里不联网，规则由 `src/__tests__/project-card.test.ts` 直接断言。
+ * `scripts/sync-projects.ts` 负责拉取、校验、合并进 `src/data/projects.toml`。
+ * 这里不联网、不读写文件，规则由 `src/__tests__/project-card.test.ts` 直接断言。
  */
 export const PROJECT_CARD_SCHEMA = 1;
 export const PROJECT_CARD_PATH = '.github/project-card.json';
@@ -30,6 +30,8 @@ export interface ProjectEntry extends ProjectCard {
   id: string;
   title: string;
   url: string;
+  /** 越大越靠前；同值按 projects.toml 中的先后顺序 */
+  priority: number;
 }
 
 export interface ProjectCardParseResult {
@@ -169,14 +171,15 @@ export function parseProjectCard(raw: unknown): ProjectCardParseResult {
   };
 }
 
-/** 只替换仓库拥有的展示字段；`id` / `title` / `url` 与顺序始终由本站保留。 */
+/** 只替换仓库拥有的展示字段；`id` / `title` / `url` / `priority` 始终由本站保留。 */
 export function mergeProjectCard(project: ProjectEntry, card: ProjectCard): ProjectEntry {
   return {
     id: project.id,
     title: project.title,
+    url: project.url,
+    priority: project.priority,
     subtitle: card.subtitle,
     desc: card.desc,
-    url: project.url,
     language: card.language,
     ...(card.platform ? { platform: card.platform } : {}),
     tags: [...card.tags],
@@ -209,28 +212,4 @@ export function parseGitHubRepoUrl(url: string): { owner: string; repo: string }
   } catch {
     return null;
   }
-}
-
-function quote(value: string): string {
-  return JSON.stringify(value);
-}
-
-/** 保持 `src/data/projects.json` 现有排版：两空格缩进、tags 保持单行。 */
-export function serializeProjects(projects: ProjectEntry[]): string {
-  const lines: string[] = ['['];
-  projects.forEach((project, index) => {
-    const rows = [
-      `    "id": ${quote(project.id)},`,
-      `    "title": ${quote(project.title)},`,
-      `    "subtitle": ${quote(project.subtitle)},`,
-      `    "desc": ${quote(project.desc)},`,
-      `    "url": ${quote(project.url)},`,
-      `    "language": ${quote(project.language)},`,
-    ];
-    if (project.platform) rows.push(`    "platform": ${quote(project.platform)},`);
-    rows.push(`    "tags": [${project.tags.map(quote).join(', ')}]`);
-    lines.push('  {', ...rows, `  }${index === projects.length - 1 ? '' : ','}`);
-  });
-  lines.push(']');
-  return `${lines.join('\n')}\n`;
 }

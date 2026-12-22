@@ -235,8 +235,8 @@ export function pinBadge(): string {
 }
 
 /* ===== 语言 / 平台 → 品牌标识 =====
-   两处数据来源都写成自由字符串（frontmatter 的 `language: C++`、projects.json 的
-   `"language": "C++23"`），所以这里按**归一化前缀**匹配，并把剩下的版本号单独摘出来：
+   两处数据来源都写成自由字符串（frontmatter 的 `language: C++`、projects.toml 的
+   `language = "C++23"`），所以这里按**归一化前缀**匹配，并把剩下的版本号单独摘出来：
    `C++23` → 图标 cpp + 文字「23」。数据侧因此不用为每个版本各写一条映射。
 
    **映射表与素材表是两层**：这里认得十来种语言（「知识」），而 `brand-icons.ts` 只生成

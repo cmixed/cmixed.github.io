@@ -1,21 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
-import projects from '../data/projects.json';
 import {
   PROJECT_CARD_PATH,
   mergeProjectCard,
   parseGitHubRepoUrl,
   parseProjectCard,
   sameProjectContent,
-  serializeProjects,
   type ProjectCard,
   type ProjectEntry,
 } from '../../scripts/project-card';
+import {
+  parseProjectsToml,
+  readProjects,
+  serializeProjectsToml,
+  sortProjectsByPriority,
+} from '../../scripts/project-data';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
-const projectList = projects as ProjectEntry[];
+const projectList = readProjects();
 
 const validCard: ProjectCard = {
   subtitle: '单文件示例工具',
@@ -38,7 +42,7 @@ function rawCard(overrides: Record<string, unknown> = {}): Record<string, unknow
 }
 
 describe('项目卡片数据与本站项目一致', () => {
-  it('本站自己的 .github/project-card.json 与 projects.json 对应条目一致', () => {
+  it('本站自己的 .github/project-card.json 与 projects.toml 对应条目一致', () => {
     const entry = projectList.find((project) => project.id === 'cmixed.github.io');
     expect(entry).toBeDefined();
     const { card, errors } = parseProjectCard(read(PROJECT_CARD_PATH));
@@ -48,7 +52,7 @@ describe('项目卡片数据与本站项目一致', () => {
     expect(sameProjectContent(entry, card)).toBe(true);
   });
 
-  it('projects.json 的每条项目都满足卡片字段约束', () => {
+  it('projects.toml 的每条项目都满足卡片字段约束', () => {
     for (const project of projectList) {
       const { card, errors } = parseProjectCard({
         schema: 1,
@@ -63,8 +67,87 @@ describe('项目卡片数据与本站项目一致', () => {
     }
   });
 
-  it('projects.json 使用与同步脚本一致的稳定排版', () => {
-    expect(serializeProjects(projectList)).toBe(read('src/data/projects.json'));
+  it('projects.toml 使用与同步脚本一致的稳定排版', () => {
+    expect(serializeProjectsToml(projectList)).toBe(read('src/data/projects.toml'));
+  });
+
+  it('projects.toml 按 priority 从高到低排列，同值保留文件顺序', () => {
+    const priorities = projectList.map((project) => project.priority);
+    expect(priorities).toEqual([...priorities].sort((a, b) => b - a));
+    const parsed = parseProjectsToml(`
+[[projects]]
+id = "low"
+title = "low"
+url = "https://github.com/cmixed/low"
+priority = 1
+subtitle = "低位"
+desc = "这是一段长度足够通过二十个字检查的低优先级描述。"
+language = "TypeScript"
+tags = ["Low"]
+
+[[projects]]
+id = "high-a"
+title = "high-a"
+url = "https://github.com/cmixed/high-a"
+priority = 10
+subtitle = "高位甲"
+desc = "这是一段长度足够通过二十个字检查的高优先级描述甲。"
+language = "TypeScript"
+tags = ["High"]
+
+[[projects]]
+id = "high-b"
+title = "high-b"
+url = "https://github.com/cmixed/high-b"
+priority = 10
+subtitle = "高位乙"
+desc = "这是一段长度足够通过二十个字检查的高优先级描述乙。"
+language = "TypeScript"
+tags = ["High"]
+`);
+    expect(parsed.map((project) => project.id)).toEqual(['high-a', 'high-b', 'low']);
+    expect(sortProjectsByPriority(parsed).map((project) => project.id)).toEqual([
+      'high-a',
+      'high-b',
+      'low',
+    ]);
+  });
+});
+
+describe('parseProjectsToml', () => {
+  const entry = (overrides: Record<string, string | null> = {}): string => {
+    const fields: Record<string, string | null> = {
+      id: '"demo"',
+      title: '"demo"',
+      url: '"https://github.com/cmixed/demo"',
+      priority: '10',
+      subtitle: '"示例项目"',
+      desc: '"这是一段长度足够通过二十个字检查的示例项目描述。"',
+      language: '"Rust"',
+      tags: '["Tool"]',
+      ...overrides,
+    };
+    const lines = Object.entries(fields)
+      .filter(([, value]) => value !== null)
+      .map(([key, value]) => `${key} = ${value}`);
+    return `[[projects]]\n${lines.join('\n')}\n`;
+  };
+
+  it('拒绝缺少 priority 或 priority 不是整数', () => {
+    expect(() => parseProjectsToml(entry({ priority: null }))).toThrow('priority 必须是整数');
+    expect(() => parseProjectsToml(entry({ priority: '1.5' }))).toThrow('priority 必须是整数');
+  });
+
+  it('拒绝重复 id、非法 url 与多余字段', () => {
+    expect(() => parseProjectsToml(`${entry()}${entry()}`)).toThrow('项目 id 不能重复');
+    expect(() => parseProjectsToml(entry({ url: '"https://gitlab.com/cmixed/demo"' }))).toThrow(
+      '必须是 https://github.com/<owner>/<repo> 形式的仓库地址'
+    );
+    expect(() => parseProjectsToml(entry({ status: '"active"' }))).toThrow('不支持的字段 "status"');
+  });
+
+  it('校验展示字段，缺少必填项时给出明确错误', () => {
+    expect(() => parseProjectsToml(entry({ desc: null }))).toThrow('demo');
   });
 });
 
@@ -163,25 +246,28 @@ describe('mergeProjectCard / sameProjectContent', () => {
   const project: ProjectEntry = {
     id: 'demo',
     title: 'demo',
+    url: 'https://github.com/cmixed/demo',
+    priority: 42,
     subtitle: '旧定位',
     desc: '旧的描述内容，长度足够通过二十个字的检查。',
-    url: 'https://github.com/cmixed/demo',
     language: 'Python',
     platform: 'Linux',
     tags: ['Old'],
   };
 
-  it('只替换展示字段，保留 id / title / url 与字段顺序', () => {
+  it('只替换展示字段，保留 id / title / url / priority 与字段顺序', () => {
     const merged = mergeProjectCard(project, validCard);
     expect(merged.id).toBe('demo');
     expect(merged.title).toBe('demo');
     expect(merged.url).toBe('https://github.com/cmixed/demo');
+    expect(merged.priority).toBe(42);
     expect(merged).toEqual({
       id: 'demo',
       title: 'demo',
+      url: project.url,
+      priority: 42,
       subtitle: validCard.subtitle,
       desc: validCard.desc,
-      url: project.url,
       language: validCard.language,
       platform: 'Windows',
       tags: ['Tool', 'GUI'],
@@ -189,9 +275,10 @@ describe('mergeProjectCard / sameProjectContent', () => {
     expect(Object.keys(merged)).toEqual([
       'id',
       'title',
+      'url',
+      'priority',
       'subtitle',
       'desc',
-      'url',
       'language',
       'platform',
       'tags',
@@ -205,9 +292,10 @@ describe('mergeProjectCard / sameProjectContent', () => {
     expect(Object.keys(merged)).toEqual([
       'id',
       'title',
+      'url',
+      'priority',
       'subtitle',
       'desc',
-      'url',
       'language',
       'tags',
     ]);
@@ -276,6 +364,7 @@ describe('项目同步链路存在且顺序固定', () => {
     expect(workflow).toContain('workflow_dispatch:');
     expect(workflow).toContain('contents: write');
     expect(workflow).toContain('pnpm sync:projects');
+    expect(workflow).toContain('src/data/projects.toml');
     expect(workflow).toContain('chore(projects): sync project descriptions');
     expect(workflow).toContain('git push');
   });

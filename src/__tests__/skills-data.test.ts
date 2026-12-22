@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import projects from '../data/projects.json';
+import { readProjects } from '../../scripts/project-data';
 import skills from '../data/skills.json';
 
 interface ProjectData {
@@ -17,11 +17,11 @@ interface SkillGroup {
   items: SkillItem[];
 }
 
-const projectList = projects as ProjectData[];
+const projectList: ProjectData[] = readProjects();
 const skillGroups = skills as SkillGroup[];
 
 describe('skills.json 的项目引用', () => {
-  it('每个技能指向的项目 id 都存在于 projects.json', () => {
+  it('每个技能指向的项目 id 都存在于 projects.toml', () => {
     const ids = new Set(projectList.map((project) => project.id));
     const refs = skillGroups.flatMap((group) =>
       group.items.flatMap((item) => (item.project ? [item.project] : []))

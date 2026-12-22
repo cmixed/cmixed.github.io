@@ -27,13 +27,13 @@ jobs:
         run: pnpm sync:projects
       - name: Commit project card changes
         run: |
-          if git diff --quiet -- src/data/projects.json; then
+          if git diff --quiet -- src/data/projects.toml; then
             echo "No project card changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/projects.json
+          git add src/data/projects.toml
           git commit -m "chore(projects): sync project descriptions"
           git pull --rebase --autostash
           git push

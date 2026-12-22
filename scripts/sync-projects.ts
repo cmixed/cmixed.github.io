@@ -1,12 +1,12 @@
-/* 把各项目仓库的 `.github/project-card.json` 同步进 `src/data/projects.json`。
+/* 把各项目仓库的 `.github/project-card.json` 同步进 `src/data/projects.toml`。
  *
- *   pnpm sync:projects           # 拉取、校验；有变化时写回 projects.json
+ *   pnpm sync:projects           # 拉取、校验；有变化时写回 projects.toml
  *   pnpm sync:projects --check   # 只检查，不写盘；有变化或格式错误时退出码非 0
  *
  * 只更新展示字段（subtitle / desc / language / platform / tags），保留本站的
- * id / title / url 与顺序。仓库尚未添加卡片（404）只提示并保留现有内容；
- * 已存在但格式不合法则报错且不覆盖旧内容。本站自己的卡片直接读本地文件，
- * 其余公开仓库走 GitHub Contents API，不需要 token。
+ * id / title / url / priority 与 priority 排序。仓库尚未添加卡片（404）只提示并
+ * 保留现有保底内容；已存在但格式不合法则报错且不覆盖旧内容。本站自己的卡片直接读
+ * 本地文件，其余公开仓库走 GitHub Contents API，不需要 token。
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,13 +16,12 @@ import {
   parseGitHubRepoUrl,
   parseProjectCard,
   sameProjectContent,
-  serializeProjects,
   type ProjectEntry,
 } from './project-card';
+import { PROJECTS_TOML_PATH, readProjects, serializeProjectsToml } from './project-data';
 import { readRepoUrl } from './site-meta';
 
 const ROOT = join(import.meta.dirname, '..');
-const PROJECTS_FILE = join(ROOT, 'src', 'data', 'projects.json');
 const LOCAL_CARD_FILE = join(ROOT, PROJECT_CARD_PATH);
 const CHECK_ONLY = process.argv.includes('--check');
 const SELF_URL_FALLBACK = 'https://github.com/cmixed/cmixed.github.io';
@@ -33,11 +32,7 @@ type CardFetchResult =
   | { status: 'error'; message: string };
 
 function loadProjects(): ProjectEntry[] {
-  const raw = JSON.parse(readFileSync(PROJECTS_FILE, 'utf8')) as unknown;
-  if (!Array.isArray(raw)) {
-    throw new Error(`${PROJECTS_FILE} 必须是项目数组`);
-  }
-  return raw as ProjectEntry[];
+  return readProjects();
 }
 
 function errorMessage(error: unknown): string {
@@ -148,9 +143,9 @@ async function main(): Promise<number> {
   }
 
   if (!CHECK_ONLY && pending.length > 0) {
-    writeFileSync(PROJECTS_FILE, serializeProjects(nextProjects), 'utf8');
+    writeFileSync(PROJECTS_TOML_PATH, serializeProjectsToml(nextProjects), 'utf8');
     console.log(
-      `\n已同步到 src/data/projects.json：${pending.join('、')}（共 ${pending.length} 个项目）`
+      `\n已同步到 src/data/projects.toml：${pending.join('、')}（共 ${pending.length} 个项目）`
     );
   } else if (pending.length === 0 && errors === 0) {
     console.log('\n所有项目卡片都是最新的。');
