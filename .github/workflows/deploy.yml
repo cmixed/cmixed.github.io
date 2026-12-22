@@ -54,6 +54,10 @@ jobs:
           cache: true
           run-install: |
             - args: ['--frozen-lockfile']
+      # 构建前顺便检查各项目仓库的卡片；网络/限流失败不阻塞部署，仍用仓库里已有的描述。
+      - name: Sync project cards before build
+        continue-on-error: true
+        run: pnpm sync:projects
       - run: vp run build
       # 季度总结：构建期已自动判断过（site-meta.ts 的 quarterSummaryGaps），
       # 这里只是把结果接出来 —— 注解 + Step Summary + outputs，供下一步决定要不要提醒。
