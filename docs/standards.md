@@ -36,6 +36,7 @@
 | `pnpm color-docs` | 重新生成 `docs/colors.md` | 改任何颜色 token 后必跑 |
 | `pnpm color-docs --check` / `pnpm spring --check` / `pnpm brand-icons --check` / `pnpm icons --check` | 验证生成物是否最新，不写盘 | 改源头后先跑对应生成器，再跑 check |
 | `pnpm brand-icons` | 重新生成 `src/lib/brand-icons.ts` | 加语言 / 平台时改 `SOURCES` 再跑 |
+| `pnpm sync:projects` | 拉取各项目仓库 `.github/project-card.json` 并同步到 `src/data/projects.json` | `--check` 只检查不写盘；定时 workflow 与构建前会跑 |
 | `npx tsx scripts/quarter-summary.ts --ci` | 季度总结缺口检查 | CI 用，只提醒不改写 |
 
 交付顺序固定：`vp check` → `vp test run` → `npm run build`。不可跳过、不可用 `--no-verify` 绕过钩子。
@@ -52,6 +53,7 @@
 | 提交标题解析 | `scripts/site-meta.ts` 的 `COMMIT_TITLE` / `parseCommitLine()` | 无 | `site-meta.test.ts` |
 | 站点「关于本站」 | `README.md` | `dist/site-about.json`（构建期渲染） | `site-meta.test.ts` |
 | 站点「更新日志」 | git 历史 | `dist/site-commits.json` | `site-meta.test.ts` |
+| 项目卡片说明 | 各项目仓库的 `.github/project-card.json`（本站自身也从本地该文件同步） | `src/data/projects.json`（同步副本，保留 `id` / `title` / `url` 与顺序） | `project-card.test.ts` |
 | 季度总结 | `src/data/quarter-summaries.toml` | 无（构建期只读） | `quarter-summary.ts` |
 
 规则：
@@ -78,7 +80,9 @@
 - **不引入运行时依赖 / 框架**；需要交互能力时先看现有 `src/client` 有没有可复用件。
 - **数据格式分层**：`src/data/projects.json` / `skills.json` 保持 JSON（Vite 原生 import、
   `resolveJsonModule` 类型推导）；`src/data/quarter-summaries.toml` 用 TOML（人工长文本、只有构建期
-  `smol-toml` 读取，不进前端包）。`dist/**/data.json` 是运行时 JSON 生成物，永远不要换成 TOML。
+  `smol-toml` 读取，不进前端包）。`projects.json` 的展示字段由 `scripts/sync-projects.ts` 从各项目仓库
+  的 `.github/project-card.json` 同步（约束见 `docs/project-card.md`），不要新增第二份手写来源。
+  `dist/**/data.json` 是运行时 JSON 生成物，永远不要换成 TOML。
 - **HTML 转义在边界做**：用户可见文本经 `esc()` / `escapeHtml()` 再拼进 HTML；
   卡片内动作必须是 `role="link"` + `tabindex="0"` + `data-card-action` 的 span（根节点是 `<a>`，链接不能套链接）。
 - **颜色分三层，组件只读角色**：色板（`:root` 的色号）→ 角色（`--ink-*` / `--line` /
@@ -199,10 +203,19 @@
   `file`（下载）与 `url`（外链）二选一。
 - 文件大小构建期读取；`updated` 缺省时等于 `date`；`_template/index.md` 是可复制模板。
 
+### 项目卡片
+
+- 展示内容来源：每个项目仓库的 `.github/project-card.json`；字段约束与可直接复制给项目仓库 AI 的
+  文档见 [`project-card.md`](project-card.md)。
+- 同步：`pnpm sync:projects` 拉取、校验并只更新 `src/data/projects.json` 的
+  `subtitle` / `desc` / `language` / `platform` / `tags`；`id` / `title` / `url` 与顺序由本站保留。
+- 定时任务 `.github/workflows/sync-projects.yml` 每天检查，有变化时提交
+  `chore(projects): sync project descriptions`；部署构建前也会尝试同步（失败不阻塞部署）。
+
 ### Markdown 检查
 
 - 规则与范围在 `.markdownlint-cli2.jsonc`；**检查范围包含 `README.md`、`AGENTS.md` 与
-  `docs/{design,changelog,standards}.md`**，与博客 / 小窝一起由测试守住。
+  `docs/{design,changelog,standards,project-card}.md`**，与博客 / 小窝一起由测试守住。
 - 新增需要长期维护的文档，要同步加进 `globs`，否则它不会被检查。
 - 只启用基础规则（标题层级、前后空行、表格、裸 URL、代码块语言、尾换行）；
   不要为了过检查去关闭规则，先改文档。
@@ -218,6 +231,7 @@
 | `docs/standards.md` | 工程标准 | 单一来源、代码 / 视觉 / 内容 / 文档 / 交付规则 |
 | `docs/design.md` | 当前设计说明 | 每条视觉 / 交互规则的当前状态、理由、实测数据 |
 | `docs/changelog.md` | 演进记录（历史） | 按时间追加的过程、当时判断与被覆盖的结论 |
+| `docs/project-card.md` | 项目卡片约束 | 各项目仓库 `.github/project-card.json` 的字段 / 写法约束，可直接复制给项目仓库 AI |
 | `docs/colors.md` | 生成色板 | 110 个 token × 两套主题，脚本生成 |
 | `docs/compose/**` | 归档 | 一次性计划 / 报告，不作当前依据 |
 

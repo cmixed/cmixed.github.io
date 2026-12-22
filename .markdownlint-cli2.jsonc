@@ -34,6 +34,7 @@
     "docs/standards.md",
     "docs/design.md",
     "docs/changelog.md",
+    "docs/project-card.md",
   ],
   "ignores": ["nook/file/_template/**"],
 }

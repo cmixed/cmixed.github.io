@@ -819,3 +819,11 @@
 - **实测**：1440 / 1100 / 600 / 390 与 496 / 495 边界上，竖线数量与「每行颗数 − 1」逐行相符（1440：12/12、1100：17/17、390：12/12），无横向溢出。
 - **教训**：一条 `::after` 同时挂 `.is-left.is-mid` 两颗类时，默认的 `is-mid { display:none }` 会把 2 列该显示的线一起灭掉（实测 1440 只剩 4/12 条）；display 的开关必须靠两条同特异性规则的先后顺序，不能先合并选择器再单独关一类。
 - **验证**：`vp check`、49 文件 / 425 项测试、`npm run build`、`check:cls`（drift 0）全绿。
+
+## 2026-12-22 15:27 项目卡片说明改从各项目仓库同步，约束文档可直接复制
+
+- **背景**：首页 6 张项目卡的 `subtitle` / `desc` / `language` / `platform` / `tags` 原本全写在 `src/data/projects.json`，其他项目仓库更新后不会自动反映到主页。
+- **来源约定**：每个项目仓库放 `.github/project-card.json`（`schema: 1` + 展示字段），本站 `id` / `title` / `url` 与顺序固定；本站自身的卡片也走本地 `.github/project-card.json`。字段约束与可直接粘贴给其他仓库 AI 的任务说明在 `docs/project-card.md`，同步脚本与测试共用 `scripts/project-card.ts` 的规则（`desc` 20–160 字、`subtitle` 1–24 字、`tags` 1–3 个等）。
+- **同步链路**：`scripts/sync-projects.ts` 读取各仓库公开的 GitHub Contents API（本站读本地文件），校验后只更新展示字段，保留 `id` / `title` / `url` 与顺序；仓库尚未添加卡片只提示并保留旧内容，卡片非法则报错且不覆盖。支持 `--check` 只检查不写盘。
+- **触发方式**：新增 `.github/workflows/sync-projects.yml`，每天定时 + 手动触发，有变化时提交 `chore(projects): sync project descriptions` 并推送触发部署；现有部署构建前也跑一次同步，失败不阻塞部署（仍用已提交的描述）。
+- **回归防线**：`src/__tests__/project-card.test.ts` 钉住本站本地卡片与 `projects.json` 一致、所有条目满足字段约束、`projects.json` 排版稳定、校验/合并/URL 解析规则、定时与部署 workflow 顺序；`docs/standards.md` 的单一来源表、命令表与文档地图同步更新，`docs/project-card.md` 纳入 markdownlint 检查范围。
