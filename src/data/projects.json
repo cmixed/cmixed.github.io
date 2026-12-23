@@ -22,30 +22,32 @@
   {
     "id": "route",
     "title": "route",
-    "subtitle": "图算法与并行计算框架",
-    "desc": "基于 C++20 的图数据结构与最短路径算法实现，支持 Dijkstra、A*、Bellman-Ford 等多线程并行计算。",
+    "subtitle": "带权图多算法路径规划控制台程序",
+    "desc": "基于邻接矩阵的带权图路径规划控制台程序：支持图数据文件读写、Dijkstra、遗传算法、模拟退火局部搜索及遗传局部搜索，并异步并行对比各算法的路径与耗时。",
     "url": "https://github.com/cmixed/route",
-    "language": "C++20",
-    "tags": ["Graph", "Thread Pool", "Algorithm"]
+    "language": "C++23",
+    "platform": "Windows",
+    "tags": ["路径规划", "遗传算法", "多线程"]
   },
   {
     "id": "srs",
     "title": "srs",
-    "subtitle": "异构模型集成级联系统",
-    "desc": "Python 实现的 AI 心理健康咨询系统，集成多种异构大语言模型，支持 RAG 增强检索、多通道通讯与用户管理。",
+    "subtitle": "心理疏导对话与情绪预警系统",
+    "desc": "基于 Gradio 的心理健康支持系统：通过情绪分析小模型与对话模型级联完成五级情绪评估和流式回复，支持文档上传与 RAG 检索，并按情绪等级向预设管理员邮箱发送分级预警邮件。",
     "url": "https://github.com/cmixed/srs",
     "language": "Python",
-    "tags": ["LLM", "RAG", "AI"]
+    "platform": "Web",
+    "tags": ["Gradio", "RAG", "LLM"]
   },
   {
     "id": "pac_man",
     "title": "pac_man",
-    "subtitle": "经典吃豆人游戏",
-    "desc": "使用 C++23 + EasyX 实现的经典 Pac-Man 游戏，包含完整的游戏逻辑、AI 幽灵寻路与碰撞检测。",
+    "subtitle": "C++23 EasyX 吃豆人迷宫游戏",
+    "desc": "基于 EasyX 的 Windows 桌面吃豆人游戏：包含迷宫豆子、三只不同追击策略的幽灵与樱桃反转阶段，支持难度参数配置、音效播放和本地战绩记录。",
     "url": "https://github.com/cmixed/pac_man",
     "language": "C++23",
     "platform": "Windows",
-    "tags": ["AI", "Game Dev", "EasyX"]
+    "tags": ["EasyX", "Game", "Arcade"]
   },
   {
     "id": "ra2-clicker",
