@@ -1,15 +1,21 @@
 /**
  * 全站快捷键：主页 / 博客 / 资源小窝共用一套，编译进 ui.js。
  *
- * 只做「全站都有意义」的键；页面级动作按选择器现场判断有没有那个按钮：
- *   T        切换主题（复用 theme.js 的 window.toggleTheme）
+ * 帮助面板只有一个（? / F1 / 坞内帮助按钮），按「全站通用 / 本页」两段渲染：
+ * 条目由注册表 + 固定项按当前页面实际存在的控件现场生成，文案与绑定同源，
+ * 页面级动作不另写一份帮助、也不把特殊说明散进各页 HTML。
+ *
+ * 键位：
  *   ? / F1   这份帮助面板（? 是通用约定，F1 是不用按 Shift 的那个）
+ *   T        切换主题（复用 theme.js 的 window.toggleTheme）
  *   G H/B/N  去主页 / 博客 / 小窝（序列键，1.2s 内按第二键）
- *   F        开 / 关筛选面板（仅列表页，等价于点那颗筛选按钮）
+ *   /        搜索（search.js 自己处理，这里只在帮助里列出来）
+ *   F        开 / 关标签面板（仅列表页，等价于点那颗筛选按钮）
+ *   C        清空已选标签（仅列表页有已选标签时）
  *   S        循环排序：默认 → 创建时间 → 更新时间（仅列表页）
+ *   Esc      关闭标签面板（仅列表页）
  *   O / D    打开网站资源 / 下载文件资源：详情页按本页动作二选一；
  *            列表页（资源小窝 / 首页资源预览）对聚焦或悬停的资源卡生效
- *   /        搜索（search.js 自己处理，这里只在帮助里列出来）
  *
  * 三条硬规则：
  *   1. 焦点在输入框 / 输入法组合中一律不拦 —— 否则中文输入会吞字；
@@ -17,11 +23,17 @@
  *   3. 每个动作都先看页面上有没有对应控件，没有就静默略过，不报错。
  */
 (() => {
+  type Group = 'global' | 'page';
+
   interface Binding {
     /** 多个键互为「或」；单个字符串里带空格的是「G 然后 H」这种序列 */
     keys: string[];
     label: string;
     run: () => void;
+    /** 全站通用 / 本页，默认 global；帮助面板按这两段分列 */
+    group?: Group;
+    /** 是否在当前状态下列入帮助（绑定常驻、但仅在有已选标签时才列 C） */
+    visible?: () => boolean;
   }
 
   const bindings: Binding[] = [];
@@ -71,17 +83,36 @@
 
   /* --- 帮助面板：复用 .site-modal 的皮，条目从注册表 + 固定项现场生成 --- */
   let help: HTMLDialogElement | null = null;
-  /* 资源小窝列表页绑了 O / D 才显示那条「先聚焦 / 悬停卡片」的附注。 */
+  /* 有资源卡片动作时 hover / 聚焦卡片的 O / D 才生效，也才显示卡片附注。 */
   let nookCardKeys = false;
+  /* 资源详情页有本页动作时，才显示「按钮已收进坞」的附注。 */
+  let hasResourceDetailAction = false;
 
-  function rows(): Array<[string, string]> {
-    const list: Array<[string, string]> = [];
-    if (document.querySelector('.nav-search')) list.push(['/', '搜索']);
-    for (const item of bindings) list.push([item.keys.join('|'), item.label]);
-    list.push(['G H', `去${routes.h.label}`]);
-    list.push(['G B', `去${routes.b.label}`]);
-    list.push(['G N', `去${routes.n.label}`]);
-    return list;
+  function rows(): Record<Group, Array<[string, string]>> {
+    const result: Record<Group, Array<[string, string]>> = { global: [], page: [] };
+    for (const item of bindings) {
+      if (item.visible && !item.visible()) continue;
+      result[item.group ?? 'global'].push([item.keys.join('|'), item.label]);
+    }
+    // 全站路由是固定项：三个站点永远可去
+    result.global.push(
+      ['G H', `去${routes.h.label}`],
+      ['G B', `去${routes.b.label}`],
+      ['G N', `去${routes.n.label}`]
+    );
+    // 搜索由 search.js 处理；Esc 由原生 dialog / filter-panel.ts 处理，
+    // 两者都只在对应控件存在时列入，避免重复绑一套监听。
+    if (document.querySelector('.nav-search')) {
+      result.page.unshift(['/', '聚焦搜索（手机展开搜索行）']);
+    }
+    if (document.getElementById('filterToggle')) {
+      // 标签页的 Esc 紧挨 F / C / S，不和后面的资源动作 O / D 混在一起
+      const escRow: [string, string] = ['Esc', '关闭标签面板'];
+      const sortIdx = result.page.findIndex(([spec]) => spec === 's');
+      if (sortIdx >= 0) result.page.splice(sortIdx + 1, 0, escRow);
+      else result.page.push(escRow);
+    }
+    return result;
   }
 
   /** `?|F1` → 两颗键中间一个「或」；`G H` → 两颗键中间一个「然后」。 */
@@ -97,6 +128,16 @@
       .join('<span class="keys-help-then">或</span>');
   }
 
+  function renderRows(list: HTMLElement | null, items: Array<[string, string]>): void {
+    if (!list) return;
+    list.innerHTML = items
+      .map(
+        ([spec, label]) =>
+          `<div class="keys-help-row"><dt>${keyCell(spec)}</dt><dd>${label}</dd></div>`
+      )
+      .join('');
+  }
+
   function toggleHelp(): void {
     if (!help) {
       const dialog = document.createElement('dialog');
@@ -110,21 +151,28 @@
         <div class="site-modal-head">
           <div class="site-modal-heading">
             <h2 class="site-modal-title">快捷键</h2>
-            <p class="site-modal-sub">全站通用 · Esc 关闭</p>
+            <p class="site-modal-sub">全站通用 + 本页 · Esc 关闭</p>
           </div>
           <button type="button" class="site-modal-close" aria-label="关闭">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
         <div class="site-modal-body">
-          <dl class="keys-help-list"></dl>
-          <p class="keys-help-note">
-            资源卡上的<strong>日期标签</strong>就是那颗资源的动作入口：文件型直接下载，
-            网站型在新窗口打开。点卡片别处仍是进详情页。
+          <div class="keys-help-group" data-keys-group="global">
+            <h3 class="keys-help-group-title">全站通用</h3>
+            <dl class="keys-help-list" data-keys-list="global"></dl>
+          </div>
+          <div class="keys-help-group" data-keys-group="page">
+            <h3 class="keys-help-group-title">本页</h3>
+            <dl class="keys-help-list" data-keys-list="page"></dl>
+          </div>
+          <p class="keys-help-note" data-keys-card hidden>
+            先 Tab 聚焦或鼠标悬停一张资源卡，再按 <strong>O</strong> / <strong>D</strong>；
+            资源卡上的<strong>日期块</strong>就是动作入口 —— 文件型直接下载，网站型在新窗口打开，
+            点卡片其余部分仍是进详情页。没有聚焦 / 悬停时不动作，避免误下载。
           </p>
-          <p class="keys-help-note" data-keys-nook hidden>
-            资源小窝列表页：先 Tab 聚焦或鼠标悬停一张资源卡，再按 <strong>O</strong>
-            打开网站 / <strong>D</strong> 下载文件。
+          <p class="keys-help-note" data-keys-detail hidden>
+            本页的动作按钮已收进底部坞，按上表快捷键与直接点它等价。
           </p>
         </div>`;
       dialog.querySelector('.site-modal-close')?.addEventListener('click', () => dialog.close());
@@ -135,16 +183,16 @@
       document.body.appendChild(dialog);
       help = dialog;
     }
-    const list = help.querySelector('.keys-help-list');
-    if (list) {
-      list.innerHTML = rows()
-        .map(
-          ([spec, label]) =>
-            `<div class="keys-help-row"><dt>${keyCell(spec)}</dt><dd>${label}</dd></div>`
-        )
-        .join('');
-    }
-    help.querySelector<HTMLElement>('[data-keys-nook]')?.toggleAttribute('hidden', !nookCardKeys);
+    const groups = rows();
+    renderRows(help.querySelector('[data-keys-list="global"]'), groups.global);
+    renderRows(help.querySelector('[data-keys-list="page"]'), groups.page);
+    help
+      .querySelector<HTMLElement>('[data-keys-group="page"]')
+      ?.toggleAttribute('hidden', groups.page.length === 0);
+    help.querySelector<HTMLElement>('[data-keys-card]')?.toggleAttribute('hidden', !nookCardKeys);
+    help
+      .querySelector<HTMLElement>('[data-keys-detail]')
+      ?.toggleAttribute('hidden', !hasResourceDetailAction);
     if (help.open) help.close();
     else help.showModal();
   }
@@ -184,25 +232,41 @@
   // 主题：theme.js 已经把所有页面都装上了 window.toggleTheme
   const toggleTheme = (window as unknown as { toggleTheme?: () => string }).toggleTheme;
   if (typeof toggleTheme === 'function') {
-    bind({ keys: ['t'], label: '切换主题', run: () => toggleTheme() });
+    bind({ keys: ['t'], label: '切换深浅主题', run: () => toggleTheme() });
   }
   /* ? 是通用约定，但中文键盘要按 Shift+/，开输入法还会发成全角；F1 是「帮助」的本职键，
      一个键就能按出来。两个都收，帮助面板里也并排列出来。 */
-  bind({ keys: ['?', 'F1'], label: '显示 / 关闭这份帮助', run: toggleHelp });
+  bind({ keys: ['?', 'F1'], label: '打开 / 关闭帮助', run: toggleHelp });
 
-  // 列表页才有：筛选与排序都直接点页面上的那颗按钮，不另存一份状态
+  /* 列表页才有：标签面板与排序都直接点页面上的那颗按钮，不另存一份状态。
+     文案统一叫「标签面板」，按钮本身仍叫「筛选」。 */
   if (document.getElementById('filterToggle')) {
     bind({
       keys: ['f'],
-      label: '开 / 关筛选面板',
+      label: '打开 / 关闭标签面板',
+      group: 'page',
       run: () => document.getElementById('filterToggle')?.click(),
     });
+  }
+  const clearEl = document.getElementById('filterClear') as HTMLButtonElement | null;
+  if (clearEl) {
+    bind({
+      keys: ['c'],
+      label: '清空已选标签',
+      group: 'page',
+      visible: () => !clearEl.hidden,
+      run: () => {
+        if (!clearEl.hidden) clearEl.click();
+      },
+    });
+    clearEl.setAttribute('aria-keyshortcuts', 'C');
   }
   const sortButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.list-sort-btn'));
   if (sortButtons.length > 1) {
     bind({
       keys: ['s'],
-      label: '切换排序（默认 / 创建 / 更新）',
+      label: '切换排序（默认 / 创建时间 / 更新时间）',
+      group: 'page',
       run: () => {
         const current = sortButtons.findIndex((btn) => btn.getAttribute('aria-pressed') === 'true');
         sortButtons[(current + 1) % sortButtons.length]?.click();
@@ -217,10 +281,12 @@
     '.fab-group a[download], .fab-group a[target="_blank"]'
   );
   if (resourceAction) {
+    hasResourceDetailAction = true;
     const isDownload = resourceAction.hasAttribute('download');
     bind({
       keys: [isDownload ? 'd' : 'o'],
       label: isDownload ? '下载本页资源' : '打开本页网站',
+      group: 'page',
       run: () => resourceAction.click(),
     });
     resourceAction.setAttribute('aria-keyshortcuts', isDownload ? 'D' : 'O');
@@ -247,10 +313,20 @@
       action.click();
     };
     if (hasAction(false)) {
-      bind({ keys: ['o'], label: '打开聚焦的资源网站', run: () => runCardAction(false) });
+      bind({
+        keys: ['o'],
+        label: '打开聚焦或悬停卡片的资源网站',
+        group: 'page',
+        run: () => runCardAction(false),
+      });
     }
     if (hasAction(true)) {
-      bind({ keys: ['d'], label: '下载聚焦的资源文件', run: () => runCardAction(true) });
+      bind({
+        keys: ['d'],
+        label: '下载聚焦或悬停卡片的资源文件',
+        group: 'page',
+        run: () => runCardAction(true),
+      });
     }
     for (const action of cardActions) {
       action.setAttribute('aria-keyshortcuts', action.dataset.download === '1' ? 'D' : 'O');
@@ -276,7 +352,13 @@
 declare global {
   interface Window {
     siteKeys?: {
-      bind: (binding: { keys: string[]; label: string; run: () => void }) => void;
+      bind: (binding: {
+        keys: string[];
+        label: string;
+        run: () => void;
+        group?: 'global' | 'page';
+        visible?: () => boolean;
+      }) => void;
       list: () => Array<{ keys: string[]; label: string }>;
       toggleHelp: () => void;
     };

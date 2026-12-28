@@ -6371,6 +6371,21 @@ html.modal-open .fx { visibility: hidden; }
     width: min(440px, calc(100vw - 2rem));
 }
 
+/* 两段分组：全站通用 / 本页。只有当前页有本页键时才出现第二段。
+   分组用 div 而不是 section —— 全站 `section` 带正文区块的 4rem 2rem 内边距，
+   套到弹窗里会在两段之间撑出一大片空白。 */
+.keys-help-group + .keys-help-group {
+    margin-top: 1.15rem;
+}
+
+.keys-help-group-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+    margin: 0 0 0.55rem;
+}
+
 .keys-help-list {
     display: grid;
     gap: 0.55rem;

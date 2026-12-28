@@ -420,10 +420,12 @@ describe('资源卡的时间块兼作动作入口', () => {
     }
   });
 
-  it('帮助面板里有一条「日期标签就是动作入口」的说明', () => {
+  it('帮助面板里有一条「日期块就是动作入口」的说明，且只在有资源卡动作时出现', () => {
     const keys = read('src/client/keys.ts');
     expect(keys).toContain('keys-help-note');
-    expect(keys).toContain('资源卡上的<strong>日期标签</strong>');
+    expect(keys).toContain('data-keys-card');
+    expect(keys).toContain('资源卡上的<strong>日期块</strong>');
+    expect(keys).toContain("toggleAttribute('hidden', !nookCardKeys)");
     expect(rule(css, '.keys-help-note')).toContain('border-left');
   });
 });
