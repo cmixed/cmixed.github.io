@@ -240,6 +240,10 @@
        试过 0.96：4% 的透光在 2x 屏上仍能看出下面那张卡的粗体标题「印」上来（实测见 README），
        而浮窗上没有任何需要「透」的信息，干脆给实色，读起来才干净。 */
     --popover-surface: #1a2b30;
+    /* 筛选 sheet 的实色底：dock 玻璃（--mica-chrome 0.90）叠在页面底色 #0c1714 上的
+       等效合成色。材质语言（受光 / rim / 投影）沿用 dock，但不挂 backdrop-filter ——
+       面板压在卡片上透字、面积又大（每帧重算模糊），只取合成后的实色。 */
+    --sheet-surface: #1a282d;
     /* --- 可点控件（筛选胶囊 / 浅色按钮）的材质 ---
        只读标签有 --mica-chip 的填色顶着，胶囊原本是透明底 + --border 描边；
        实测那条边框相对页面底色只有 1.69:1（浅色 1.38:1），远低于控件边界该有的
@@ -397,6 +401,9 @@
        浅色主题的层级是「面板比底色亮」，压一块深色底会读成外来模块。 */
     --nav-meta-bg: rgba(246, 255, 252, 0.42);
     --popover-surface: #f3f9fa; /* 浮窗：压在卡片上，不能跟着导航一起透 */
+    /* 筛选 sheet 的实色底：dock 玻璃（--mica-chrome 0.66）叠在页面底色 #d0e2db 上的
+       等效合成色 —— 和 dock 放一起读成同一族，但不透明、不挂模糊。 */
+    --sheet-surface: #dfebea;
     /* 卡片比暗色再降一档：浅色面板本来就接近白，只有让底色的绿透进来，
        面板才会从「一张白卡」变成「一层薄荷玻璃膜」，这是浅色唯一看得出通透的办法。
        代价是分层变弱，所以面板色同步提亮到 #f2f8f9 补回来。 */
@@ -546,6 +553,8 @@
     --surface-chrome: var(--mica-chrome);
     --surface-nav-meta: var(--nav-meta-bg);
     --surface-popover: var(--popover-surface);
+    /* 筛选 sheet：dock 玻璃的等效实色（与 --surface-popover 分开，别处浮窗不受影响） */
+    --surface-sheet: var(--sheet-surface);
     --surface-code: var(--code-surface);
     /* 玻璃面板：阅读正文与 404 面板共用；只换曝光，不换形制 */
     --surface-glass: var(--glass-fill);
@@ -7726,13 +7735,18 @@ html.card-preview-mode [data-card] {
        面板不顶出视口，也不回头压到坞上。 */
     max-height: min(calc(100dvh - var(--sheet-bottom) - 1rem), 80dvh, 720px);
     padding: 0.9rem;
-    border: 1px solid var(--line);
-    border-top-color: var(--mica-panel-rim);
+    border: 0;
     border-radius: 16px;
     /* 实色面：不叠 --mica-panel-top 那层半透明柔光带，压在卡片上时背景不透字。
-       形状与层级交给顶受光边框 + --mica-elev-2 投影。 */
-    background-color: var(--surface-popover);
-    box-shadow: var(--mica-elev-2);
+       底色取 dock 玻璃叠在页面上的等效实色（--surface-sheet），受光 / rim / 投影沿用
+       .fab-group 那一套 —— 与 dock 同族，但不挂 backdrop-filter。 */
+    background-color: var(--surface-sheet);
+    box-shadow:
+        inset 0 1px 0 var(--dock-sheen),
+        inset 0 0 0 1px var(--chrome-edge),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.10),
+        var(--mica-elev-2),
+        0 18px 48px -20px rgba(0, 0, 0, 0.55);
 }
 
 /* 坞收起时不再为它让位，sheet 回到贴近视口底的位置。 */

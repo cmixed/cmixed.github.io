@@ -202,10 +202,17 @@ describe('筛选工作台：构建期结构', () => {
     expect(block).toContain(
       'max-height: min(calc(100dvh - var(--sheet-bottom) - 1rem), 80dvh, 720px);'
     );
-    // 实色面：不叠半透明柔光带、不挂 backdrop-filter
-    expect(block).toContain('background-color: var(--surface-popover);');
-    expect(block).not.toContain('background-image');
-    expect(block).not.toContain('backdrop-filter');
+    // 实色面：不叠半透明柔光带、不挂 backdrop-filter；底色取 dock 玻璃的等效实色
+    expect(block).toContain('background-color: var(--surface-sheet);');
+    expect(block).toContain('border: 0;');
+    expect(block).not.toMatch(/background-image\s*:/);
+    expect(block).not.toMatch(/(?:-webkit-)?backdrop-filter\s*:/);
+    // 受光 / rim / 投影沿用 dock 那一套材质
+    expect(block).toContain('var(--dock-sheen)');
+    expect(block).toContain('var(--chrome-edge)');
+    // 底色是 dock 玻璃叠在页面上的等效实色（两套主题都是 hex，不透明）
+    expect(css).toContain('--sheet-surface: #1a282d;');
+    expect(css).toContain('--sheet-surface: #dfebea;');
     // 坞收起时不再为它让位
     expect(css).toMatch(
       /html\[data-dock-hidden\] \.list-filters-panel \{\s*--sheet-bottom: 0\.5rem;/

@@ -137,6 +137,7 @@ const ROLE_NAMES = [
   '--surface-chrome',
   '--surface-nav-meta',
   '--surface-popover',
+  '--surface-sheet',
   '--surface-code',
   '--surface-glass',
   '--surface-glass-toc',

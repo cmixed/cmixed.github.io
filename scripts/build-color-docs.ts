@@ -73,6 +73,7 @@ const GROUPS: Group[] = [
       ['--bg-secondary', '抬升层不透明回落'],
       ['--code-surface', '代码块 / 行内代码底'],
       ['--popover-surface', '卡片浮窗实色底（不透光）'],
+      ['--sheet-surface', '筛选 sheet 实色底（dock 玻璃叠在页面底色上的等效色）'],
       ['--mica-chrome', '导航 / 抽屉半透明底（标题栏层）'],
       ['--mica-surface', '卡片半透明底（正文层）'],
       ['--mica-surface-glass', '卡片 hover 真玻璃底'],
