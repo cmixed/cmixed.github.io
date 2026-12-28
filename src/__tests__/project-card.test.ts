@@ -369,13 +369,17 @@ describe('项目同步链路存在且顺序固定', () => {
     expect(workflow).toContain('git push');
   });
 
-  it('部署构建在 vp run build 之前先同步项目卡片，且失败不阻塞部署', () => {
+  it('部署构建在 vp run build 之前先同步项目卡片，失败不阻塞但输出 warning', () => {
     const workflow = read('.github/workflows/deploy.yml');
-    const syncIndex = workflow.indexOf('run: pnpm sync:projects');
+    const syncIndex = workflow.indexOf('Sync project cards before build');
     const buildIndex = workflow.indexOf('run: vp run build');
     expect(syncIndex).toBeGreaterThan(0);
     expect(buildIndex).toBeGreaterThan(syncIndex);
-    expect(workflow.slice(syncIndex - 200, syncIndex)).toContain('continue-on-error: true');
+    const step = workflow.slice(syncIndex, buildIndex);
+    expect(step).toContain('pnpm sync:projects');
+    expect(step).toContain('if ! pnpm sync:projects');
+    expect(step).toContain('::warning');
+    expect(step).not.toContain('continue-on-error: true');
   });
 
   it('约束文档可直接复制给各项目仓库的 AI', () => {

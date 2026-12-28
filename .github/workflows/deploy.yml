@@ -54,10 +54,13 @@ jobs:
           cache: true
           run-install: |
             - args: ['--frozen-lockfile']
-      # 构建前顺便检查各项目仓库的卡片；网络/限流失败不阻塞部署，仍用仓库里已有的描述。
+      # 构建前顺便检查各项目仓库的卡片；网络/限流失败不阻塞部署，仍用仓库里已有的描述，
+      # 但打一条 warning 注解，避免同步静默失败。
       - name: Sync project cards before build
-        continue-on-error: true
-        run: pnpm sync:projects
+        run: |
+          if ! pnpm sync:projects; then
+            echo "::warning title=项目卡片同步失败::本次构建沿用仓库内 src/data/projects.toml 的保底内容，线上卡片可能滞后；失败项见本步骤日志的 ✗ 行"
+          fi
       - run: vp run build
       # 季度总结：构建期已自动判断过（site-meta.ts 的 quarterSummaryGaps），
       # 这里只是把结果接出来 —— 注解 + Step Summary + outputs，供下一步决定要不要提醒。
