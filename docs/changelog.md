@@ -25,7 +25,8 @@
 > 12-28 16:05 两侧大纲统一成可折叠树：折叠箭头 + 16px 缩进 + 层级导引线 →
 > 12-28 16:20 部署前项目同步失败改为输出 `::warning` 注解，仍不阻塞构建 →
 > 12-28 16:35 筛选 sheet 悬到坞上方、底板改纯实色、坞在面板打开时仍可点 →
-> **12-28 16:45 筛选 sheet 换 dock 同族材质：等效实色底 + dock 受光 / 投影**（当前）。
+> 12-28 16:45 筛选 sheet 换 dock 同族材质：等效实色底 + dock 受光 / 投影 →
+> **12-28 17:00 全站帮助统一文案，分「全站通用 / 本页」两段并补齐标签页快捷键**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -888,3 +889,11 @@
 - **C 底色**：新增色板 `--sheet-surface`（角色 `--surface-sheet`）：暗 `#1a282d` = `rgba(28, 42, 48, 0.90)` 叠 `#0c1714`；浅 `#dfebea` = `rgba(231, 240, 242, 0.66)` 叠 `#d0e2db`。其它浮窗仍用 `--popover-surface`（`#1a2b30` / `#f3f9fa`），不受影响。暗色与旧值几乎同色（只差 3/1/3），浅色比 `#f3f9fa` 暗一档、更偏青。
 - **B 受光 / 投影**：`.list-filters-panel` 去掉 1px 边框与 `--mica-panel-rim`，`box-shadow` 照抄 `.fab-group` 的五层（`--dock-sheen` 顶受光 + 1px `--chrome-edge` rim + 内底暗线 + `--mica-elev-2` + 大散投影），`border: 0`。
 - **验证**：无头 1280×900 亮 / 暗两主题实测 `background-color` 分别为 `rgb(223, 235, 234)` / `rgb(26, 40, 45)`，`border-top-width 0`、`backdrop-filter none`、面板与坞缝 6px；`npm run color-docs` 重新生成 `docs/colors.md`（111 tokens）；`vp fmt` / `vp check`、`vp test run`、`npm run build` 全绿；`list-filters.test.ts` 断言更新为 `--surface-sheet` + dock 材质 token，`color-architecture.test.ts` 角色表补 `--surface-sheet`。
+
+## 2026-12-28 17:00 全站帮助统一文案，分「全站通用 / 本页」两段并补齐标签页快捷键
+
+- **单一帮助、两段分组**：仍只有 `?` / `F1` / 坞内帮助按钮这一个入口、一份 `<dialog class="site-modal keys-help">`；`Binding` 加 `group`（`global` / `page`）与 `visible`，正文按「全站通用 / 本页」两段渲染，副标题从失实的「全站通用 · Esc 关闭」改成「全站通用 + 本页 · Esc 关闭」，本页为空时整段收起。全站组放 `?/F1`、`T`、`G H/B/N`；本页组放 `/`、`F`、`C`、`S`、`Esc`、`O/D`，按当前页面实际控件列项。
+- **统一文案**：面板一律称「标签面板」（按钮仍叫「筛选」）；「开 / 关筛选面板」→「打开 / 关闭标签面板」、「显示 / 关闭这份帮助」→「打开 / 关闭帮助」、「切换主题」→「切换深浅主题」、「切换排序（默认 / 创建 / 更新）」→「切换排序（默认 / 创建时间 / 更新时间）」，卡片动作写明「聚焦或悬停卡片的资源网站 / 文件」。
+- **标签页快捷键 `F` + `C` + `S` + `Esc`**：`F` 点 `#filterToggle`、`S` 循环 `.list-sort-btn`、`Esc` 由 `filter-panel.ts` 处理（帮助里只列不重复监听）；新增 `C` 清空已选标签，点 `#filterClear` 并写 `aria-keyshortcuts="C"`，仅在有已选标签（`!clearEl.hidden`）时列入帮助。
+- **特殊说明不再串页**：原来无条件显示的「资源卡日期块是动作入口」和写死「资源小窝列表页」的附注，改成两条按绑定条件显示的 `.keys-help-note`：`data-keys-card` 只在有资源卡动作时显示（首页资源预览与小窝列表都覆盖，措辞改为「资源卡」），`data-keys-detail` 只在资源详情页有本页动作时显示（说明按钮已收进坞、按上表快捷键等价）。博客列表与文章页不再出现无关附注。
+- **验证**：`keys-help.test.ts` 补分组、文案、`F/C/S/Esc`、条件附注四组断言（保留全角 `?` 与 `.site-modal` 材质回归）；`vp fmt` / `vp check`、`vp test run`、`npm run build`、无头五类页面帮助面板实测全绿（顺带修掉分组误用 `<section>` 继承正文 `4rem 2rem` 内边距、把两段撑开 64px 的问题）；同步 `docs/design.md` §全站快捷键。
