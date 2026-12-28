@@ -187,6 +187,33 @@ describe('筛选工作台：构建期结构', () => {
     expect(css).not.toMatch(/@media \(min-width: 1280px\)[\s\S]*?--filter-rail/);
   });
 
+  it('sheet 悬在坞上方、实色不透明，矮视口先收高度', () => {
+    /* 让位读 --dock-h / --dock-gap 两个 token（≤600 与 ≤360 会变），不写死像素：
+       bottom = 坞占位 + 一条 0.375rem 的缝，sheet 不压住坞里的筛选开关。 */
+    const block =
+      [...css.matchAll(/\.list-filters-panel \{([^}]*)\}/g)]
+        .map((m) => m[1])
+        .find((b) => b.includes('position: fixed;')) ?? '';
+    expect(block).toContain(
+      '--sheet-bottom: calc(var(--dock-h) + var(--dock-gap) + var(--sheet-gap));'
+    );
+    expect(block).toContain('bottom: var(--sheet-bottom);');
+    // 矮视口（横屏 / 分屏）顶边留 1rem，先收高度、内部滚动
+    expect(block).toContain(
+      'max-height: min(calc(100dvh - var(--sheet-bottom) - 1rem), 80dvh, 720px);'
+    );
+    // 实色面：不叠半透明柔光带、不挂 backdrop-filter
+    expect(block).toContain('background-color: var(--surface-popover);');
+    expect(block).not.toContain('background-image');
+    expect(block).not.toContain('backdrop-filter');
+    // 坞收起时不再为它让位
+    expect(css).toMatch(
+      /html\[data-dock-hidden\] \.list-filters-panel \{\s*--sheet-bottom: 0\.5rem;/
+    );
+    // 面板打开时坞抬到遮罩（210）上、面板（220）下，仍可点
+    expect(css).toMatch(/html\.filters-drawer-open \.fab-group \{\s*z-index: 215;/);
+  });
+
   it('列间距与行距分离，数字与下一标签之间留出呼吸', () => {
     /* 默认 gap:2px 时左列数字右边缘到右列标签左边缘只有 22.8px，
        约等于 1.75 个中文字宽，和同一行里的 space-between 大空白对比之下会串读。
@@ -278,7 +305,12 @@ describe('筛选工作台：视觉与响应式', () => {
     expect(css).toContain('.filter-facets');
     expect(css).toContain('.filter-facet-title');
     expect(css).toContain('.filter-values');
-    expect(css).toMatch(/\.list-filters-panel \{\s*display: none;\s*position: fixed;/);
+    const sheetBlock =
+      [...css.matchAll(/\.list-filters-panel \{([^}]*)\}/g)]
+        .map((m) => m[1])
+        .find((b) => b.includes('position: fixed;')) ?? '';
+    expect(sheetBlock).toContain('display: none;');
+    expect(sheetBlock).toContain('position: fixed;');
     expect(css).toMatch(/html\.filters-drawer-open \.list-filters-panel \{[^}]*display: flex/);
     expect(css).toMatch(/html\.filters-drawer-open \.list-filters-overlay \{[^}]*display: block/);
     expect(css).toMatch(/#filterToggle \{\s*display: inline-flex;/);

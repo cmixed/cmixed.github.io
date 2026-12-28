@@ -7706,6 +7706,11 @@ html.card-preview-mode [data-card] {
 }
 
 .list-filters-panel {
+    /* 底部让位：坞占 --dock-h + --dock-gap（桌面 49+28 / 手机 49+16 / ≤360 42+16），
+       再留一条 0.375rem 的缝 —— sheet 悬在坞上方，不压住坞里的「筛选」开关与跨页入口。
+       坞被收掉（data-dock-hidden）时下面那条规则把让位收回，贴回视口底部。 */
+    --sheet-gap: 0.375rem;
+    --sheet-bottom: calc(var(--dock-h) + var(--dock-gap) + var(--sheet-gap));
     display: none;
     position: fixed;
     z-index: 220;
@@ -7715,21 +7720,31 @@ html.card-preview-mode [data-card] {
     right: auto;
     transform: translateX(-50%);
     width: min(560px, calc(100% - 1rem));
-    bottom: 0.5rem;
+    bottom: var(--sheet-bottom);
     top: auto;
-    max-height: min(80dvh, 720px);
+    /* 顶边至少留 1rem：上下空间不够（横屏 / 分屏 / 矮窗口）时先收高度、内部滚动，
+       面板不顶出视口，也不回头压到坞上。 */
+    max-height: min(calc(100dvh - var(--sheet-bottom) - 1rem), 80dvh, 720px);
     padding: 0.9rem;
     border: 1px solid var(--line);
     border-top-color: var(--mica-panel-rim);
     border-radius: 16px;
-    /* sheet 压在卡片上，必须不透明 */
+    /* 实色面：不叠 --mica-panel-top 那层半透明柔光带，压在卡片上时背景不透字。
+       形状与层级交给顶受光边框 + --mica-elev-2 投影。 */
     background-color: var(--surface-popover);
-    background-image: linear-gradient(
-        180deg,
-        var(--mica-panel-top),
-        transparent var(--mica-panel-top-fade)
-    );
     box-shadow: var(--mica-elev-2);
+}
+
+/* 坞收起时不再为它让位，sheet 回到贴近视口底的位置。 */
+html[data-dock-hidden] .list-filters-panel {
+    --sheet-bottom: 0.5rem;
+}
+
+/* sheet 悬在坞上方：坞临时抬到遮罩（210）之上、面板（220）之下 ——
+   不被压暗、仍可点（那颗「筛选」就是关闭键），而 hover 气泡（.fab-dock-label
+   在按钮上方）伸到面板下缘时会被实色面板挡住，不会压在 sheet 上。 */
+html.filters-drawer-open .fab-group {
+    z-index: 215;
 }
 
 html.filters-drawer-open {
