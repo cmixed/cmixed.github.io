@@ -1158,9 +1158,11 @@ function renderChangelog(meta: CommitsData): void {
   /* 导轨列的是**全部**季度（含还没渲染的）：先让人看到「日志能回到哪一年」，
      点一个没渲染的季度时再由 ensureQuarter 补内容。清单不变就不重建按钮。 */
   const allQuarters = Array.from(new Set(meta.changelog.map((entry) => quarterOf(entry.date))));
-  /* 导轨不只是一串季度号：有总结的季度挂上「标题 + 时间线」，进行中的挂公告标题 +
-     实时统计；没写总结的早期季度只保留季度号单行，不造内容。短横 aria-label 带上
-     标题，≤600px 的横排胶囊条也跟着显示（限宽省略）。 */
+  /* 导轨不只是一串季度号：有总结的季度挂上「标题 + 统计」，进行中的挂公告标题 +
+     实时统计；没写总结的早期季度只保留季度号单行，不造内容。季度号本身已经写明年份，
+     父行只再带一段月日区间（`26Q4 1006 — 1228`），不再单列一行完整日期。短横
+     aria-label 带上标题，≤600px 的横排胶囊条也跟着显示（限宽省略）。 */
+  const monthDay = (iso: string): string => iso.slice(5, 7) + iso.slice(8, 10);
   const railItems = allQuarters.map((quarter): ModalRailItem => {
     const summary = meta.summaries?.[quarter];
     if (summary) {
@@ -1168,11 +1170,10 @@ function renderChangelog(meta: CommitsData): void {
       return {
         attr: 'data-quarter',
         key: quarter,
-        label: quarter,
+        label: `${quarter} ${monthDay(stats.from)} — ${monthDay(stats.to)}`,
         aria: `${quarter} · ${summary.headline}`,
         children: [
           { label: summary.headline },
-          { label: `${stats.from} — ${stats.to}`, meta: true },
           { label: `${stats.commits} 次提交 · ${stats.days} 个活跃日`, meta: true },
         ],
       };
@@ -1182,15 +1183,15 @@ function renderChangelog(meta: CommitsData): void {
       const live = meta.liveStats?.[quarter];
       const children: ModalRailChild[] = [{ label: notice.headline }];
       if (live) {
-        children.push(
-          { label: `${live.from} — ${live.to}`, meta: true },
-          { label: `${live.commits} 次提交 · ${live.days} 个活跃日`, meta: true }
-        );
+        children.push({
+          label: `${live.commits} 次提交 · ${live.days} 个活跃日`,
+          meta: true,
+        });
       }
       return {
         attr: 'data-quarter',
         key: quarter,
-        label: quarter,
+        label: live ? `${quarter} ${monthDay(live.from)} — ${monthDay(live.to)}` : quarter,
         aria: `${quarter} · ${notice.headline}`,
         children,
       };
@@ -1200,7 +1201,7 @@ function renderChangelog(meta: CommitsData): void {
   const key = `changelog|${railItems
     .map(
       (item) =>
-        `${item.key}:${item.aria ?? ''}:${item.children?.map((child) => child.label).join('~') ?? ''}`
+        `${item.key}:${item.label}:${item.aria ?? ''}:${item.children?.map((child) => child.label).join('~') ?? ''}`
     )
     .join('|')}`;
   if (metaActions && key !== actionsKey) {
