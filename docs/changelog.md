@@ -23,7 +23,8 @@
 > 12-28 浮动大纲长文入场延迟封顶，修复「只剩空框」 →
 > 12-28 15:30 右侧大纲右对齐、列表页加卡片浮动条、标签统一弹出 →
 > 12-28 16:05 两侧大纲统一成可折叠树：折叠箭头 + 16px 缩进 + 层级导引线 →
-> **12-28 16:20 部署前项目同步失败改为输出 `::warning` 注解，仍不阻塞构建**（当前）。
+> 12-28 16:20 部署前项目同步失败改为输出 `::warning` 注解，仍不阻塞构建 →
+> **12-28 16:35 筛选 sheet 悬到坞上方、底板改纯实色、坞在面板打开时仍可点**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -871,3 +872,11 @@
 - **问题**：`deploy.yml` 的 `pnpm sync:projects` 原本挂 `continue-on-error: true` —— 同步失败时那条 step 只是标红，job 仍是绿的，容易看漏；线上会悄悄回退到仓库里 `src/data/projects.toml` 的保底内容。
 - **改法**：去掉 `continue-on-error`，改用 `if ! pnpm sync:projects; then echo "::warning title=项目卡片同步失败::…"; fi` 包一层。失败依然不阻塞 `vp run build`，但 Actions 运行页顶部多一条 warning 注解，写明本次沿用 TOML 保底、失败项目看该步骤日志里的 `✗` 行。
 - **验证**：本地用失败命令跑同一段 shell，确认打印注解且退出码为 0；`project-card.test.ts` 的部署链路断言改成检查该步骤里有 `if ! pnpm sync:projects` 与 `::warning`、且不再有 `continue-on-error: true`；`vp fmt` / `vp check`（111 文件格式、98 文件 lint/类型）、`vp test run` **51 文件 / 460 项**、`npm run build` 全绿；文档同步 `docs/standards.md`。
+
+## 2026-12-28 16:35 筛选 sheet 悬在坞上方、底板改纯实色
+
+- **让位给坞**：`bottom` 从 `0.5rem` 改成 `calc(var(--dock-h) + var(--dock-gap) + 0.375rem)` —— 直接读坞的两个 token（桌面 49+28 / ≤600 49+16 / ≤360 42+16），再留 6px 的缝，sheet 不再压住坞里的「筛选」开关与跨页入口；`html[data-dock-hidden]` 时让位收回 `0.5rem`。无头实测 1280×900 面板底 817 / 坞顶 823、390×844 774 / 781、360×740 677 / 684，缝恒为 6~7px、零重叠。
+- **上下空间不够先收高度**：`max-height: min(calc(100dvh - var(--sheet-bottom) - 1rem), 80dvh, 720px)`，顶边至少留 1rem，余量交给 `.list-filters-scroll` 内部滚动（740×360 横屏面板 261px 高、顶距 16px、可滚 281px；390×844 面板 675px、可滚 98px）。
+- **底板改纯实色**：去掉面板上的 `--mica-panel-top` 16px 半透明柔光带与 `background-image`，表面只剩 `background-color: var(--surface-popover)` + 顶受光边框 + `--mica-elev-2`；计算样式 `backgroundColor: rgb(243, 249, 250)`、`backgroundImage: none`、`backdropFilter: none`，不再叠任何 alpha 层。
+- **坞在面板打开时仍可见、可点**：`html.filters-drawer-open .fab-group { z-index: 215 }`，落在遮罩（210）之上、面板（220）之下 —— 坞不被压暗，点那颗「筛选」直接关闭 sheet（实测切换成功）；hover 气泡向上伸到面板下缘时被实色面板挡住，不会压到 sheet 上。
+- **验证**：`vp fmt` / `vp check`、`vp test run`、`npm run build` 全绿；`list-filters.test.ts` 新增让位公式 / 高度公式 / 纯实色 / 坞层级四条源码级断言；无头实测 1280×900、864×1000、390×844、360×740、740×360 五档的面板与坞位置、坞内筛选钮的命中与关闭。

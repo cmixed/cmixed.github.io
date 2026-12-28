@@ -471,6 +471,8 @@ hero 按钮的宽度不再跟着打字机走：`.hero` 是 flex 行容器，`.he
 
 **响应式**：桌面与窄屏不再分叉 —— 任何宽度下都由坞里的筛选按钮（`#filterToggle`，标题统一叫「筛选」）打开同一块底部 sheet；遮罩 / Esc / 关闭按钮 / 焦点归位沿用 `filter-panel.ts`，sheet 用不透明 `--surface-popover`，内部滚动。**sheet 必须限宽**：1100px 下 `left/right: 0.5rem` 会让 sheet 铺满，两列标签各 500px、计数被推到两端，行高虚高到不可读。改成 `width: min(560px, calc(100% - 1rem))` + `translateX(-50%)` 居中，并按面板宽度换列数：视口 ≥496px（面板 ≥480px）用**三列**，每颗约 139~166px，「大规模软件开发」不截断；以下用两列。无头实测 1440 / 1100 / 600 三列 chip 254、496 三列 chip 139、495 两列 chip 213、390 两列 chip 162，全部无横向溢出、无截断。收起后 `data-filtered` 小圆点仍表示「有筛选生效」。
 
+**sheet 悬在坞上方、实色面**：`bottom: calc(var(--dock-h) + var(--dock-gap) + 0.375rem)` —— 让位读坞的两个 token（桌面 49+28 / ≤600 49+16 / ≤360 42+16），再留 6px 的缝，面板不再压住坞里的筛选开关与跨页入口；坞收起（`html[data-dock-hidden]`）时让位收回为 `0.5rem`。上下空间不够时先收高度：`max-height: min(calc(100dvh - var(--sheet-bottom) - 1rem), 80dvh, 720px)`，顶边至少留 1rem，余量交给内部滚动（实测 740×360 横屏面板高 261px、顶距 16px、列表可滚 281px；390×844 高 675px、可滚 98px）。面板底板去掉了 `--mica-panel-top` 那层半透明柔光带，只用实色 `--surface-popover` + 顶受光边框 + `--mica-elev-2`，压在卡片上不透字。面板打开时坞临时抬到遮罩（210）之上、面板（220）之下（`z-index: 215`）：坞不被压暗、仍可点，点那颗「筛选」就是关闭；hover 气泡伸到面板下缘时被实色面板挡住，不会压在 sheet 上。
+
 **性能与可访问性**：8 张卡 / 5 个资源的规模下，每次切换只做一次 `cards × facets` 的计数组装，不读 layout、不重排卡片；卡片可见性仍由 `search.ts` 统一写 `display`，筛选只提供 `matches()`。facet 值是 `<button>` + `aria-pressed`，状态行 `role="status"`。栏目图标 `aria-hidden` —— 页面身份由导航与标题承担，读屏不必再听一遍。
 
 ## 关于卡：头像与名字
