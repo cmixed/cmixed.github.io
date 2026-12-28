@@ -18,7 +18,9 @@
 > 12-19 15:35 筛选面板加栏目身份与热度分层、平板抽屉限宽、取消分面内搜索 →
 > 15:45 两列标签拉开列间距，用呼吸代替竖线 →
 > 16:55 已选 chip 移到分面标题右侧，面板高度不再随选中跳动 →
-> **17:20 标签列间加 1px 小竖线、宽抽屉改三列**（当前）。
+> 17:20 标签列间加 1px 小竖线、宽抽屉改三列 →
+> 12-22 项目卡片说明改从各项目仓库同步、清单换 TOML 按 priority 排序 →
+> **12-28 浮动大纲长文入场延迟封顶，修复「只剩空框」**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -834,3 +836,11 @@
 - **保底值**：`projects.toml` 里的 `subtitle` / `desc` / `language` / `platform` / `tags` 保留为本地保底；网页端描述优先来自各项目仓库的 `.github/project-card.json`，由 `pnpm sync:projects` 校验后覆盖写回 TOML，仓库缺卡片、格式非法或同步失败时仍显示保底内容。
 - **构建期注入**：新增 `scripts/project-data.ts` 读取并校验 TOML，经 `virtual:projects` 给 `src/main.ts` 提供已排序数组；浏览器端不打包 `smol-toml`。`scripts/sync-projects.ts` 改为读写 `projects.toml`，定时 workflow 的变更检测同步跟随。
 - **回归防线**：`project-card.test.ts` 新增 TOML 解析、`priority` 排序（含同值稳定）、合并保留 `priority`、危险字段拒绝与排版稳定性断言；`skills-data.test.ts` 改从 `projects.toml` 读项目 id；`AGENTS.md`、`README.md`、`docs/standards.md`、`docs/design.md` 的现行说明同步更新。
+
+## 2026-12-28 14:50 浮动大纲长文入场延迟封顶，修复「只剩空框」
+
+- **现象**：`C++ API设计.html`（374 个标题）上悬停右缘导轨，大纲框先出现、内容过一会才慢慢冒出来；把鼠标往左移进面板 / 正文区时，章节标题又全消失，只剩一个空框。
+- **根因**：`.outline-rail.is-open .outline-row` 的逐行入场延迟写成 `calc(var(--i, 0) * 12ms)`，`--i` 是**全文标题序号**而非面板内可见行号。面板打开时还会滚到当前章（`panel.scrollTop` ≈ 5734、第 9 章一带，序号 ≈ 150），于是可见行延迟 1.8s 才开始淡入，末行 4.476s；无头实测停留 500ms 时视野内 0/22 行可见、2500ms 时才 217/374。指针反复开合又把入场动画重置，正好停在「框在、字不在」的阶段。
+- **修法**：延迟封顶 `min(var(--i, 0), 10) * 12ms`（≤120ms），短列表的错落感保留，长文可见行 0.3s 内全部落定；同时把 `.outline-panel` 的 `pointer-events: auto` 移进 `.outline-rail.is-open .outline-panel`，退场 180ms 内面板虽已透明但未 `hidden`，不再挡住正文点击。
+- **实测**：同一页停留 900ms 后 374/374 行可见、视野内 22/22；移入面板 100ms / 500ms 均保持 22/22，移出到正文后正常收起。
+- **验证**：`outline-rail.test.ts` 新增延迟封顶与退场不吃指针两条断言；`vp check`、全量测试、`npm run build`、`check:cls` 全绿。
