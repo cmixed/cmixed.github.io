@@ -6,7 +6,8 @@
  *   ② 悬停：短横按「指针到自己的距离」给高斯衰减的伸长，波峰连续跟着指针走，
  *      不在两格之间跳；
  *   ③ 停留：指针停住 420ms，整份大纲在导轨左侧展开（浮层，不推正文）；
- *   ④ 面板打开时导轨变滚动条：指针扫过只换高亮，点击才跳转并收起。
+ *   ④ 面板打开时导轨变滚动条：指针扫过只换高亮，点击才跳转并收起
+ *      （收不收由设置里的「点完目录就收起」决定，与弹窗导轨同一开关）。
  *
  * 为什么由脚本造 DOM，而不是写进模板：
  *   三个页面（主页 / 博客文章 / 资源详情）各有自己的模板与构建脚本，大纲得从各自
@@ -265,7 +266,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     dash.tabIndex = at === 0 ? 0 : -1;
     dash.addEventListener('click', () => {
       jump(itemIndex);
-      closePanel(true);
+      dismissAfterPick(at);
     });
     dashes.append(dash);
     return dash;
@@ -308,7 +309,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     row.textContent = item.label;
     row.addEventListener('click', () => {
       jump(node.index);
-      closePanel(true);
+      dismissAfterPick(owner[node.index]);
     });
     rows[node.index] = row;
     node.node = wrap;
@@ -619,6 +620,19 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     }, 180);
   }
 
+  /** 点完一条短横 / 一行之后的收尾，听设置里的「点完目录就收起」。
+   *
+   *  开关状态由 fab.ts 取反写在 `<html data-rail-stay-open>` 上（bundle 间只靠这个属性
+   *  通信，默认没有属性 = 收起）：关掉时（有属性）只跳转、面板留着，方便接着点下一节、
+   *  键盘 ↓ 能继续走；打开时收起并把焦点还给代表那一节的短横 —— 不还给短横的话焦点会
+   *  随面板隐藏掉回 body，键盘要从头 Tab 回来。与弹窗导轨的 `dismissRail()` 同一语义；
+   *  Esc 不受开关约束，始终能收起（见 keydown 的 Escape 分支）。 */
+  function dismissAfterPick(at: number): void {
+    if (document.documentElement.hasAttribute('data-rail-stay-open')) return;
+    closePanel(true);
+    focusDash(at, true);
+  }
+
   function armDwell(): void {
     window.clearTimeout(dwellTimer);
     dwellTimer = window.setTimeout(() => {
@@ -669,11 +683,11 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   });
 
   /* --- 键盘：导轨是一个 Tab 停靠点，方向键在格间走，回车展开完整大纲 --- */
-  function focusDash(at: number): void {
+  function focusDash(at: number, preventScroll = false): void {
     dashNodes.forEach((dash, i) => {
       dash.tabIndex = i === at ? 0 : -1;
     });
-    dashNodes[at].focus();
+    dashNodes[at].focus({ preventScroll });
   }
 
   function focusRow(index: number): void {

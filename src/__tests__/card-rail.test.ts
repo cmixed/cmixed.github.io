@@ -81,4 +81,22 @@ describe('列表页卡片浮动条', () => {
     expect(css).toContain('.list-rail-date {');
     expect(css).toContain('font-family: var(--font-mono)');
   });
+
+  it('点完收起：与页面大纲 / 弹窗导轨同一开关，焦点回到对应短横', () => {
+    /* 列表页的卡片条之前也固定 jump + closePanel(true)：开关关掉照收、焦点掉回 body。
+       现在与 outline.ts 一样读 fab.ts 写的 <html data-rail-stay-open>（有属性 = 保持展开），
+       收起时把焦点还给这张卡对应的短横；超过 26 张被抽样掉的卡用上面最近的一格
+       （dashFor），Esc 同样回到对应的短横。 */
+    expect(script).toContain('function dismissAfterPick(at: number): void');
+    expect(script).toContain("hasAttribute('data-rail-stay-open')");
+    expect(script).toContain('dismissAfterPick(dashFor(index));');
+    expect(script).toContain('dismissAfterPick(at);');
+    expect(script).toContain('function dashFor(index: number): number');
+    expect(script).toContain('function focusDash(at: number, preventScroll = false): void');
+    expect(script).toContain('dashNodes[at].focus({ preventScroll });');
+    expect(script).toContain('focusDash(dashFor(active < 0 ? 0 : active));');
+    expect(script).not.toMatch(
+      /row\.addEventListener\('click', \(\) => \{\s*jump\(index\);\s*closePanel\(true\);/
+    );
+  });
 });

@@ -20,13 +20,14 @@ const build = readFileSync(join(ROOT, 'blog', 'build.ts'), 'utf-8');
 
 describe('文章页目录抽屉', () => {
   it('关闭只有一条路径：setTocOpen(false)', () => {
-    expect(post).toContain('function setTocOpen(open)');
+    expect(post).toContain('function setTocOpen(open, transient)');
     // 遮罩点击 → 同一个函数
     expect(post).toMatch(
       /tocOverlay\.addEventListener\('click', function \(\) \{\s*setTocOpen\(false\);/
     );
-    // 目录内点击 → 同一个函数（不是又抄一遍 classList.remove）
-    expect(post).toMatch(/if \(target\.closest\('a, \.toc-title'\)\) setTocOpen\(false\);/);
+    // 目录内点击 → 同一个收尾函数（不是又抄一遍 classList.remove）；它内部仍走 setTocOpen
+    expect(post).toMatch(/if \(target\.closest\('a, \.toc-title'\)\) dismissTocOnPick\(\);/);
+    expect(post).toMatch(/function dismissTocOnPick\(\)[\s\S]{0,400}setTocOpen\(false, true\);/);
     // 旧写法必须消失：三处各写一遍，漏掉一处就卡住
     expect(post).not.toContain("if (window.innerWidth < 1024 && e.target.tagName === 'A'");
   });
@@ -60,6 +61,22 @@ describe('文章页目录抽屉', () => {
 
   it('Esc 能退出抽屉（外接键盘 / 折叠屏）', () => {
     expect(post).toMatch(/e\.key === 'Escape'[\s\S]{0,160}setTocOpen\(false\)/);
+  });
+
+  it('「点完目录就收起」：桌面托盘与手机抽屉同一判据，且不覆盖展开记忆', () => {
+    /* 设置面板第五行 railDismiss 由 fab.ts 取反写在 <html data-rail-stay-open> 上
+       （有属性 = 保持展开）。打开时点一条跳转后收起、焦点回到坞里的目录钮；关掉时
+       只跳转、目录留着接着点。桌面这次收起是瞬时行为，不该把 localStorage 的
+       展开记忆改写成「收起」—— 否则下次进文章页一上来就没有目录了。 */
+    expect(post).toContain("hasAttribute('data-rail-stay-open')");
+    expect(post).toContain('tocBtn.focus({ preventScroll: true })');
+    // 跳转判据不再只照顾手机：桌面同样进 dismissTocOnPick
+    expect(post).not.toMatch(
+      /tocLinks\.addEventListener\('click', function \(e\) \{\s*if \(desktopToc\.matches\) return;/
+    );
+    // transient 参数让 setTocOpen 跳过 localStorage
+    expect(post).toContain('function setTocOpen(open, transient)');
+    expect(post).toMatch(/if \(desktopToc\.matches\) \{\s*if \(!transient\) \{/);
   });
 
   it('目录树：折叠箭头、16px 缩进、导引线与右侧大纲同一规格', () => {

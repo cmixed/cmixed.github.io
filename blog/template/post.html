@@ -1249,8 +1249,10 @@
 
             /* 打开 / 关闭只走这一个函数 —— 之前「点目录链接」「点标题项」「点遮罩」
                各写了一遍移除逻辑，漏掉一处就会卡在打开状态出不来（就是实测到的
-               「跳转后点空白取消不掉」）。现在所有路径都调它。 */
-            function setTocOpen(open) {
+               「跳转后点空白取消不掉」）。现在所有路径都调它。
+               第二个参数 transient 只给「点完目录就收起」用：桌面这次收起是跳转后的
+               瞬时行为，不该改写读者记住的展开态（下次进文章页仍按记忆展开）。 */
+            function setTocOpen(open, transient) {
                 document.body.classList.toggle('toc-open', open);
                 tocBtn.classList.toggle('active', open);
                 if (!open && tocSearchInput) {
@@ -1260,9 +1262,11 @@
                 /* 只在桌面记住展开态：手机上目录是全屏抽屉，把「上次开着」记下来
                    会让下次进文章页时一上来就盖住正文，那个状态没人想要。 */
                 if (desktopToc.matches) {
-                    try {
-                        localStorage.setItem('toc-open', String(open));
-                    } catch (e) { }
+                    if (!transient) {
+                        try {
+                            localStorage.setItem('toc-open', String(open));
+                        } catch (e) { }
+                    }
                 } else {
                     try {
                         localStorage.removeItem('toc-open');
@@ -1270,6 +1274,21 @@
                 }
                 syncTocHeight();
                 syncTocFade();
+            }
+
+            /* 设置里的「点完目录就收起」：开关状态由 fab.ts 取反写在 <html data-rail-stay-open>
+               上（有属性 = 保持展开，bundle 之间只靠这个属性通信）。打开时点一条跳转后
+               收起目录，焦点回到坞里的目录钮；关掉时只跳转、目录留着，方便接着点下一节。
+               与弹窗导轨、右侧浮动大纲、列表卡片条同一语义；Esc 始终能关（不受开关约束）。 */
+            function dismissTocOnPick() {
+                if (document.documentElement.hasAttribute('data-rail-stay-open')) return;
+                if (!document.body.classList.contains('toc-open')) return;
+                setTocOpen(false, true);
+                /* 焦点延后一帧还：点的是 <a href="#…">，默认跳转在点击处理之后才执行，
+                   同文档片段导航会把刚设好的焦点重置回 body —— 当场 focus 会被它盖掉。 */
+                window.setTimeout(function () {
+                    tocBtn.focus({ preventScroll: true });
+                }, 0);
             }
 
             /* 初始状态：桌面按记忆恢复（默认展开），手机一律收起。 */
@@ -1294,23 +1313,22 @@
             });
             tocSearchInput.addEventListener('input', renderTocSearch);
             tocSearchResults.addEventListener('click', function (e) {
-                if (desktopToc.matches) return;
                 var target = e.target instanceof Element ? e.target : null;
-                if (target && target.closest('a')) setTocOpen(false);
+                if (target && target.closest('a')) dismissTocOnPick();
             });
 
-            /* 手机端：点目录里的任何一项跳转后收起抽屉。
+            /* 点目录里的任何一项跳转后，按「点完目录就收起」决定要不要收起
+               （桌面托盘与手机抽屉走同一判据，开关关掉时两边都保持展开）。
                判据从 `e.target.tagName === 'A'` 换成 `closest('a, .toc-title')`——
                标题文字里若嵌了 <strong> / <code>，target 是内层元素，旧判据会漏；
                文章标题那一项（.toc-title）是「回到顶部」的跳转，旧逻辑同样漏掉，
                正是「跳转后抽屉关不掉」的直接原因。 */
             tocLinks.addEventListener('click', function (e) {
-                if (desktopToc.matches) return;
                 var target = e.target instanceof Element ? e.target : null;
                 if (!target) return;
                 // 展开 / 收起子目录的箭头不算跳转，别顺手把抽屉关了
                 if (target.closest('.toc-arrow')) return;
-                if (target.closest('a, .toc-title')) setTocOpen(false);
+                if (target.closest('a, .toc-title')) dismissTocOnPick();
             });
 
             /* 键盘树导航：左侧目录子级在右，所以 → 展开 / 进首个子项，

@@ -15,6 +15,9 @@ const html = read('index.html');
 const css = read('src/style.css');
 const main = read('src/main.ts');
 const fab = read('src/client/fab.ts');
+const outline = read('src/client/outline.ts');
+const cardRail = read('src/client/card-rail.ts');
+const post = read('blog/template/post.html');
 
 describe('导航右组', () => {
   it('五个本页锚点与移动端抽屉已经移除，只留设置 + 主题', () => {
@@ -93,15 +96,21 @@ describe('导航右组', () => {
     expect(css).not.toContain('html[data-outline-hidden] .site-modal-actions');
   });
 
-  it('点完收起开关：跨 bundle 只靠 <html> 属性通信', () => {
-    /* fab.ts 与 main.ts 是两个入口，没有共享模块。开关状态走属性，
-       取值取反存：没有属性 = 收起（脚本没跑起来时行为与旧版一致）。 */
+  it('点完收起开关：跨 bundle 只靠 <html> 属性通信，全站大纲都听它', () => {
+    /* fab.ts / ui.js / list.js / 文章页内联脚本是四个入口，没有共享模块。
+       开关状态走属性，取值取反存：没有属性 = 收起（脚本没跑起来时行为与旧版一致）。 */
     expect(fab).toContain("const RAIL_DISMISS_KEY = 'railDismiss'");
     expect(fab).toContain("toggleAttribute('data-rail-stay-open', !on)");
+    // 四个消费方：弹窗导轨 / 页面右侧大纲 / 列表卡片条 / 文章左侧目录
     expect(main).toContain("hasAttribute('data-rail-stay-open')");
+    expect(outline).toContain("hasAttribute('data-rail-stay-open')");
+    expect(cardRail).toContain("hasAttribute('data-rail-stay-open')");
+    expect(post).toContain("hasAttribute('data-rail-stay-open')");
     // 初始状态必须在第一个弹窗打开之前落好（紧跟其余四行的 apply 之后）
     expect(fab).toMatch(
       /applyOutline\(outlineOn\);[\s\S]{0,240}applyRailDismiss\(railDismissOn\);/
     );
+    // 提示文案不再只说弹窗：全站大纲都收这一行控制
+    expect(fab).toContain('全站大纲点一条后收起');
   });
 });

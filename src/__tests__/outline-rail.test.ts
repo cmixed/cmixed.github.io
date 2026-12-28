@@ -333,4 +333,26 @@ describe('浮动大纲', () => {
     // 当前段是唯一的色相
     expect(block('.outline-dash.is-active', 'color')).toContain('color: var(--ink-accent)');
   });
+
+  it('点完收起：听设置里的「点完目录就收起」，关掉时只跳转不关面板', () => {
+    /* 设置第五行 railDismiss 由 fab.ts 取反写在 <html data-rail-stay-open> 上
+       （有属性 = 保持展开；没有 = 收起，与脚本没跑起来时一致）。
+       之前页面导轨的 row 点击固定 jump + closePanel(true)：开关关掉也照收，
+       收起后焦点还掉回 body（键盘要从头 Tab 回来）。现在统一走 dismissAfterPick：
+       展开时收起 + 焦点还给代表那一节的短横（preventScroll，正文不跟着挪），
+       关掉时只跳转、面板留着、焦点留在那一行上；Esc 不受开关约束。 */
+    expect(script).toContain('function dismissAfterPick(at: number): void');
+    expect(script).toContain("hasAttribute('data-rail-stay-open')");
+    expect(script).toContain('dismissAfterPick(owner[node.index]);');
+    expect(script).toContain('dismissAfterPick(at);');
+    expect(script).toMatch(
+      /function dismissAfterPick[\s\S]{0,260}closePanel\(true\);[\s\S]{0,80}focusDash\(at, true\);/
+    );
+    expect(script).toContain('function focusDash(at: number, preventScroll = false): void');
+    expect(script).toContain('dashNodes[at].focus({ preventScroll });');
+    // 不再有绕开开关的固定收起
+    expect(script).not.toMatch(
+      /row\.addEventListener\('click', \(\) => \{\s*jump\(node\.index\);\s*closePanel\(true\);/
+    );
+  });
 });

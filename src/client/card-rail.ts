@@ -105,7 +105,7 @@
       dash.tabIndex = at === 0 ? 0 : -1;
       dash.addEventListener('click', () => {
         jump(itemIndex);
-        closePanel(true);
+        dismissAfterPick(at);
       });
       dashes.append(dash);
       return dash;
@@ -133,7 +133,7 @@
       row.append(title, meta);
       row.addEventListener('click', () => {
         jump(index);
-        closePanel(true);
+        dismissAfterPick(dashFor(index));
       });
       panel.append(row);
       return row;
@@ -336,6 +336,26 @@
       }, 180);
     }
 
+    /** 这张卡对应哪道短横：自己不在导轨上（抽掉的那些）就算在上面最近的一格。 */
+    function dashFor(index: number): number {
+      let at = 0;
+      for (let i = 0; i < dashIdx.length; i += 1) {
+        if (dashIdx[i] <= index) at = i;
+        else break;
+      }
+      return at;
+    }
+
+    /** 点完一张卡 / 一道短横的收尾，听设置里的「点完目录就收起」。
+     *  开关由 fab.ts 取反写在 `<html data-rail-stay-open>` 上（有属性 = 保持展开）；
+     *  与页面大纲（outline.ts）、弹窗导轨（main.ts）同一语义：展开时收起并把焦点还给
+     *  对应短横，关掉时只跳转、面板留着。Esc 不受开关约束。 */
+    function dismissAfterPick(at: number): void {
+      if (document.documentElement.hasAttribute('data-rail-stay-open')) return;
+      closePanel(true);
+      focusDash(at, true);
+    }
+
     function armDwell(): void {
       window.clearTimeout(dwellTimer);
       dwellTimer = window.setTimeout(() => {
@@ -377,11 +397,11 @@
       closePanel(true);
     });
 
-    function focusDash(at: number): void {
+    function focusDash(at: number, preventScroll = false): void {
       dashNodes.forEach((dash, i) => {
         dash.tabIndex = i === at ? 0 : -1;
       });
-      dashNodes[at].focus();
+      dashNodes[at].focus({ preventScroll });
     }
 
     function focusRow(index: number): void {
@@ -402,7 +422,7 @@
         if (!open) return;
         event.preventDefault();
         closePanel(true);
-        if (row) focusDash(Math.max(0, dashIdx.indexOf(active < 0 ? 0 : active)));
+        if (row) focusDash(dashFor(active < 0 ? 0 : active));
         return;
       }
       if (row) {

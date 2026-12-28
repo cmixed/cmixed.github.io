@@ -464,7 +464,7 @@
     </button>
     <button type="button" class="settings-row" role="switch" aria-checked="true" data-setting="railDismiss">
       <span class="settings-row-icon">${svg('collapse')}</span>
-      <span class="settings-row-text"><span class="settings-row-label">点完目录就收起</span><span class="settings-row-hint">弹窗右侧大纲点一条后关上，焦点回到短横</span></span>
+      <span class="settings-row-text"><span class="settings-row-label">点完目录就收起</span><span class="settings-row-hint">全站大纲点一条后收起，焦点回到短横 / 目录钮</span></span>
       <span class="settings-switch" aria-hidden="true"></span>
     </button>`;
   document.body.append(settingsPanel);
@@ -570,11 +570,12 @@
     setRow('outline', show);
   }
 
-  /* 弹窗导轨点完一条是否立即收起。属性取反存的：`data-rail-stay-open` 在，
-     就表示「保持展开」。默认没有这个属性 —— 与脚本没跑起来时一致，
-     旧行为（点完还开着）不会因为这段代码出错而悄悄变回来。
-     它是给 main.ts 读的（`dismissRail()`）：两个 bundle 之间只靠 <html> 上的
-     属性通信，没有共享模块。 */
+  /* 大纲点完一条是否立即收起（全站：弹窗导轨 / 页面右侧大纲 / 列表卡片条 / 文章左侧目录）。
+     属性取反存的：`data-rail-stay-open` 在，就表示「保持展开」。默认没有这个属性 ——
+     与脚本没跑起来时一致，旧行为（点完就收起）不会因为这段代码出错而悄悄变回来。
+     它是给 main.ts（`dismissRail()`）、outline.ts（`dismissAfterPick()`）、
+     card-rail.ts（`dismissAfterPick()`）与 blog/template/post.html（`dismissTocOnPick()`）
+     读的：bundle 之间没有共享模块，开关状态只靠 <html> 上的这一个属性通信。 */
   function applyRailDismiss(on: boolean): void {
     document.documentElement.toggleAttribute('data-rail-stay-open', !on);
     setRow('railDismiss', on);
