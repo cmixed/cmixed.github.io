@@ -173,7 +173,7 @@ hero 自己的光晕（`.hero::before`，6 秒呼吸）现在**显式居中在�
 
 `color-architecture.test.ts` 钉住三条：组件区不允许出现颜色字面量（mask 黑、阴影黑、图片压字渐变、打印样式除外）；组件区不允许 `var(--text)` / `var(--primary)` / `var(--border)` 这类纯色板，只能读角色；角色层每个值都必须指向色板。`scripts/inline-tokens.ts` 再把同一份暗色 token 注入 `public/404.html`（那一页不加载 `style.css`），`cursor.ts` 的指针颜色也改成读 `--fx-*` —— 三处旁路都收进同一来源。
 
-**完整色板在 [`docs/colors.md`](colors.md)**：120 个颜色 token × 两套主题，按 12 组列出色号与用途（主题 / 强调、底色与面板、文字、阅读页与玻璃面板、边界与阴影、控件材质、面板受光六层、页面背景层、卡片装饰、滚动条、浮层遮罩、指针特效）。色值由 `scripts/build-color-docs.ts` 从 `src/style.css` 直接生成；`color-docs.test.ts` 逐条比对文档与 CSS，并验证 404 的注入结果与 `:root` 一致。改动顺序固定为：改 `style.css` → `pnpm run color-docs` → `pnpm test`。
+**完整色板在 [`docs/colors.md`](colors.md)**：120 个颜色 token × 两套主题，按 13 组列出色号与用途（主题 / 强调、底色与面板、文字、阅读页与玻璃面板、边界与阴影、骨架占位、控件材质、面板受光六层、页面背景层、卡片装饰、滚动条、浮层遮罩、指针特效）。色值由 `scripts/build-color-docs.ts` 从 `src/style.css` 直接生成；`color-docs.test.ts` 逐条比对文档与 CSS，并验证 404 的注入结果与 `:root` 一致。改动顺序固定为：改 `style.css` → `pnpm run color-docs` → `pnpm test`。
 
 两套主题各自由**两个主题色**撑起：深色 `#0c1714` 底 / `#1c2a30` 面板，浅色 `#d0e2db` 底 / `#f2f8f9` 面板；强调青两主题共用 `#0f766e`，前景另分 `#5fd8c0` / `#0b5f57`。受光一律用**带青的白**：深色 `rgba(210, 255, 245, …)`、浅色 `rgba(246, 255, 252, …)` —— 纯白只留给 `--mica-wash-2`（刻意中性的洗色层）和压在实心块上的 `--accent-ink`。
 

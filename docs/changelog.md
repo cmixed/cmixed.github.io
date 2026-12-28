@@ -28,7 +28,8 @@
 > 12-28 16:45 筛选 sheet 换 dock 同族材质：等效实色底 + dock 受光 / 投影 →
 > 12-28 17:00 全站帮助统一文案，分「全站通用 / 本页」两段并补齐标签页快捷键 →
 > 12-28 17:15 卡片光影按主题分叉：浅色收白光、改用接触阴影与冷调压线 →
-> **12-28 17:25 更新日志导轨挂季度总结标题 / 时间线，首页大纲补技能分组第三层导引线**（当前）。
+> **12-28 17:25 更新日志导轨挂季度总结标题 / 时间线，首页大纲补技能分组第三层导引线** →
+> **12-28 18:40 README 速查表与当前实现对齐（筛选 sheet 材质、卡片光影、帮助与快捷键、大纲层级）**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -913,3 +914,10 @@
 - **交互**：子行同样带 `data-quarter`，点击委托 `scrollToQuarter()` / `ensureQuarter()` 不动；`syncQuarterTabs()` 只给短横与季度父行 `.active`，给当前季度子行与父 `.outline-node` 挂 `.is-branch`；箭头点击或 `←` / `→` 折叠展开（镜像方向），折叠子树的行键盘上下跳过；短横 `aria-label` 升级为 `26Q3 · 标题`，≤600px 横排胶囊条限宽 9rem 省略。
 - **首页大纲补技能分组**：`HOME_SUB` 加入 `.skill-group-title` 并采为 level 4，`homeDetail()` 用组内 `.skill-chip` 拼一句话，`scroll-margin-top` 选择器补 `.skill-group-title`；树变成 `关于(2) → 技能(3) → 四个分组(4)`，嵌套 `.outline-children` 自动多出一根内层导引线（实测 16 行 / 3 个 `.outline-children` / 嵌套分支 1 个「技能」）。
 - **验证**：无头实测更新日志导轨 26Q4 / 26Q3 / 26Q2 三组（标题、时间线、`aria-label` 已带标题），点 26Q3 子行后 `active=26Q3`、子行 `.is-branch`、`scrollTop=18472`；折叠 26Q4 后 `aria-expanded=false`；390px 下胶囊 `aria-label="26Q4 · 本季度进行中"`、面板 `display:none`。`modal-rail.test.ts` / `outline-rail.test.ts` 补断言；`vp fmt` / `vp check`、`vp test run` **51 文件 / 469 项**、`npm run build` 全绿。
+
+## 2026-12-28 18:40 README 速查表与当前实现对齐
+
+- **补上 12-10 ~ 12-28 的遗留**：速查表日期推进到 2026-12-28，新增「卡片光影」行（`--card-glow-*` / `--card-hover-*` / `--card-elev-1`，浅色收白光改接触阴影、暗色光池 0.10）、「帮助与快捷键」行（唯一帮助弹窗 + 全站通用 / 本页两段 + 条件附注）；「列表筛选栏」补 sheet 悬在坞上方与 `--surface-sheet` dock 同族实色底；「关于本站 / 更新日志」补季度下的总结标题 + 时间线子树；「浮动大纲」把首页采数从 12 格改到 16 行 / 三层（技能分组 level 4）；特性列表补一条全站快捷键。
+- **重新核对结构**：`src/client` 清单补上 filters / nav-meta / card-rail；`dist` 产物说明按 `scripts/client-scripts.ts` 的 `ui.js`（+ nav-meta / outline）与 `list.js`（+ filters / card-rail）更新；`docs/standards.md` 的脚本分组表同步。
+- **项目卡片**：说明部署构建前也会同步（只写工作副本、不回写仓库），失败不阻塞构建但输出 `::warning`，仓库内 `projects.toml` 是保底基线。
+- **色板组数**：`docs/design.md` 的「120 个 token / 12 组」更正为 13 组并补「骨架占位」。

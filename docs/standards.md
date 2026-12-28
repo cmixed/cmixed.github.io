@@ -74,8 +74,8 @@
   | --- | --- | --- |
   | `theme.js` | theme | `<head>` 同步，首帧前定主题 |
   | `cursor.js` | cursor | 仅独立 `public/404.html` |
-  | `ui.js` | cursor / fab / scrollbar / card-popover / card-preview / card-action / keys / caret / focus-scroll | 全站主页面 |
-  | `list.js` | search / sort / filter-panel | 博客 / 小窝列表页 |
+  | `ui.js` | cursor / fab / scrollbar / card-popover / card-preview / card-action / keys / nav-meta / caret / focus-scroll / outline | 全站主页面 |
+  | `list.js` | search / sort / filter-panel / filters / card-rail | 博客 / 小窝列表页 |
 
 - **不引入运行时依赖 / 框架**；需要交互能力时先看现有 `src/client` 有没有可复用件。
 - **数据格式分层**：`src/data/projects.toml` / `src/data/quarter-summaries.toml` 用 TOML（构建期 Node 侧

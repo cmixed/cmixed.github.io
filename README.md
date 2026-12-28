@@ -32,6 +32,7 @@
 - 自定义 Markdown 博客引擎：目录（长文自动折叠、16px 层级缩进 + 导引线 + 折叠箭头）、代码高亮、Mermaid、阅读时长与字数统计、置顶、上一篇 / 下一篇、RSS、标签筛选
 - 自定义资源下载中心（nook）：分类 + 标签筛选、置顶、文件下载或外链访问、详情页 Markdown 正文
 - 博客与资源列表支持实时搜索（标题 / 摘要 / 标签 / 分类），可与多选标签 / 分类筛选叠加；文章阅读页的 dock 搜索键打开目录并按标题过滤；索引在构建时写进列表项的 `data-search`，纯前端、无后端
+- 全站快捷键：`?` / `F1`（或坞里的帮助键）打开同一份帮助弹窗，正文分「全站通用 / 本页」两段、本页为空时整段收起，只列当前页真实存在的键 —— `T` 切换主题、`G` 接 `H` / `B` / `N` 跳转、`/` 聚焦搜索，列表页 `F` 标签面板 / `C` 清空已选标签 / `S` 排序 / `Esc` 关闭面板，资源页 `O` 打开网站 / `D` 下载文件（列表页作用于聚焦或悬停的资源卡）；条目由注册表 + 控件探针现场生成，键位同时写进对应按钮的 `aria-keyshortcuts`
 - 图片 AVIF 优先：构建脚本把文章图片转成 AVIF；图表（`mermaid` 代码块）在构建时渲染成内联 SVG —— 不占图片请求、浅深色共用同一份 DOM，运行时零渲染开销
 - 深色 / 浅色主题切换（localStorage 持久化）：主题钮是**三态** —— 跟随系统 / 手动浅 / 手动深，点一次换下一态；钮上稳定态只有两枚图标（☀ / ☾），不管来源是手动还是跟随；另两枚「细环 + 实心 A」（闭环 = 浅、右上开口的环 = 深）只在进入跟随的那一刻闪一次做过渡，A 用实心才在 18px 下留住字腔，动画结束即收回，所以「配色 + 来源」一眼都在；跟随时听 `prefers-color-scheme`，选过手动态之后不再被系统换色覆盖；浏览器标签图标也有深浅两版（同构几何、只换底色与线色），跟着同一套配色切换
 - 全站导航栏统一：主页、博客列表 / 文章、资源列表 / 详情、三套 404 页共用同一套 58px 高的 sticky 导航（同一材质层、同一内边距断点）；导航左组写 URL slug 的大写形态（BLOG / NOOK），中文全称（个人博客 / 资源小窝）沉在底部坞的标签与 `aria-label`；右组只留设置与主题，设置面板管坞 / 置顶标记 / 坞内页面入口 / 右侧大纲的显隐，以及弹窗导轨「点完是否立即收起」（深浅不占面板里的行，交给主题钮的三态）；极窄屏（≤360px）自动让位
@@ -45,25 +46,26 @@
 
 全站共用 `src/style.css` 里的一套 token 与材质；页面级内联样式只负责布局，颜色与材质都从 token 取。本表只列**当前生效的规则**；每条规则为什么这么定、实测数据与被否掉的方案，见 [`docs/design.md`](docs/design.md)。
 
-### 当前规则（速查，截至 2026-12-09）
+### 当前规则（速查，截至 2026-12-28）
 
-2026-11-29 统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，统一了日期色相、联系卡光影与列表统计牌，并删除第二强调、给资源详情补上相关资源侧栏；2026-12-09 撤掉导航右组五个锚点、把坞 / 置顶 / 页面入口收进设置面板，把两个弹窗的跳转点改成右侧浮动导轨，并把列表筛选重构成共享的分面工作台。**当前生效的规则集中在本表**；历史判断与实测过程见 [`docs/changelog.md`](docs/changelog.md)，旧结论以本表与 [`docs/design.md`](docs/design.md) 为准。
+2026-11-29 统一了全站的光影语言、导航簇与浮坞，2026-11-30 又把卡片收成一套结构、页脚收紧，统一了日期色相、联系卡光影与列表统计牌，并删除第二强调、给资源详情补上相关资源侧栏；2026-12-09 撤掉导航右组五个锚点、把坞 / 置顶 / 页面入口收进设置面板，把两个弹窗的跳转点改成右侧浮动导轨，并把列表筛选重构成共享的分面工作台；2026-12-10 ~ 12-28 把两侧大纲 / 目录统一成可折叠树（折叠箭头 + 16px 缩进 + 层级导引线）、给列表页补上卡片浮动条、把筛选面板统一成悬在坞上方的 dock 同族材质实色 sheet、帮助面板分成「全站通用 / 本页」两段并补齐标签页快捷键、卡片光影按主题分叉。**当前生效的规则集中在本表**；历史判断与实测过程见 [`docs/changelog.md`](docs/changelog.md)，旧结论以本表与 [`docs/design.md`](docs/design.md) 为准。
 
 | 部位 | 当前规则 | 关键 token / 阈值 |
 | --- | --- | --- |
 | 小标签、胶囊、按钮 | 「体 + 顶部 1px 受光」，**不画整圈描边**；层级靠体实度 + 字亮 + 尺寸，hover 只加深体；颜色边框只留给输入框 / 焦点环 | `--chip-plate` / `--chip-veil` / `--skill-fill` / `--btn-sheen` 与各自的 `*-sheen` |
 | 浅色受光 | 不再用高浓度纯白：静止 ≤ 0.66、hover ≤ 0.80，且带青调（浅底本来就亮，0.78 / 0.9 在 30–49px 的控件上会读成白胶带）；更新日志的 hash / 分类 / 季度小牌再降一档哑光 | `--chip-plate-sheen` 0.52 / `--btn-sheen` 0.50 / `--chip-veil-sheen` 0.42 / `--skill-sheen` 0.52 / `--dock-key-sheen` 0.38 / `--matte-sheen` 0.22 |
+| 卡片光影 | 同一套 7 层图层栈，但深浅各按本主题的受光逻辑取值：`.card` 把 `--mica-panel-*` 与 hover 玻璃重绑到卡片专属档（`--card-glow-*` / `--card-hover-*` / `--card-elev-1`），共享面板（`.about-card` / `.site-modal`）不受影响。暗色靠「加」光（顶柔光 / 镜面光池 / 底缘反光），光池收到 0.10；浅色收掉白光（顶柔光 0.18、fade 10px、光池 0.20、顶白边 0.55、底反光 0.20），改成接触阴影 + 冷调压线立层级，hover 不再大降透明度，用 0.72 + blur 8px、回执交给 rim 与阴影 | `.card` / `--card-glow-*` / `--card-hover-*` / `--card-elev-1` |
 | 选中 / 高亮态 | 轻微上下渐变的实心底 + 弱顶受光 + 米白字，不再是平涂青加 32% 白光 | `--accent-fill` / `--accent-ink` / `--accent-sheen`（暗色底 `#11665f`） |
 | 强调色 | **全站只保留一套青绿**：选中、导航、日期动作、复制、下载都走青绿 / 中性；动作靠图标、文案与 hover 区分，不再维护第二强调色 | `--accent-fill` / `--ink-accent` / `--stamp-*` |
 | 文章阅读页 | **半透明玻璃 scope**：正文取更暗的 `--surface-glass`、目录取更浅的 `--surface-glass-toc`，只靠明度分层；顶部受光向下淡出，边缘不发光、不描边、不投硬影；域只覆盖角色，列宽不变，详情页面板自行让出导航间距；scope 外导航 / 坞 / 页脚仍青绿 | `--glass-*` / `--surface-glass` / `--surface-glass-toc` |
-| 列表筛选栏 | 分面工作台：博客按标签，资源小窝按分类 + 标签；分面内多选 OR、分面间 AND，计数随搜索 / 其他分面实时更新，URL 同步（旧 `?tag=` 兼容），状态行数字强调（`8 篇`）、已选 chip 贴在分面标题右侧（最多两枚 + `+N`，选中不改面板高度），加「清除全部」。所有宽度统一由坞里的「筛选」打开定宽 560px 的底部弹出 sheet（已取消桌面常驻左栏），值区索引网格（<496px 两列、≥496px 三列，44px 触控行，超长标签才跨整行），列间 10px 沟正中一条 1px 淡竖线（只画在右边还有一枚的行），计数前挂栏目图标、热度断层处一条淡线；分面内不再自带搜索，找标签与找内容都归导航搜索；当前项常显，无长尾折叠。筛选只藏卡片，页容器 `width:100%`、资源网格 `auto-fill` 保留空轨道 | `src/lib/filters.ts` / `src/client/filters.ts` / `#filterPanel` / `#filterToggle` |
+| 列表筛选栏 | 分面工作台：博客按标签，资源小窝按分类 + 标签；分面内多选 OR、分面间 AND，计数随搜索 / 其他分面实时更新，URL 同步（旧 `?tag=` 兼容），状态行数字强调（`8 篇`）、已选 chip 贴在分面标题右侧（最多两枚 + `+N`，选中不改面板高度），加「清除全部」。所有宽度统一由坞里那颗「筛选」打开定宽 560px 的底部弹出 sheet（已取消桌面常驻左栏；按钮叫「筛选」，文档里面板统一称「标签面板」），值区索引网格（<496px 两列、≥496px 三列，44px 触控行，超长标签才跨整行），列间 10px 沟正中一条 1px 淡竖线（只画在右边还有一枚的行），计数前挂栏目图标、热度断层处一条淡线；分面内不再自带搜索，找标签与找内容都归导航搜索；当前项常显，无长尾折叠。sheet **悬在坞上方**（`bottom: calc(var(--dock-h) + var(--dock-gap) + 0.375rem)`，坞收起时收回 `0.5rem`），上下不够先收高度、余量交内部滚动；底板取 dock 同族材质但落成**实色** `--surface-sheet`（dock 玻璃叠在页面底色上的等效合成色，受光与投影照抄 `.fab-group`，不挂 `backdrop-filter`），面板打开时坞抬到遮罩之上、仍可点那颗「筛选」关闭。筛选只藏卡片，页容器 `width:100%`、资源网格 `auto-fill` 保留空轨道 | `src/lib/filters.ts` / `src/client/filters.ts` / `#filterPanel` / `#filterToggle` / `--surface-sheet` |
 | 导航中段本页信息 | 博客文章页 ≥768、资源详情页 ≥640；与搜索框同档的 34px 胶囊 + 半透明底盘 `--surface-nav-meta`（暗 0.28 / 浅 0.42，薄纱）。标签全量、容器随剩余宽度伸缩，放不下只裁标签区（更新于 / 阅读时长 / 字数始终显示），溢出时悬停整簇弹出完整标签 + 元信息浮窗；标签 0.72rem / 元信息 0.75rem。博客 ≥768 正文头部 meta 撤掉、避免与导航重复，≤767 导航收起、正文接回；资源详情 ≥640 导航 / <640 正文互补 | `.nav-meta` / `.nav-meta-tags` / `.nav-meta-info` / `.nook-detail-meta` |
 | RSS | 只在页脚文字链接，四个页面导航里的圆形图标全撤 | `<link rel="alternate">` 仍保留，阅读器照旧能发现 |
 | 导航右组 | 主页**只留设置 + 主题**（五个本页锚点与移动端抽屉已撤）；列表 / 文章 / 详情页仍是本页工具 + 设置 + 主题。区块标题前的小图标仍跟着滚动点亮；设置钮管「显示坞 / 显示置顶标记 / 显示坞内页面入口 / 显示右侧大纲 / 点完目录就收起」五行，深浅改由主题钮的三态承担（跟随时是「环 + A」，见上文主题钮一条） | `.nav-tools` / `.settings-toggle` / `.nav-settings` / `.settings-row` |
 | 底部导航坞 | 16px 浅托盘 + 38px / 10px 图标格，静止透明、hover 与当前页才浮出浅键；只有「跨页 \| 本页动作」一道压痕；浅色托盘顶光 0.58、浅键 0.42；设置里可单独收起跨页三颗 + 详情页返回键 | `.fab-group` / `.fab-dock-btn` / `.fab-dock-page` / `.fab-dock-page-end` / `--dock-sheen` / `--dock-key-sheen` |
 | 资源详情页 | 返回列表与「访问网站 / 下载」都进坞，正文不再重复；下载与网站共用青绿 hover；`O` 打开网站 / `D` 下载文件；头部按博客的「标题 → 导语 → byline → 正文」收口；宽屏左侧加一块「相关资源」托盘（复用博客目录玻璃，当前项青条，同分类优先） | `back` / `website` / `package` 图标 / `.nook-related` |
 | 品牌字 | `cmixed` / `BLOG` / `NOOK` 同一条等宽字体栈，栏目入口 600 / 0.04em | `--nav-logo-font` |
-| 关于本站 / 更新日志 | 标题栏不再放横排胶囊：跳转点收成右侧浮动导轨（短横 + 悬停 / 聚焦展开完整目录），更新日志列季度、关于本站列 README 全部 `##` 节；**鼠标点完一行面板收起、焦点回短横**（Esc 同样收起且不受开关约束），设置里的「点完目录就收起」可以关掉这个行为；标题居左、更新于 / 提交数小字贴关闭钮左侧右对齐；季度胶囊、分类标签、hash 仍「体 + 哑光受光」 | `.site-modal-actions` / `.outline-dash` / `.outline-panel` / `.is-dismissed` / `.changelog-quarter-group` / `.changelog-type` / `.changelog-hash` |
+| 关于本站 / 更新日志 | 标题栏不再放横排胶囊：跳转点收成右侧浮动导轨（短横 + 悬停 / 聚焦展开完整目录），关于本站列 README 全部 `##` 节，更新日志列季度；**季度下挂真实子级**——有总结的季度挂「总结标题 + `起止日期 · N 次提交 · N 个活跃日`」两行，进行中的季度挂公告标题 + 实时统计（数据来自 `site-commits.json` 现成的 `summaries` / `inProgressNotice` / `liveStats`），层级用同一套 `.outline-tree`（折叠箭头 + 16px 缩进 + 导引线），短横 `aria-label` 带标题，≤600px 胶囊条随之显示 `26Q3 · 标题`；**鼠标点完一行面板收起、焦点回短横**（Esc 同样收起且不受开关约束），设置里的「点完目录就收起」可以关掉这个行为；标题居左、更新于 / 提交数小字贴关闭钮左侧右对齐；季度胶囊、分类标签、hash 仍「体 + 哑光受光」 | `.site-modal-actions` / `.outline-dash` / `.outline-panel` / `.is-dismissed` / `.changelog-quarter-group` / `.changelog-type` / `.changelog-hash` |
 | 卡片结构 | 只剩一套 `.card`：`data-kind`（home / blog / nook）× `data-surface`（preview / list）决定特化，由 `src/lib/card.ts` 一处渲染 | `.card` / `.card-head` / `.card-desc` / `.card-tags` |
 | 卡片标签行 | **时间块 → 数据块（阅读时长 / 体积）→ 标签 → +N**；时间块固定在行首、显示 `YY·MM`（`26·11`，跨卡片竖向对齐成一列），年与月同为 600、字号与标签同档；**资源卡的时间块兼作下载 / 访问入口**：纯信息用淡青 `--stamp-soft-*`，兼动作才升到实心青 `--stamp-fill`；全部标签等宽，宽度不再量化 | `.card-tag` / `--time` / `--data` / `--more` / `--action` |
 | 置顶卡 | 渲染器补回 `is-pinned` 类：顶部 accent 色带常亮 0.72、一圈 1px 青缘、外侧一层淡辉光；hover 仍只改 rim / 抬升，不跳尺寸 | `.card.is-pinned` / `--card-rim-pin` / `--card-glow` |
@@ -72,8 +74,9 @@
 | 页脚 | **全站五页共用一条规则**：状态条而不是第二个内容区，一行字左右分置，上下内边距各 1.15rem；**永远是文档最后一行**（body 纵向 flex + `margin-top: auto`，收起浮窗 `display: none` 不撑高）；**宽屏不为坞预留**（坞在正中、文字在两侧），≤768 才按坞高 + 间隙 + 1rem 让位（坞收起时同样收回）；分隔是渐变 `::before` 压痕，不是 `border-top` | `--dock-h` / `--dock-gap` / `html[data-dock-hidden]` / `footer` 的 padding 与 `body` flex 规则 |
 | 指针特效 | 一束光：光核 + 余晖 + 速度尾迹 + 点击脉冲，全部 DOM `transform` / `opacity`；卡片受光走独立覆盖层，不再重绘卡片背景；深浅各一套 `--fx-*` token | `.fx-core` / `.fx-afterglow` / `.fx-streak` / `.fx-pulse` / `.card-glare` / `--fx-*` |
 | 文章标题搜索 | 文章阅读页 dock 新增搜索键 `#tocSearchToggle`：打开左侧目录并聚焦 `#tocSearchInput`，按当前目录标题即时过滤成结果列表；点结果跳转，手机点结果后收起抽屉；不改目录原有展开状态 | `.toc-search-results` / `#tocSearchToggle` / `#tocSearchInput` |
-| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 4px 下限）；一格一个标题、当前节强调色（10×3 的圆头小棒 → 当前 22×4），**已读段亮一档、不换色相**；指针扫过高斯衰减伸长（宽 10→26、厚 3→4.5），停住 420ms 展开完整大纲，**面板右对齐贴导轨、按标题级别兜成可折叠树（折叠箭头 + 每层 16px 缩进 + 层级导引线，与文章左侧目录同一规格）并按最长行收宽**（主页 / 关于本站 / 更新日志 / 博客文章 / 资源详情同一套）；面板滚动条与弹窗 / 代码块共用同一套皮肤。**一格就是一条短横的 hit 区，中间没有缝**（`gap: 0`，16px 一格）—— 缝会吞掉 `pointermove`；面板里移动不重算波峰，`jump` 后钉住那一格到用户真滚。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px 收成 16px 短横，**触屏也出**（14px 线 / 22px 格 / 12 格），仅打印与设置开关让它隐藏；标题 < 3 或页面 < 1.6 屏也不出；首页除五个大节外再采一层二级格（实测 12 格）；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `.is-compact` / `[data-outline]` |
+| 浮动大纲 | 右侧一条短横导轨（`outline.ts` 编进 `ui.js`）：贴着正文 / 区块内容框右缘 10px，**避开右侧 10px 滚动条**（窄桌面收成 16px 短横、退到 4px 下限）；一格一个标题、当前节强调色（10×3 的圆头小棒 → 当前 22×4），**已读段亮一档、不换色相**；指针扫过高斯衰减伸长（宽 10→26、厚 3→4.5），停住 420ms 展开完整大纲，**面板右对齐贴导轨、按标题级别兜成可折叠树（折叠箭头 + 每层 16px 缩进 + 层级导引线，与文章左侧目录同一规格）并按最长行收宽**（主页 / 关于本站 / 更新日志 / 博客文章 / 资源详情同一套）；面板滚动条与弹窗 / 代码块共用同一套皮肤。**一格就是一条短横的 hit 区，中间没有缝**（`gap: 0`，16px 一格）—— 缝会吞掉 `pointermove`；面板里移动不重算波峰，`jump` 后钉住那一格到用户真滚。只做导轨不做底板，浮层实色；**与左侧目录托盘并存**；≤1023px 收成 16px 短横，**触屏也出**（14px 线 / 22px 格 / 12 格），仅打印与设置开关让它隐藏；标题 < 3 或页面 < 1.6 屏也不出；首页除五个大节外再采一层二级格，技能分组再进一层（level 4，实测 16 行 / 3 个缩进容器，于是「关于 → 技能 → 四个分组」出现第二根导引线）；首次滚动 / 指针移动才创建，最多等 1.2s | `--outline-base` / `--outline-extra` / `--outline-right` / `--grow` / `.outline-rail` / `.is-compact` / `[data-outline]` |
 | 列表页卡片浮动条 | 博客与资源小窝列表页复用同一套右缘短横导轨（`card-rail.ts` 编进 `list.js`），一格对应一张可见卡片：悬停预览「标题 + 日期 · 标签」，停留展开两行右对齐清单，点一格滚到卡片并给 `.card.is-target` 回执；搜索 / 排序改变可见集合时自动重建，不套长文的 1.6 屏门槛 | `data-card-rail` / `.list-rail` / `src/client/card-rail.ts` |
+| 帮助与快捷键 | 全站只有一个帮助弹窗（`?` / `F1` / 坞内帮助键），复用 `.site-modal` 皮肤；正文按「全站通用 / 本页」两段渲染，本页为空时整段收起。条目由注册表 + 控件探针（`#filterToggle` / `.list-sort-btn` / 坞里资源动作 / 资源卡 `[data-card-action]`）现场生成，文案与绑定同源，键位同时写进按钮的 `aria-keyshortcuts`。本页段的 `/`、`F`、`C`、`S`、`Esc`、`O/D` 按当前页实际控件出现（`C` 只在有已选标签时列入），附注也条件化：资源卡说明只在有卡片动作时显示，详情页说明只在有本页动作时显示 | `src/client/keys.ts` / `.keys-help` / `data-keys-card` / `data-keys-detail` |
 
 回归断言分散在 `nav-meta-rss.test.ts`、`fab-dock.test.ts`、`changelog-layout.test.ts`、`list-filters.test.ts` 等文件。**改任何一处视觉，除了在 [`docs/changelog.md`](docs/changelog.md) 末尾追加演进记录，还要回头修订 [`docs/design.md`](docs/design.md) 里描述当前状态的段落；本表有变化时同步本表** —— 只追加日志会让正文停在旧版本，后来者照旧结论改代码就会踩坑。
 
@@ -82,7 +85,7 @@
 ```text
 ├── src/
 │   ├── main.ts          # 主站交互：主题接线、导航、搜索、项目与技能渲染、悬浮框（页脚 + 首页入口）
-│   ├── client/          # 全站共用的经典脚本源码（TS）：theme / cursor / search / sort / filter-panel / fab / scrollbar / keys / caret / focus-scroll / card-popover / card-preview / card-action / outline
+│   ├── client/          # 全站共用的经典脚本源码（TS）：theme / cursor / search / sort / filter-panel / filters / fab / scrollbar / keys / nav-meta / caret / focus-scroll / card-popover / card-preview / card-action / outline / card-rail
 │   ├── style.css        # 全站样式、Mica Alt 材质与 Markdown 正文排版（.md-body，token 的唯一来源）
 │   ├── data/            # projects.toml / skills.json / quarter-summaries.toml（主页卡片与季度总结的内容源）
 │   ├── __tests__/       # 单测：构建工具、图标、站点元数据、技能与项目 id 的一致性，以及导航 / 筛选 / 浮坞 / 弹窗材质的回归（nav-meta-rss.test.ts、fab-dock.test.ts、changelog-layout.test.ts 等）
@@ -137,8 +140,8 @@ dist/
 ├── site-commits.json     # 「更新日志」内容（git 提交记录，构建期生成）
 ├── theme.js              # 四个固定文件名的经典脚本（不进打包图）
 ├── cursor.js             # 仅 public/404.html 这个独立页用
-├── ui.js                 # cursor + fab + scrollbar + card-popover + card-preview + card-action + keys + caret + focus-scroll，全站主页面共用
-├── list.js               # search + sort + filter-panel，博客 / 资源小窝列表页共用
+├── ui.js                 # cursor + fab + scrollbar + card-popover + card-preview + card-action + keys + nav-meta + caret + focus-scroll + outline，全站主页面共用
+├── list.js               # search + sort + filter-panel + filters + card-rail，博客 / 资源小窝列表页共用
 ├── assets/               # 打包后的 CSS / JS，外加 public/assets 原样拷来的图
 ├── blog/                 # 列表页、文章页、data.json、feed.xml、sitemap.xml、vendor/
 ├── nook/                 # 列表页、详情页、data.json、feed.xml、sitemap.xml
@@ -230,7 +233,7 @@ tags: [标签1, 标签2]
 
 ### 项目卡片说明
 
-首页项目清单在 `src/data/projects.toml`，`priority` 数值越大越靠前（同值按文件顺序）。展示内容（`subtitle` / `desc` / `language` / `platform` / `tags`）会由 `vp run sync:projects` 从每个项目仓库的 `.github/project-card.json` 校验并覆盖；`projects.toml` 里这些字段是保底值，仓库没有卡片或同步失败时照常显示；`id` / `title` / `url` / `priority` 始终由本站保留。每天定时检查，有变化时自动提交并部署；可直接复制给其他项目仓库 AI 的约束文档见 [`docs/project-card.md`](docs/project-card.md)。
+首页项目清单在 `src/data/projects.toml`，`priority` 数值越大越靠前（同值按文件顺序）。展示内容（`subtitle` / `desc` / `language` / `platform` / `tags`）会由 `vp run sync:projects` 从每个项目仓库的 `.github/project-card.json` 校验并覆盖；`projects.toml` 里这些字段是保底值，仓库没有卡片或同步失败时照常显示；`id` / `title` / `url` / `priority` 始终由本站保留。每天定时检查，有变化时自动提交并部署；部署构建前也会先同步一次（只写 runner 工作副本、不回写仓库），同步失败不阻塞部署，但会在 Actions 运行页输出一条 `::warning` 指明本次沿用了保底内容；可直接复制给其他项目仓库 AI 的约束文档见 [`docs/project-card.md`](docs/project-card.md)。
 
 ## 可用命令
 
