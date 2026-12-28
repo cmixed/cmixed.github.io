@@ -7081,7 +7081,9 @@ html.card-preview-mode [data-card] {
     background-color: var(--surface-popover);
     background-image: linear-gradient(180deg, var(--mica-panel-top), transparent var(--mica-panel-top-fade));
     box-shadow: var(--mica-elev-2);
-    pointer-events: auto;
+    /* 退场 180ms 内面板还没 hidden，此时它已经透明：不吃指针，
+       否则鼠标去点正文会落在一块看不见的浮层上 */
+    pointer-events: none;
     opacity: 0;
     transform: translateY(-50%) translateX(4px);
     transition: opacity 0.16s ease, transform 0.16s ease;
@@ -7090,6 +7092,7 @@ html.card-preview-mode [data-card] {
 .outline-rail.is-open .outline-panel {
     opacity: 1;
     transform: translateY(-50%);
+    pointer-events: auto;
 }
 
 
@@ -7116,11 +7119,14 @@ html.card-preview-mode [data-card] {
     transition: opacity 0.18s ease, transform 0.18s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-/* 逐行入场：延迟只挂在透明度与位移上，颜色反馈仍然是即时的 */
+/* 逐行入场：延迟只挂在透明度与位移上，颜色反馈仍然是即时的。
+   延迟必须封顶：长文有几百个标题，面板打开时还会滚到当前章（--i 轻松过百），
+   12ms × 150 = 1.8s 的空白框会被读成「大纲内容丢了」；封顶 10 档（120ms）
+   后，可见行在 0.3s 内全部落定，短列表的错落感也还在。 */
 .outline-rail.is-open .outline-row {
     opacity: 1;
     transform: none;
-    transition-delay: calc(var(--i, 0) * 12ms), calc(var(--i, 0) * 12ms), 0s, 0s;
+    transition-delay: calc(min(var(--i, 0), 10) * 12ms), calc(min(var(--i, 0), 10) * 12ms), 0s, 0s;
 }
 
 .outline-row:hover,

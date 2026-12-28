@@ -231,6 +231,22 @@ describe('浮动大纲', () => {
     expect(script).toContain('desk: 16');
   });
 
+  it('长文逐行入场封顶，面板不会只剩空框；退场面板不吃指针', () => {
+    /* C++ API设计.html 有 374 个标题：原 delay = --i * 12ms，面板滚到当前章
+       （--i ≈ 150）后 160ms 就出现、可见行却要 1.8s 才开始淡入；鼠标移进面板 /
+       内容区时反复开合还会重置动画，表现成「只剩框」。 */
+    const float = css.slice(css.indexOf('/* ===== 浮动大纲'));
+    const rowOpen = float.match(/\.outline-rail\.is-open \.outline-row \{([\s\S]*?)\}/)?.[1] ?? '';
+    expect(rowOpen).toContain('min(var(--i, 0), 10) * 12ms');
+    expect(rowOpen).not.toContain('calc(var(--i, 0) * 12ms)');
+    // 退场 180ms 内面板已透明但还没 hidden，不能再挡住正文点击
+    const panel = float.match(/\.outline-panel \{([\s\S]*?)\}/)?.[1] ?? '';
+    expect(panel).toContain('pointer-events: none');
+    const panelOpen =
+      float.match(/\.outline-rail\.is-open \.outline-panel \{([\s\S]*?)\}/)?.[1] ?? '';
+    expect(panelOpen).toContain('pointer-events: auto');
+  });
+
   it('胶囊分三段明度：已读 / 未读 / 当前，只有当前带色相', () => {
     // 已读段亮一档但不换色相 —— 整条导轨仍只有一处带色相
     const read = block('.outline-dash.is-read', 'color');
