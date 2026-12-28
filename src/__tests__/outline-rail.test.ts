@@ -250,20 +250,71 @@ describe('浮动大纲', () => {
   it('右侧大纲：行与预览卡都右对齐，层级缩进从右侧往里', () => {
     /* 主页、关于本站 / 更新日志弹窗、博客文章、资源详情的面板都坐在导轨左侧。
        原来文字左对齐，面板左缘贴着一排字、右缘却空出一大截，和紧贴右缘的短横
-       读起来是两套坐标。现在文字贴导轨这一侧，--lvl 从右侧缩进，面板按最长
+       读起来是两套坐标。现在文字贴导轨这一侧，树面板用嵌套容器缩进，面板按最长
        一行收宽，不再在左侧留出大片空白。 */
     const row = block('.outline-row', 'text-align: right');
     expect(row).toContain('text-align: right');
-    expect(row).toContain('padding: 4px calc(8px + var(--lvl, 0) * 12px) 4px 8px;');
     expect(block('.outline-preview', 'text-align: right')).toContain('text-align: right');
     const panel = block('.outline-panel', 'width: max-content');
     expect(panel).toContain('width: max-content');
     expect(panel).toContain('max-width: min(250px, 42vw)');
-    // 触屏覆盖也不能把右侧缩进改回左右对称
-    const touchRow = css.slice(css.indexOf('@media (hover: none) and (pointer: coarse)'));
-    expect(touchRow).toContain('padding: 10px calc(8px + var(--lvl, 0) * 12px) 10px 8px;');
     // 弹窗导轨与页面大纲同源，不另写左对齐覆盖
     expect(css).not.toMatch(/\.site-modal-actions \.outline-row \{[^}]*text-align: left/);
+  });
+
+  it('树形面板：折叠箭头 + 每层 16px 缩进 + 导引线（与左侧目录同一规格）', () => {
+    /* 方案 A（2026-12-28）：两侧都是可折叠树。
+       - 右侧是左侧目录的镜像：子级往左缩进，每层 16px（左侧 .toc-item 的 1rem 同一档）；
+       - 导引线不用逐层伪元素：每个 .outline-children 右边那条 1px 内阴影就是
+         父级箭头中心垂下的线，嵌套一层多一根；用 inset box-shadow 而不是 border，
+         线不占宽度，缩进正好 16px；
+       - 折叠键是独立 <button>（aria-expanded / aria-label 由 setCollapsed 同步），
+         叶子用等宽占位槽保持标签右缘对齐；
+       - 当前分支：祖先节点挂 .is-branch，导引线与箭头提亮。 */
+    expect(script).toContain('function buildTree(');
+    expect(script).toContain("make('div', 'outline-node')");
+    expect(script).toContain("make('button', 'outline-chev')");
+    expect(script).toContain("make('span', 'outline-chev is-leaf')");
+    expect(script).toContain("chev.setAttribute('aria-expanded', 'true')");
+    expect(script).toContain("node.chev.setAttribute('aria-expanded', String(!collapsed))");
+    expect(script).toContain("make('div', 'outline-panel outline-tree')");
+    expect(script).toContain("node.node.classList.toggle('is-branch', ancestors.has(node))");
+    // 树面板的键盘：镜像树里子级在左，← 展开 / 进子级，→ 折叠 / 回父级；上下跳过折叠子树
+    expect(script).toContain('const visible = visibleIndices();');
+    expect(script).toContain("if (event.key === 'ArrowLeft')");
+    expect(script).toContain("if (event.key === 'ArrowRight')");
+    expect(script).toContain('node.children[0].index');
+    expect(script).toContain('node.parent.index');
+
+    const children = block('.outline-tree .outline-node > .outline-children', 'margin-right');
+    expect(children).toContain('margin-right: 16px;');
+    expect(children).toContain('box-shadow: inset -1px 0 0 var(--line);');
+    expect(block('.outline-node.is-branch > .outline-children', 'box-shadow')).toContain(
+      'color-mix(in srgb, var(--line-accent) 55%, transparent)'
+    );
+    expect(block('.outline-node.is-collapsed > .outline-children', 'display')).toContain(
+      'display: none;'
+    );
+    // 行内顺序：标签 + 箭头（row-reverse 把箭头放到贴导轨的右侧）
+    expect(block('.outline-tree .outline-head', 'row-reverse')).toContain(
+      'flex-direction: row-reverse;'
+    );
+    expect(block('.outline-tree .outline-row', 'flex: 1 1 auto')).toContain(
+      'padding: 4px 2px 4px 8px;'
+    );
+    expect(block('.outline-chev svg', 'stroke')).toContain('transform: rotate(0deg);');
+    expect(
+      block('.outline-node.is-collapsed > .outline-head > .outline-chev svg', 'rotate(90deg)')
+    ).toContain('transform: rotate(90deg);');
+    expect(block('.outline-chev', 'flex: 0 0 18px')).toContain('flex: 0 0 18px;');
+    // 触屏：箭头列加宽到 32px、行高 40px，行仍保持 44px 触控高度
+    const touch = css.slice(css.indexOf('@media (hover: none) and (pointer: coarse)'));
+    expect(touch).toContain('.outline-tree .outline-row {');
+    expect(touch).toContain('padding: 10px 2px 10px 8px;');
+    expect(touch).toContain('flex-basis: 32px;');
+    // 扁平列表（弹窗导轨 / 卡片浮动条）不进树，不靠 --lvl 缩进
+    expect(script).not.toContain("setProperty('--lvl'");
+    expect(block('.outline-row', 'text-align: right')).toContain('padding: 4px 8px;');
   });
 
   it('胶囊分三段明度：已读 / 未读 / 当前，只有当前带色相', () => {

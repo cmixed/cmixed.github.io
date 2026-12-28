@@ -61,4 +61,40 @@ describe('文章页目录抽屉', () => {
   it('Esc 能退出抽屉（外接键盘 / 折叠屏）', () => {
     expect(post).toMatch(/e\.key === 'Escape'[\s\S]{0,160}setTocOpen\(false\)/);
   });
+
+  it('目录树：折叠箭头、16px 缩进、导引线与右侧大纲同一规格', () => {
+    /* 2026-12-28 方案 A：左侧目录与右侧浮动大纲都变成可折叠树 + 导引线。
+       - 箭头换成与 .outline-chev 同一笔触的描边 chevron（真 <button>，带
+         aria-expanded / aria-label，脚本随 collapsed 类同步）；
+       - 层级靠 .toc-item 的 data-level 缩进：原来 data-level 只写在 <a> 上，
+         `.toc-item[data-level="3"]` 一条都没匹配上，h3/h4 实际没有缩进；
+       - 导引线是 .toc-children::before 的 1px 竖线，落在父级箭头中心（10px，
+         h3 组 1rem + 10px）；当前分支组挂 .is-branch 提亮； */
+    // build.ts：层级与箭头按钮
+    expect(build).toContain('<div class="toc-item" data-level="2">');
+    expect(build).toContain('<div class="toc-item" data-level="3">');
+    expect(build).toContain('<div class="toc-item" data-level="4">');
+    expect(build).toContain('class="toc-arrow" aria-expanded=');
+    expect(build).toContain('<svg viewBox="0 0 10 10" aria-hidden="true">');
+    expect(build).toContain('class="toc-spacer" aria-hidden="true"');
+    expect(build).not.toContain('<span class="toc-arrow"></span>');
+    // post.html：箭头样式与导引线
+    expect(post).toContain('.toc-arrow svg {');
+    expect(post).toContain('.toc-group:not(.collapsed)>.toc-item>.toc-arrow svg {');
+    expect(post).toContain('transform: rotate(-90deg);');
+    expect(post).toContain('.toc-children::before {');
+    expect(post).toContain('left: 10px;');
+    expect(post).toContain('.toc-group>.toc-item[data-level="3"]+.toc-children::before {');
+    expect(post).toContain('left: calc(1rem + 10px);');
+    expect(post).toContain('.toc-group.is-branch>.toc-children::before {');
+    expect(post).toContain('.toc-group.is-branch>.toc-item>.toc-arrow {');
+    // 旧的 CSS 三角形彻底退场
+    expect(post).not.toContain('border-left: 5px solid currentColor');
+    expect(post).not.toContain('.toc-arrow::after');
+    // 脚本：aria 同步、分支类、→/← 树导航（左侧子级在右）
+    expect(post).toContain('function syncTocArrow(group)');
+    expect(post).toContain("g.classList.toggle('is-branch', ancestors.has(g))");
+    expect(post).toContain("tocLinks.addEventListener('keydown'");
+    expect(post).toContain("if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;");
+  });
 });

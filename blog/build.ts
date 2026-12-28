@@ -329,6 +329,12 @@ async function build(): Promise<void> {
     });
 
     // Build nested TOC: h1 (top, no arrow) > h2 (arrow, collapsible) > h3 (arrow if has h4) > h4
+    /* 折叠箭头与右侧浮动大纲同一笔触的描边 chevron（10×10 视框、round 线帽），
+       基准朝下，由 CSS 按折叠态旋转：左侧目录折叠朝右、展开朝下。 */
+    const tocChevron =
+      '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.4 3.6 5 6.2 7.6 3.6"/></svg>';
+    const tocArrow = (label: string, collapsed: boolean): string =>
+      `<button type="button" class="toc-arrow" aria-expanded="${collapsed ? 'false' : 'true'}" aria-label="${collapsed ? '展开' : '折叠'} ${escapeXml(label)}">${tocChevron}</button>`;
     const tocCollapsed = headings.length > 100;
     let tocHtml = '';
     const openGroups: number[] = []; // stack of open heading levels
@@ -345,29 +351,29 @@ async function build(): Promise<void> {
 
       if (h.level === 1) {
         closeTo(1);
-        tocHtml += `<div class="toc-item toc-h1"><a href="#${h.id}" data-level="1">${h.text}</a></div>`;
+        tocHtml += `<div class="toc-item toc-h1" data-level="1"><a href="#${h.id}" data-level="1">${h.text}</a></div>`;
       } else if (h.level === 2) {
         closeTo(2);
         const hasH3Children = i + 1 < headings.length && headings[i + 1].level >= 3;
         if (hasH3Children) {
           const collapsed = tocCollapsed ? ' collapsed' : '';
-          tocHtml += `<div class="toc-group${collapsed}"><div class="toc-item"><span class="toc-arrow"></span><a href="#${h.id}" data-level="2" class="toc-link">${h.text}</a></div><div class="toc-children">`;
+          tocHtml += `<div class="toc-group${collapsed}"><div class="toc-item" data-level="2">${tocArrow(h.text, tocCollapsed)}<a href="#${h.id}" data-level="2" class="toc-link">${h.text}</a></div><div class="toc-children">`;
           openGroups.push(2);
         } else {
-          tocHtml += `<div class="toc-item"><span class="toc-spacer"></span><a href="#${h.id}" data-level="2" class="toc-link">${h.text}</a></div>`;
+          tocHtml += `<div class="toc-item" data-level="2"><span class="toc-spacer" aria-hidden="true"></span><a href="#${h.id}" data-level="2" class="toc-link">${h.text}</a></div>`;
         }
       } else if (h.level === 3) {
         closeTo(3);
         const hasChildren = i + 1 < headings.length && headings[i + 1].level === 4;
         if (hasChildren) {
-          tocHtml += `<div class="toc-group collapsed"><div class="toc-item"><span class="toc-arrow"></span><a href="#${h.id}" data-level="3" class="toc-link">${h.text}</a></div><div class="toc-children">`;
+          tocHtml += `<div class="toc-group collapsed"><div class="toc-item" data-level="3">${tocArrow(h.text, true)}<a href="#${h.id}" data-level="3" class="toc-link">${h.text}</a></div><div class="toc-children">`;
           openGroups.push(3);
         } else {
-          tocHtml += `<div class="toc-item"><span class="toc-spacer"></span><a href="#${h.id}" data-level="3" class="toc-link">${h.text}</a></div>`;
+          tocHtml += `<div class="toc-item" data-level="3"><span class="toc-spacer" aria-hidden="true"></span><a href="#${h.id}" data-level="3" class="toc-link">${h.text}</a></div>`;
         }
       } else {
         // h4 — always a leaf
-        tocHtml += `<div class="toc-item"><span class="toc-spacer"></span><a href="#${h.id}" data-level="4" class="toc-link">${h.text}</a></div>`;
+        tocHtml += `<div class="toc-item" data-level="4"><span class="toc-spacer" aria-hidden="true"></span><a href="#${h.id}" data-level="4" class="toc-link">${h.text}</a></div>`;
       }
     }
     closeTo(0);

@@ -156,6 +156,45 @@ function pickDashes(items: OutlineItem[], limit: number): number[] {
   return all.filter((i) => i % step === 0);
 }
 
+/** 面板里的树节点：按标题级别兜成父子，折叠箭头与层级导引线都挂在它上面。 */
+interface OutlineNode {
+  /** 对应 items 的下标（也等于 rows 的下标）。 */
+  index: number;
+  level: number;
+  parent: OutlineNode | null;
+  children: OutlineNode[];
+  node: HTMLElement;
+  chev: HTMLButtonElement | null;
+}
+
+const CHEVRON_SVG =
+  '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.4 3.6 5 6.2 7.6 3.6"/></svg>';
+
+/** 扁平标题表 → 父子树。同级或更浅的标题把栈顶弹掉，最近一个更浅的就是父级。 */
+function buildTree(items: OutlineItem[]): { roots: OutlineNode[]; nodes: OutlineNode[] } {
+  const nodes: OutlineNode[] = [];
+  const roots: OutlineNode[] = [];
+  const stack: OutlineNode[] = [];
+  items.forEach((item, index) => {
+    const node: OutlineNode = {
+      index,
+      level: item.level,
+      parent: null,
+      children: [],
+      node: null!,
+      chev: null,
+    };
+    while (stack.length && stack[stack.length - 1].level >= item.level) stack.pop();
+    const parent = stack[stack.length - 1] ?? null;
+    node.parent = parent;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+    stack.push(node);
+    nodes[index] = node;
+  });
+  return { roots, nodes };
+}
+
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string
@@ -171,7 +210,6 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
      是一条能点的刻度。 */
   const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   const dashIdx = pickDashes(items, touch ? 12 : MAX_DASHES);
-  const baseLevel = Math.min(...items.map((item) => item.level));
 
   /* 每个 item 归到哪道短横：自己不在导轨上时，算在上面最近的那一格。
      这样「正在读第 3.4 小节」时，第 3 章那道短横照样亮。 */
@@ -191,7 +229,9 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   rail.setAttribute('aria-label', '页内大纲');
 
   const dashes = make('div', 'outline-dashes');
-  const panel = make('div', 'outline-panel');
+  /* 面板是一棵可折叠的树（.outline-tree）；弹窗导轨与卡片浮动条是扁平列表，
+     不带这个类，也就不出多余的箭头。 */
+  const panel = make('div', 'outline-panel outline-tree');
   panel.hidden = true;
   panel.setAttribute('role', 'group');
   panel.setAttribute('aria-label', '大纲');
@@ -221,20 +261,83 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     return dash;
   });
 
-  const rows = items.map((item, index) => {
+  /* --- 树：按标题级别兜成父子，再按文档顺序建 DOM ---
+     右侧是文章左侧目录的镜像 —— 子级往左缩进（CSS 里每层 16px），箭头在行尾
+     贴导轨一侧。rows 仍按 items 下标存好，高亮、聚焦、滚动都查同一张表。 */
+  const tree = buildTree(items);
+  const nodes = tree.nodes;
+  const rows: HTMLButtonElement[] = [];
+
+  function buildPanelNode(node: OutlineNode): HTMLElement {
+    const item = items[node.index];
+    const wrap = make('div', 'outline-node');
+    const head = make('div', 'outline-head');
+    let chev: HTMLButtonElement | null = null;
+    if (node.children.length > 0) {
+      chev = make('button', 'outline-chev');
+      chev.type = 'button';
+      chev.tabIndex = -1;
+      chev.setAttribute('aria-expanded', 'true');
+      chev.setAttribute('aria-label', `折叠 ${item.label}`);
+      chev.innerHTML = CHEVRON_SVG;
+      chev.addEventListener('click', (event) => {
+        event.stopPropagation();
+        setCollapsed(node, !wrap.classList.contains('is-collapsed'));
+      });
+      head.append(chev);
+    } else {
+      // 叶子也占一格箭头列，同级标签的右缘才对得齐
+      const leaf = make('span', 'outline-chev is-leaf');
+      leaf.setAttribute('aria-hidden', 'true');
+      head.append(leaf);
+    }
     const row = make('button', 'outline-row');
     row.type = 'button';
     row.tabIndex = -1;
-    row.style.setProperty('--lvl', String(item.level - baseLevel));
-    row.style.setProperty('--i', String(index));
+    row.style.setProperty('--i', String(node.index));
     row.textContent = item.label;
     row.addEventListener('click', () => {
-      jump(index);
+      jump(node.index);
       closePanel(true);
     });
-    panel.append(row);
-    return row;
-  });
+    rows[node.index] = row;
+    node.node = wrap;
+    node.chev = chev;
+    head.append(row);
+    wrap.append(head);
+    if (node.children.length > 0) {
+      const children = make('div', 'outline-children');
+      for (const child of node.children) children.append(buildPanelNode(child));
+      wrap.append(children);
+    }
+    return wrap;
+  }
+
+  for (const root of tree.roots) panel.append(buildPanelNode(root));
+
+  function setCollapsed(node: OutlineNode, collapsed: boolean): void {
+    if (!node.chev) return;
+    node.node.classList.toggle('is-collapsed', collapsed);
+    node.chev.setAttribute('aria-expanded', String(!collapsed));
+    node.chev.setAttribute(
+      'aria-label',
+      `${collapsed ? '展开' : '折叠'} ${items[node.index].label}`
+    );
+  }
+
+  /** 祖先里有折叠着的节点，这一行就在面板里不可见（键盘上下与滚动都要跳过它）。 */
+  function isVisibleNode(node: OutlineNode): boolean {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (parent.node.classList.contains('is-collapsed')) return false;
+    }
+    return true;
+  }
+
+  function visibleIndices(): number[] {
+    const out: number[] = [];
+    for (const node of nodes) if (isVisibleNode(node)) out.push(node.index);
+    return out;
+  }
 
   document.body.append(rail);
 
@@ -316,6 +419,14 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
       dash.tabIndex = i === at ? 0 : -1;
     });
     rows.forEach((row, i) => row.classList.toggle('is-active', i === itemIndex));
+    /* 当前分支：祖先节点的导引线与箭头提亮；折叠着的祖先顺手展开 ——
+       否则滚进一个被收起的小节，面板里根本看不到当前行在哪。 */
+    const ancestors = new Set<OutlineNode>();
+    for (let node = nodes[itemIndex]?.parent ?? null; node; node = node.parent) {
+      ancestors.add(node);
+      if (node.node.classList.contains('is-collapsed')) setCollapsed(node, false);
+    }
+    for (const node of nodes) node.node.classList.toggle('is-branch', ancestors.has(node));
   }
 
   function currentItem(): number {
@@ -428,12 +539,10 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     if (crestRow === index) return;
     crestRow = index;
     rows.forEach((row, i) => row.classList.toggle('is-crest', i === index));
+    // 被折叠藏起来的行没有几何，别去滚它
+    if (!isVisibleNode(nodes[index])) return;
     // 手动滚动面板，不用 scrollIntoView：后者会连带滚动文档
-    const row = rows[index];
-    if (row.offsetTop < panel.scrollTop) panel.scrollTop = row.offsetTop - 8;
-    else if (row.offsetTop + row.offsetHeight > panel.scrollTop + panel.clientHeight) {
-      panel.scrollTop = row.offsetTop + row.offsetHeight - panel.clientHeight + 8;
-    }
+    scrollRowIntoPanel(rows[index]);
   }
 
   function paint(): void {
@@ -453,10 +562,17 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     else showPreview(best);
   }
 
+  /** 行顶相对面板内容顶的距离。树是嵌套容器，offsetTop 会随 offsetParent 变，
+      统一用 rect 换算（只在打开面板 / 指向某一行时调用，不在滚动里跑）。 */
+  function panelTopOf(row: HTMLElement): number {
+    return row.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+  }
+
   function scrollRowIntoPanel(row: HTMLElement): void {
-    if (row.offsetTop < panel.scrollTop) panel.scrollTop = row.offsetTop - 8;
-    else if (row.offsetTop + row.offsetHeight > panel.scrollTop + panel.clientHeight) {
-      panel.scrollTop = row.offsetTop + row.offsetHeight - panel.clientHeight + 8;
+    const top = panelTopOf(row);
+    if (top < panel.scrollTop) panel.scrollTop = top - 8;
+    else if (top + row.offsetHeight > panel.scrollTop + panel.clientHeight) {
+      panel.scrollTop = top + row.offsetHeight - panel.clientHeight + 8;
     }
   }
 
@@ -470,7 +586,7 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     panel.hidden = false;
     // 当前章节先滚进面板视野，长文打开时才不会停在第 1 章
     const row = rows[active < 0 ? 0 : active];
-    panel.scrollTop = Math.max(0, row.offsetTop - panel.clientHeight / 2);
+    panel.scrollTop = Math.max(0, panelTopOf(row) - panel.clientHeight / 2);
     // 逐行入场要等面板有尺寸之后再挂类，否则第一次过渡会被 display 的变化吃掉
     requestAnimationFrame(() => rail.classList.add('is-open'));
   }
@@ -551,6 +667,10 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
   }
 
   function focusRow(index: number): void {
+    // 被折叠藏着的行 display: none，聚焦不上 —— 先把祖先展开
+    for (let node = nodes[index].parent; node; node = node.parent) {
+      if (node.node.classList.contains('is-collapsed')) setCollapsed(node, false);
+    }
     rows[index].focus({ preventScroll: true });
     scrollRowIntoPanel(rows[index]);
   }
@@ -570,10 +690,35 @@ function createRail(items: OutlineItem[], scope: HTMLElement): void {
     }
 
     if (row) {
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      event.preventDefault();
-      const next = rows.indexOf(row as HTMLButtonElement) + (event.key === 'ArrowDown' ? 1 : -1);
-      if (next >= 0 && next < rows.length) focusRow(next);
+      const index = rows.indexOf(row as HTMLButtonElement);
+      const node = nodes[index];
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        // 上下只在看得见的行之间走：折叠起来的小节整棵跳过
+        const visible = visibleIndices();
+        const at = visible.indexOf(index);
+        const next = visible[at + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (next !== undefined) focusRow(next);
+        return;
+      }
+      /* 右侧大纲是左侧目录的镜像：子级在左。所以 ← 展开 / 进首个子级，
+         → 折叠 / 回父级 —— 与左侧目录的 ←→ 正好相反，方向跟着缩进走。 */
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (node.children.length === 0) return;
+        if (node.node.classList.contains('is-collapsed')) setCollapsed(node, false);
+        else focusRow(node.children[0].index);
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        if (node.children.length > 0 && !node.node.classList.contains('is-collapsed')) {
+          setCollapsed(node, true);
+        } else if (node.parent) {
+          focusRow(node.parent.index);
+        }
+        return;
+      }
       return;
     }
 

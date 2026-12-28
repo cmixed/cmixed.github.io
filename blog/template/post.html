@@ -303,33 +303,62 @@
             justify-content: center;
         }
 
+        /* 折叠键是真 <button>（键盘可达、aria-expanded 由脚本同步）。样式与右侧
+           浮动大纲的 .outline-chev 同一套：10px 视框、1.6 线宽的描边 chevron，
+           基准朝下；折叠时左侧目录朝右（›）、展开朝下（⌄）。 */
         .toc-arrow {
-            cursor: pointer;
-            opacity: 0.5;
-            transition: opacity 0.2s, transform 0.2s;
+            position: relative;
             padding: 0.3rem 0;
+            border: 0;
+            border-radius: 4px;
+            background: none;
+            color: var(--text-dim);
+            font: inherit;
+            cursor: pointer;
+            opacity: 0.55;
+            transition: opacity 0.15s ease, color 0.15s ease;
+        }
+
+        /* 扩展命中区到 32px 宽，不占布局列宽（列表仍是 20px 的箭头列） */
+        .toc-arrow::before {
+            content: '';
+            position: absolute;
+            inset: -8px -6px;
         }
 
         .toc-arrow:hover {
             opacity: 1;
+            color: var(--text);
         }
 
-        .toc-arrow::after {
-            content: '';
+        .toc-arrow:focus-visible {
+            opacity: 1;
+            outline: 2px solid var(--primary);
+            outline-offset: 1px;
+        }
+
+        .toc-arrow svg {
             display: block;
-            width: 0;
-            height: 0;
-            border-left: 5px solid currentColor;
-            border-top: 4px solid transparent;
-            border-bottom: 4px solid transparent;
-            transition: transform 0.2s;
+            width: 10px;
+            height: 10px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transform: rotate(-90deg);
+            transition: transform 160ms var(--spring-press);
         }
 
-        /* 箭头语义：三角形基准是 ▶（朝右）= 折叠，展开时才转 90° 变成 ▼。
-           原来写反了 —— 选择器挂在 `.collapsed` 上，于是截图里出现了
-           「展开的组显示 ▶、折叠的组显示 ▼」，读起来正好相反。 */
-        .toc-group:not(.collapsed)>.toc-item>.toc-arrow::after {
-            transform: rotate(90deg);
+        /* 箭头语义：基准朝下；折叠朝右（-90°），展开转回 0° 朝下 */
+        .toc-group:not(.collapsed)>.toc-item>.toc-arrow svg {
+            transform: rotate(0deg);
+        }
+
+        /* 当前分支：祖先组的箭头点亮一档 */
+        .toc-group.is-branch>.toc-item>.toc-arrow {
+            opacity: 1;
+            color: var(--primary-text);
         }
 
         /* Level-specific styling */
@@ -383,8 +412,35 @@
             margin-bottom: 0.25rem;
         }
 
+        /* 层级导引线（2026-12-28）：1px 竖线落在父级箭头列的垂直中心，覆盖整段
+           子项高度；与右侧浮动大纲的 .outline-tree 导引线是同一套规格（16px 缩进、
+           同一条 --border、当前分支用同一个强调色提亮）。折叠时子容器高度收成 0，
+           线跟着一起收走。 */
         .toc-children {
+            position: relative;
             transition: max-height 0.3s ease;
+        }
+
+        .toc-children::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 2px;
+            left: 10px;
+            width: 1px;
+            background: var(--border);
+            pointer-events: none;
+            transition: background-color 0.15s ease;
+        }
+
+        /* h3 组比 h2 组多缩进一档（1rem），它子项（h4）的导引线跟着右移 16px */
+        .toc-group>.toc-item[data-level="3"]+.toc-children::before {
+            left: calc(1rem + 10px);
+        }
+
+        /* 当前分支：祖先组的导引线提亮一档，与右侧大纲同一强调色 */
+        .toc-group.is-branch>.toc-children::before {
+            background: color-mix(in srgb, var(--primary) 55%, transparent);
         }
 
         .toc-group.collapsed>.toc-children {
@@ -996,6 +1052,19 @@
                     parent = parent.parentElement;
                 }
             }
+            /* 箭头是真 <button>：aria-expanded 与可见文案都跟着 collapsed 类走 */
+            function syncTocArrow(group) {
+                var arrow = group.querySelector(':scope > .toc-item > .toc-arrow');
+                if (!arrow) return;
+                var collapsed = group.classList.contains('collapsed');
+                arrow.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                var label = arrow.getAttribute('aria-label') || '';
+                var name = label.replace(/^(展开|折叠)\s*/, '');
+                arrow.setAttribute('aria-label', (collapsed ? '展开 ' : '折叠 ') + name);
+            }
+            function syncAllTocArrows() {
+                document.querySelectorAll('.toc-group').forEach(syncTocArrow);
+            }
             document.querySelectorAll('.toc-group').forEach(function (group) {
                 var children = group.querySelector(':scope > .toc-children');
                 var arrow = group.querySelector(':scope > .toc-item > .toc-arrow');
@@ -1021,6 +1090,7 @@
                             requestAnimationFrame(function () { children.style.maxHeight = '0px'; });
                         }
                         updateAncestorHeights(children);
+                        syncTocArrow(group);
                         // Re-sync active TOC link after collapse/expand
                         if (headingEls.length > 0) {
                             var scrollY = window.scrollY + 100;
@@ -1035,6 +1105,7 @@
                     });
                 }
             });
+            syncAllTocArrows();
 
             // TOC scroll tracking — IntersectionObserver
             var links = document.querySelectorAll('#tocLinks a');
@@ -1050,11 +1121,12 @@
             var allTocGroups = null;
 
             function expandTocGroup(link) {
-                if (!document.body.classList.contains('toc-collapsed')) return;
                 var el = link;
                 while (el) {
                     if (el.classList && el.classList.contains('toc-group') && el.classList.contains('collapsed')) {
                         el.classList.remove('collapsed');
+                        var kids = el.querySelector(':scope > .toc-children');
+                        if (kids) kids.style.maxHeight = 'none';
                     }
                     el = el.parentElement;
                 }
@@ -1066,22 +1138,25 @@
                 if (currentActive) currentActive.classList.remove('active');
                 linkMap[id].classList.add('active');
                 currentActive = linkMap[id];
-                if (document.body.classList.contains('toc-collapsed')) {
-                    if (!allTocGroups) allTocGroups = Array.from(document.querySelectorAll('.toc-group'));
-                    var ancestors = new Set();
-                    var el = linkMap[id];
-                    while (el) {
-                        if (el.classList && el.classList.contains('toc-group')) ancestors.add(el);
-                        el = el.parentElement;
-                    }
-                    for (var i = 0; i < allTocGroups.length; i++) {
-                        var g = allTocGroups[i];
-                        if (!ancestors.has(g) && !g.classList.contains('collapsed')) {
-                            g.classList.add('collapsed');
-                        }
-                    }
-                    expandTocGroup(linkMap[id]);
+                if (!allTocGroups) allTocGroups = Array.from(document.querySelectorAll('.toc-group'));
+                /* 当前分支：祖先组挂 is-branch（导引线与箭头提亮）；长文折叠档下
+                   其余组顺手收起，只留当前这棵分支可见。 */
+                var ancestors = new Set();
+                var el = linkMap[id];
+                while (el) {
+                    if (el.classList && el.classList.contains('toc-group')) ancestors.add(el);
+                    el = el.parentElement;
                 }
+                for (var i = 0; i < allTocGroups.length; i++) {
+                    var g = allTocGroups[i];
+                    g.classList.toggle('is-branch', ancestors.has(g));
+                    if (document.body.classList.contains('toc-collapsed') && !ancestors.has(g) && !g.classList.contains('collapsed')) {
+                        g.classList.add('collapsed');
+                    }
+                }
+                // 滚进被折叠的层级时把祖先展开，否则当前项看不见
+                expandTocGroup(linkMap[id]);
+                syncAllTocArrows();
             }
 
             if ('IntersectionObserver' in window) {
@@ -1236,6 +1311,39 @@
                 // 展开 / 收起子目录的箭头不算跳转，别顺手把抽屉关了
                 if (target.closest('.toc-arrow')) return;
                 if (target.closest('a, .toc-title')) setTocOpen(false);
+            });
+
+            /* 键盘树导航：左侧目录子级在右，所以 → 展开 / 进首个子项，
+               ← 折叠 / 回父级 —— 与右侧浮动大纲（镜像树）正好相反。
+               配合 .toc-arrow 真 <button>，方向键与 Tab/Enter 都能走完一棵树。 */
+            tocLinks.addEventListener('keydown', function (e) {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                var target = e.target instanceof Element ? e.target : null;
+                if (!target) return;
+                var item = target.closest('.toc-item');
+                if (!item || !item.parentElement) return;
+                var group = item.parentElement.classList.contains('toc-group') ? item.parentElement : null;
+                if (e.key === 'ArrowRight') {
+                    if (!group) return;
+                    e.preventDefault();
+                    if (group.classList.contains('collapsed')) {
+                        var openArrow = group.querySelector(':scope > .toc-item > .toc-arrow');
+                        if (openArrow) openArrow.click();
+                    } else {
+                        var firstChild = group.querySelector(':scope > .toc-children .toc-item a');
+                        if (firstChild) firstChild.focus();
+                    }
+                } else {
+                    e.preventDefault();
+                    if (group && !group.classList.contains('collapsed')) {
+                        var closeArrow = group.querySelector(':scope > .toc-item > .toc-arrow');
+                        if (closeArrow) closeArrow.click();
+                    } else {
+                        var ownerGroup = item.closest('.toc-group');
+                        var parentLink = ownerGroup ? ownerGroup.querySelector(':scope > .toc-item a') : null;
+                        if (parentLink) parentLink.focus();
+                    }
+                }
             });
 
             /* 抽屉是覆盖式界面，Esc 必须能退出（桌面 / 外接键盘 / 折叠屏都走这条）。 */
