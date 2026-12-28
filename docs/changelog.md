@@ -905,7 +905,7 @@
 - **方案 A：结构分叉、语义统一**：新增色板 token `--card-glow-top / -fade / -spec / -rim / -edge / -bevel / -edge-b / -shade`、`--card-hover-surface / -glass`、`--card-elev-1`（暗 / 浅各一套）；`.card` 把 `--mica-panel-*`、`--mica-surface-glass`、`--mica-panel-glass` 重绑到卡片专属档，并改用 `--card-elev-1` 作静止投影。共享面板（`.about-card` / `.site-modal` 等）继续读全局值，不受影响。
 - **浅色**：顶柔光 0.55 → 0.18（fade 16 → 10px）、镜面光池 0.80 → 0.20、顶白边 0.96 → 0.55、底反光 0.75 → 0.20、bevel 0.06 → 0.08、下缘暗纱 0.05 → 0.10；`--card-elev-1` 换成 `0 1px 2px rgba(30, 60, 55, 0.10), 0 6px 14px -8px rgba(30, 60, 55, 0.18)`；hover 真玻璃从 0.58 + blur 12 改成 0.72 + `blur(8px) saturate(128%)`，回执交给 rim 与阴影。
 - **暗色**：基本不动，仅镜面光池 0.12 → 0.10；hover 仍 0.62 + `blur(12px) saturate(142%)`。
-- **验证**：无头 1280×900 实测（亮 / 暗）标题对卡面对比度 **10.0 / 7.07**，hover 态 9.55 / 6.54，均 ≥ 4.5:1；读回自定义属性 `--mica-surface-glass` = `#f2f8f9b8` / `#1c2a309e`、`--mica-panel-glass` = `blur(8px) saturate(128%)` / `blur(12px) saturate(142%)`；`card-system.test.ts` 新增 3 条源码级断言；`npm run color-docs` 重新生成 `docs/colors.md`（120 tokens）。
+- **验证**：无头 1280×900 实测（亮 / 暗）标题对卡面对比度 **10.0 / 7.07**，均 ≥ 4.5:1；hover 玻璃在无头环境不命中 `(hover: hover) and (pointer: fine)` 媒体，改读回自定义属性确认 `--mica-surface-glass` = `#f2f8f9b8` / `#1c2a309e`、`--mica-panel-glass` = `blur(8px) saturate(128%)` / `blur(12px) saturate(142%)`；`card-system.test.ts` 新增 3 条源码级断言；`npm run color-docs` 重新生成 `docs/colors.md`（120 tokens）。
 
 ## 2026-12-28 17:25 更新日志导轨挂季度总结、首页大纲补技能分组第三层
 
