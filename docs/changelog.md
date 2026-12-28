@@ -26,7 +26,9 @@
 > 12-28 16:20 部署前项目同步失败改为输出 `::warning` 注解，仍不阻塞构建 →
 > 12-28 16:35 筛选 sheet 悬到坞上方、底板改纯实色、坞在面板打开时仍可点 →
 > 12-28 16:45 筛选 sheet 换 dock 同族材质：等效实色底 + dock 受光 / 投影 →
-> **12-28 17:00 全站帮助统一文案，分「全站通用 / 本页」两段并补齐标签页快捷键**（当前）。
+> 12-28 17:00 全站帮助统一文案，分「全站通用 / 本页」两段并补齐标签页快捷键 →
+> 12-28 17:15 卡片光影按主题分叉：浅色收白光、改用接触阴影与冷调压线 →
+> **12-28 17:25 更新日志导轨挂季度总结标题 / 时间线，首页大纲补技能分组第三层导引线**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -897,3 +899,17 @@
 - **标签页快捷键 `F` + `C` + `S` + `Esc`**：`F` 点 `#filterToggle`、`S` 循环 `.list-sort-btn`、`Esc` 由 `filter-panel.ts` 处理（帮助里只列不重复监听）；新增 `C` 清空已选标签，点 `#filterClear` 并写 `aria-keyshortcuts="C"`，仅在有已选标签（`!clearEl.hidden`）时列入帮助。
 - **特殊说明不再串页**：原来无条件显示的「资源卡日期块是动作入口」和写死「资源小窝列表页」的附注，改成两条按绑定条件显示的 `.keys-help-note`：`data-keys-card` 只在有资源卡动作时显示（首页资源预览与小窝列表都覆盖，措辞改为「资源卡」），`data-keys-detail` 只在资源详情页有本页动作时显示（说明按钮已收进坞、按上表快捷键等价）。博客列表与文章页不再出现无关附注。
 - **验证**：`keys-help.test.ts` 补分组、文案、`F/C/S/Esc`、条件附注四组断言（保留全角 `?` 与 `.site-modal` 材质回归）；`vp fmt` / `vp check`、`vp test run`、`npm run build`、无头五类页面帮助面板实测全绿（顺带修掉分组误用 `<section>` 继承正文 `4rem 2rem` 内边距、把两段撑开 64px 的问题）；同步 `docs/design.md` §全站快捷键。
+
+## 2026-12-28 17:15 卡片光影按主题分叉：浅色收白光、改用接触阴影与冷调压线
+
+- **方案 A：结构分叉、语义统一**：新增色板 token `--card-glow-top / -fade / -spec / -rim / -edge / -bevel / -edge-b / -shade`、`--card-hover-surface / -glass`、`--card-elev-1`（暗 / 浅各一套）；`.card` 把 `--mica-panel-*`、`--mica-surface-glass`、`--mica-panel-glass` 重绑到卡片专属档，并改用 `--card-elev-1` 作静止投影。共享面板（`.about-card` / `.site-modal` 等）继续读全局值，不受影响。
+- **浅色**：顶柔光 0.55 → 0.18（fade 16 → 10px）、镜面光池 0.80 → 0.20、顶白边 0.96 → 0.55、底反光 0.75 → 0.20、bevel 0.06 → 0.08、下缘暗纱 0.05 → 0.10；`--card-elev-1` 换成 `0 1px 2px rgba(30, 60, 55, 0.10), 0 6px 14px -8px rgba(30, 60, 55, 0.18)`；hover 真玻璃从 0.58 + blur 12 改成 0.72 + `blur(8px) saturate(128%)`，回执交给 rim 与阴影。
+- **暗色**：基本不动，仅镜面光池 0.12 → 0.10；hover 仍 0.62 + `blur(12px) saturate(142%)`。
+- **验证**：无头 1280×900 实测（亮 / 暗）标题对卡面对比度 **10.0 / 7.07**，hover 态 9.55 / 6.54，均 ≥ 4.5:1；读回自定义属性 `--mica-surface-glass` = `#f2f8f9b8` / `#1c2a309e`、`--mica-panel-glass` = `blur(8px) saturate(128%)` / `blur(12px) saturate(142%)`；`card-system.test.ts` 新增 3 条源码级断言；`npm run color-docs` 重新生成 `docs/colors.md`（120 tokens）。
+
+## 2026-12-28 17:25 更新日志导轨挂季度总结、首页大纲补技能分组第三层
+
+- **更新日志导轨挂真实内容**：`modalRail()` 条目扩成 `ModalRailItem`（`aria` / `children`），由 `site-commits.json` 现成的 `summaries` / `inProgressNotice` + `liveStats` 组装 —— 有总结的季度挂「总结标题 + `from — to · N 次提交 · N 个活跃日`」两行子级，进行中的季度挂公告标题 + 实时时间线，没写总结的早期季度只留 `26Qx` 单行；有子级时面板带 `.outline-tree`（chevron + 16px 缩进 + 1px 导引线），关于本站（`data-target`）保持扁平行。
+- **交互**：子行同样带 `data-quarter`，点击委托 `scrollToQuarter()` / `ensureQuarter()` 不动；`syncQuarterTabs()` 只给短横与季度父行 `.active`，给当前季度子行与父 `.outline-node` 挂 `.is-branch`；箭头点击或 `←` / `→` 折叠展开（镜像方向），折叠子树的行键盘上下跳过；短横 `aria-label` 升级为 `26Q3 · 标题`，≤600px 横排胶囊条限宽 9rem 省略。
+- **首页大纲补技能分组**：`HOME_SUB` 加入 `.skill-group-title` 并采为 level 4，`homeDetail()` 用组内 `.skill-chip` 拼一句话，`scroll-margin-top` 选择器补 `.skill-group-title`；树变成 `关于(2) → 技能(3) → 四个分组(4)`，嵌套 `.outline-children` 自动多出一根内层导引线（实测 16 行 / 3 个 `.outline-children` / 嵌套分支 1 个「技能」）。
+- **验证**：无头实测更新日志导轨 26Q4 / 26Q3 / 26Q2 三组（标题、时间线、`aria-label` 已带标题），点 26Q3 子行后 `active=26Q3`、子行 `.is-branch`、`scrollTop=18472`；折叠 26Q4 后 `aria-expanded=false`；390px 下胶囊 `aria-label="26Q4 · 本季度进行中"`、面板 `display:none`。`modal-rail.test.ts` / `outline-rail.test.ts` 补断言；`vp fmt` / `vp check`、`vp test run` **51 文件 / 469 项**、`npm run build` 全绿。
