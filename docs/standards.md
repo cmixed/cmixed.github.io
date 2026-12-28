@@ -212,7 +212,8 @@
 - 同步：`pnpm sync:projects` 拉取、校验并只更新 `src/data/projects.toml` 的
   `subtitle` / `desc` / `language` / `platform` / `tags`；`id` / `title` / `url` / `priority` 与排序由本站保留。
 - 定时任务 `.github/workflows/sync-projects.yml` 每天检查，有变化时提交
-  `chore(projects): sync project descriptions`；部署构建前也会尝试同步（失败不阻塞部署）。
+  `chore(projects): sync project descriptions`；部署构建前也会尝试同步（失败不阻塞部署，
+  但会输出 `::warning` 注解，避免同步静默回退到保底内容）。
 
 ### Markdown 检查
 

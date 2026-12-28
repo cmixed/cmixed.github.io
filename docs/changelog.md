@@ -22,7 +22,8 @@
 > 12-22 项目卡片说明改从各项目仓库同步、清单换 TOML 按 priority 排序 →
 > 12-28 浮动大纲长文入场延迟封顶，修复「只剩空框」 →
 > 12-28 15:30 右侧大纲右对齐、列表页加卡片浮动条、标签统一弹出 →
-> **12-28 16:05 两侧大纲统一成可折叠树：折叠箭头 + 16px 缩进 + 层级导引线**（当前）。
+> 12-28 16:05 两侧大纲统一成可折叠树：折叠箭头 + 16px 缩进 + 层级导引线 →
+> **12-28 16:20 部署前项目同步失败改为输出 `::warning` 注解，仍不阻塞构建**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -864,3 +865,9 @@
 - **交互**：右侧大纲 `↑↓` 只在可见行间走、`←` 展开 / 进首个子级、`→` 折叠 / 回父级（镜像方向）；左侧目录 `→` 展开 / 进首个子级、`←` 折叠 / 回父级；滚进被折叠的层级自动展开祖先。触屏箭头列 32px / 行高 40px，行仍 ≥44px；减少动效撤掉 chevron 过渡。扁平列表（弹窗季度列表、卡片浮动条）不伪造箭头与导引线。
 - **实测**：首页树 12 行（2 个分支 / 10 个叶子），父 → 子行右缘差 16px；折叠父级子容器 102 → 0px、可见行 12 → 8；文章页 16 行（4 分支 / 12 叶子），滚到 3.1 时 `.is-branch` 恰好 1 层、导引线变强调色；键盘链路（折叠 → 展开 → 进首个子级 → ↓、折叠后 ↓ 跳过子树）通过；长文（374 标题）75 个 `.toc-group` 中 74 折叠、1 展开且 `aria-expanded` 与类零失配。
 - **验证**：`vp check`（111 文件格式、98 文件 lint/类型）、`vp test run` **51 文件 / 460 项**、`npm run build`、`check:cls`（drift 0）全绿；改动 `src/client/outline.ts`、`src/style.css`、`blog/build.ts`、`blog/template/post.html`、两份测试；文档同步 `README.md` / `docs/design.md`。
+
+## 2026-12-28 16:20 部署前项目同步失败改为输出 warning 注解
+
+- **问题**：`deploy.yml` 的 `pnpm sync:projects` 原本挂 `continue-on-error: true` —— 同步失败时那条 step 只是标红，job 仍是绿的，容易看漏；线上会悄悄回退到仓库里 `src/data/projects.toml` 的保底内容。
+- **改法**：去掉 `continue-on-error`，改用 `if ! pnpm sync:projects; then echo "::warning title=项目卡片同步失败::…"; fi` 包一层。失败依然不阻塞 `vp run build`，但 Actions 运行页顶部多一条 warning 注解，写明本次沿用 TOML 保底、失败项目看该步骤日志里的 `✗` 行。
+- **验证**：本地用失败命令跑同一段 shell，确认打印注解且退出码为 0；`project-card.test.ts` 的部署链路断言改成检查该步骤里有 `if ! pnpm sync:projects` 与 `::warning`、且不再有 `continue-on-error: true`；`vp fmt` / `vp check`（111 文件格式、98 文件 lint/类型）、`vp test run` **51 文件 / 460 项**、`npm run build` 全绿；文档同步 `docs/standards.md`。
