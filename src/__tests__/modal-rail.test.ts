@@ -155,6 +155,10 @@ describe('弹窗右侧浮动导轨', () => {
     expect(main).toContain('meta.summaries?.[quarter]');
     expect(main).toContain('summary.headline');
     expect(main).toContain('stats.from');
+    // 子级三行：标题 / 日期 / 统计（拼成一行会在右对齐面板里把「次提交」折成两半）
+    expect(main).toContain('`${stats.from} — ${stats.to}`');
+    expect(main).toContain('`${stats.commits} 次提交 · ${stats.days} 个活跃日`');
+    expect(main).toContain('`${live.commits} 次提交 · ${live.days} 个活跃日`');
     expect(main).toContain('inProgressNotice');
     expect(main).toContain('meta.liveStats?.[quarter]');
     expect(main).toContain('data-rail-child');

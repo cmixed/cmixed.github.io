@@ -1172,10 +1172,8 @@ function renderChangelog(meta: CommitsData): void {
         aria: `${quarter} · ${summary.headline}`,
         children: [
           { label: summary.headline },
-          {
-            label: `${stats.from} — ${stats.to} · ${stats.commits} 次提交 · ${stats.days} 个活跃日`,
-            meta: true,
-          },
+          { label: `${stats.from} — ${stats.to}`, meta: true },
+          { label: `${stats.commits} 次提交 · ${stats.days} 个活跃日`, meta: true },
         ],
       };
     }
@@ -1184,10 +1182,10 @@ function renderChangelog(meta: CommitsData): void {
       const live = meta.liveStats?.[quarter];
       const children: ModalRailChild[] = [{ label: notice.headline }];
       if (live) {
-        children.push({
-          label: `${live.from} — ${live.to} · ${live.commits} 次提交 · ${live.days} 个活跃日`,
-          meta: true,
-        });
+        children.push(
+          { label: `${live.from} — ${live.to}`, meta: true },
+          { label: `${live.commits} 次提交 · ${live.days} 个活跃日`, meta: true }
+        );
       }
       return {
         attr: 'data-quarter',
