@@ -935,3 +935,11 @@
 - **简化结构**：季度号本身已经写明年份，父行再带独立日期行是重复信息。`railItems` 新增 `monthDay()`（`2026-10-06` → `1006`），父行 label 变成 `${quarter} ${from} — ${to}`（进行中季度取 `liveStats` 的日期；没写总结的老季度仍只有 `26Qx`），原日期子行删除，子级固定两行：总结 / 公告标题 + `N 次提交 · N 个活跃日`。
 - **变更检测**：`actionsKey` 拼进父行 label，日期区间变了也会重建面板。
 - **验证**：无头 1280×900 实测 `26Q4 1006 — 1228` / `26Q3 0701 — 0909` / `26Q2 0409 — 0607` 三组父行宽 217px、`scrollWidth === clientWidth`（不折行），子行各 2 行；`modal-rail.test.ts` 断言改成 `monthDay` + 父行 label 两处；`vp fmt` / `vp check`、`vp test run` 51 文件 / 469 项、`vp run build` 全绿。
+
+## 2026-12-28 22:10 「点完目录就收起」扩到全站大纲：页面右导轨、卡片条、文章左目录
+
+- **问题**：设置面板第五行 `railDismiss`「点完目录就收起」只有弹窗导轨（`main.ts` 的 `dismissRail()`）接上了 `data-rail-stay-open`；页面右侧浮动大纲（`outline.ts`）与列表卡片条（`card-rail.ts`）把 `jump + closePanel(true)` 写死 —— 开关关掉也照收、收起后焦点掉回 `body`（键盘要从头 Tab 回来）；文章左侧目录（`blog/template/post.html`）桌面点链接根本不动，手机上又无条件收抽屉，开关形同只在更新日志里生效。
+- **统一语义**：打开时点一条跳转后收起，并归还焦点 —— 页面右导轨 / 卡片条回到代表那一项的短横（`focusDash(at, true)`，`preventScroll` 不让正文跟着挪；卡片超过 26 张被抽样时用 `dashFor()` 取它上面最近的短横），文章左目录回到坞里的 `#tocToggle`（`<a href="#…">` 的同文档跳转会在点击处理后把焦点重置回 `body`，所以延后一帧 `setTimeout(..., 0)` 再 focus）；关掉时四处都只跳转、面板 / 目录留着，焦点留在那一行 / 链接上，键盘 `↓` 可继续走。`outline.ts` 与 `card-rail.ts` 各加 `dismissAfterPick()`，`post.html` 加 `dismissTocOnPick()`，都每次点击现读 `<html>` 上的 `data-rail-stay-open`（`fab.ts` 写，有属性 = 保持展开）；Esc 仍不受开关约束。
+- **左侧目录的瞬时收起不覆盖记忆**：桌面托盘 `setTocOpen(false, true)` 的 `transient` 跳过 `localStorage['toc-open']`，读者记住的展开态不被这次跳转改写，下次进文章页仍按记忆展开；手动点目录钮开合照旧记忆。搜索结果的点击也并入同一判据（桌面 / 手机一致）。
+- **文案**：设置行提示从「弹窗右侧大纲点一条后关上，焦点回到短横」改成「全站大纲点一条后收起，焦点回到短横 / 目录钮」。
+- **验证**：无头实测（暗色 1280×800 / 桌面目录 1440×900 / 手机 390×844）—— 主页、博客列表、文章页、资源列表的右导轨与卡片条：开时点一行后面板 `hidden=true`、`aria-expanded` 全为 `false`、焦点落 `.outline-dash.is-active`；关时面板保持 `is-open` 且焦点留在 `.outline-row`。文章左目录桌面：开时 `body` 去掉 `toc-open`、`localStorage['toc-open']` 仍为 `true`、焦点回 `#tocToggle`；关时仍 `toc-open`。手机抽屉开时收起、关时保持展开。键盘 `Enter` 路径与折叠箭头（点箭头只折叠、不收起面板）同样验证；弹窗更新日志导轨回归不变（`is-dismissed` + 焦点 `.outline-dash.active`）。`nav-settings.test.ts` 断言四个消费方 + 新提示，`outline-rail.test.ts` / `card-rail.test.ts` / `toc-drawer.test.ts` 各补一条；`vp fmt` / `vp check`、`vp test run` 51 文件 / 472 项、`npm run build`、`npm run check:cls` 全绿。
