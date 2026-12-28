@@ -62,17 +62,6 @@
             body { background: white !important; color: black !important; }
         }
     </style>
-    <script>
-        /* 桌面默认展开筛选栏。放在首帧前加 class，避免页面先按窄版排一遍再跳宽。 */
-        (function () {
-            try {
-                var saved = localStorage.getItem('list-filters-open');
-                if (window.matchMedia('(min-width: 1280px)').matches && saved !== 'false') {
-                    document.documentElement.classList.add('filters-open');
-                }
-            } catch (e) { }
-        })();
-    </script>
 </head>
 <body>
     <nav class="blog-nav">
@@ -122,7 +111,7 @@
                     </div>
                 </div>
                 <div class="search-count" id="searchCount" role="status" aria-live="polite" hidden></div>
-                <div class="blog-page-list">{{posts}}</div>
+                <div class="blog-page-list" data-card-rail>{{posts}}</div>
                 <div class="search-empty" id="searchEmpty" hidden>
                     <div class="search-empty-icon">{{icon:search}}</div>
                     <p>没有找到匹配的文章</p>

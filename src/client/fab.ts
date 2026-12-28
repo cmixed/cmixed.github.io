@@ -745,8 +745,7 @@
 
      筛选那颗（#filterToggle）：博客叫「标签」、小窝叫「分类」，两页的 title
      各自写着，所以标签文案取按钮自己的 title，不用分叉。
-     ≤1279px 时 CSS 仍把 #filterToggle 隐藏（标签区在列表上方常显，开关没意义），
-     那条规则进了坞照样生效 —— 手机上不会多出一颗无用的按钮。 */
+     所有宽度统一为弹出 sheet，这颗在全尺寸下都是标签池唯一入口。 */
   const searchToggle = document.getElementById('searchToggle');
   if (searchToggle) {
     borrow(searchToggle, '搜索', 'fab-btn');

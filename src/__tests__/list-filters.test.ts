@@ -139,9 +139,9 @@ describe('筛选工作台：构建期结构', () => {
     expect(css).toContain('right: -5.5px;');
     expect(css).toContain('height: 46%;');
     expect(css).toContain('pointer-events: none;');
-    // 平板抽屉 ≥496px 开三列并切到 is-mid
+    // 弹出 sheet ≥496px 开三列并切到 is-mid
     expect(css).toMatch(
-      /@media \(min-width: 496px\) and \(max-width: 1279px\)[\s\S]*?repeat\(3, minmax\(0, 1fr\)\)[\s\S]*?is-mid::after \{\s*display: block;/
+      /@media \(min-width: 496px\) \{[\s\S]*?repeat\(3, minmax\(0, 1fr\)\)[\s\S]*?is-mid::after \{\s*display: block;/
     );
   });
 
@@ -178,12 +178,13 @@ describe('筛选工作台：构建期结构', () => {
     expect(css).toContain('width: 14px;');
   });
 
-  it('平板抽屉限宽居中，不再把两列标签拉到全屏宽', () => {
-    /* 1100px 平板下 left/right 各 0.5rem 会让 sheet 铺满，标签两列各 500px、
-       计数被推到两端。改成定宽居中，密度回到桌面栏的水平。 */
+  it('弹出 sheet 限宽居中，所有宽度共用一套密度', () => {
+    /* 全宽抽屉会把两列标签各拉到 500px、计数被推到两端。定宽 560px 居中之后，
+       1440 桌面与 1100 平板的标签尺寸一致；<496px 退回两列铺满可用宽度。 */
     expect(css).toContain('width: min(560px, calc(100% - 1rem));');
     expect(css).toContain('transform: translateX(-50%);');
-    expect(css).toMatch(/@media \(max-width: 1279px\)[\s\S]*?width: min\(560px/);
+    expect(css).toMatch(/\.list-filters-panel \{[\s\S]*?position: fixed;[\s\S]*?width: min\(560px/);
+    expect(css).not.toMatch(/@media \(min-width: 1280px\)[\s\S]*?--filter-rail/);
   });
 
   it('列间距与行距分离，数字与下一标签之间留出呼吸', () => {
@@ -273,18 +274,23 @@ describe('筛选工作台：页面与客户端', () => {
 });
 
 describe('筛选工作台：视觉与响应式', () => {
-  it('桌面是左侧栏，窄屏是底部 sheet', () => {
+  it('所有宽度都是同一块底部弹出 sheet，桌面常驻左栏已取消', () => {
     expect(css).toContain('.filter-facets');
     expect(css).toContain('.filter-facet-title');
     expect(css).toContain('.filter-values');
-    expect(css).toMatch(/html\.filters-open \.list-layout \{[^}]*grid-template-columns/);
+    expect(css).toMatch(/\.list-filters-panel \{\s*display: none;\s*position: fixed;/);
     expect(css).toMatch(/html\.filters-drawer-open \.list-filters-panel \{[^}]*display: flex/);
     expect(css).toMatch(/html\.filters-drawer-open \.list-filters-overlay \{[^}]*display: block/);
-    // 窄屏不再把整片标签铺在列表上方
-    expect(css).toMatch(
-      /@media \(max-width: 1279px\) \{[\s\S]*?\.list-filters-panel \{\s*display: none;/
-    );
     expect(css).toMatch(/#filterToggle \{\s*display: inline-flex;/);
+    // 不再有桌面 240px 栅格 / localStorage 默认展开的首帧脚本
+    expect(css).not.toMatch(/html\.filters-open \.list-layout/);
+    const panel = read('src/client/filter-panel.ts');
+    expect(panel).not.toContain('DESKTOP_QUERY');
+    expect(panel).not.toContain('list-filters-open');
+    expect(panel).toContain("classList.add('filters-open', 'filters-drawer-open')");
+    for (const file of ['blog/index.html', 'nook/index.html']) {
+      expect(read(file), file).not.toContain("localStorage.getItem('list-filters-open')");
+    }
   });
 
   it('桌面和窄屏都是两列索引，长标签跨两列', () => {

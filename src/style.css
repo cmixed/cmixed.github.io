@@ -4459,11 +4459,9 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 
 /* ===== 列表页筛选栏（博客 / 资源小窝共用） =====
-   桌面 ≥1280：停靠在卡片左侧的 sticky 栏；页面同时加宽「栏宽 + gap」，
-   卡片宽度基本不变，栏占的是页面原来的左侧留白。
-   <1280：变成文章目录同款的左侧抽屉（遮罩 + Esc + 选中后自动收起）。
-   面板里的每颗胶囊都是整行：标签左对齐、数量右对齐，手机上不会再出现
-   「60×44 的小胶囊包着一行小字」的圆环。 */
+   所有宽度统一为底部弹出 sheet（遮罩 + Esc + 关闭钮 + 坞内「筛选」开关），
+   不再有桌面常驻左栏与手机抽屉两套布局。面板里的每行是整行目录键：
+   标签左对齐、数量右对齐，行间 1px 压痕只在右边还有下一颗时出现。 */
 .list-layout,
 .list-main {
     min-width: 0;
@@ -4476,8 +4474,7 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
 }
 
 .list-filters-head {
-    /* 居中放一颗统计小牌（共 N 篇 · X 个标签），它就是这一片胶囊的抬头；
-       移动端面板横排时，右侧再让出一颗关闭键 */
+    /* 计数 + 栏目图标 + 清除全部靠左，关闭钮靠右；空态与选中态锁在同一高度 */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -4552,11 +4549,8 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
     box-shadow: inset 0 1px 0 var(--accent-sheen);
 }
 
-/* ≥1280：把 12 颗胶囊收成一列「目录行」。
-   这一栏是导航，不是一排按钮 —— 整行可点、左标签右计数、行间只留 2px；
-   hover / 选中用淡青底 + 左侧 2px 青条，不再每颗都套一个 999px 胶囊。
-   行高仍是 30px，点击区反而比原来的胶囊更宽（整行 100%）。
-   选中不再压实心：一列实心块连起来比一排胶囊更吵，青条 + 淡底已经够指路。 */
+/* 面板里每一颗都是「目录行」而不是胶囊：整行可点、左标签右计数、
+   行间 2px / 列间 10px；hover 只换底色，选中是整行 --wash-accent + accent 字。 */
 
 .list-chip-label {
     display: flex;
@@ -4651,94 +4645,6 @@ nav, .blog-nav, .nook-nav, .nook-detail-nav {
         font-size: 0.8rem;
     }
 }
-
-@media (min-width: 1280px) {
-    html.filters-open .blog-page,
-    html.filters-open .nook-page {
-        max-width: min(calc(var(--list-max) + 272px), calc(100vw - 2rem));
-    }
-
-    html.filters-open .list-layout {
-        display: grid;
-        grid-template-columns: 240px minmax(0, 1fr);
-        grid-template-areas: 'filters main';
-        gap: 2rem;
-        align-items: start;
-    }
-
-    html.filters-open .list-main {
-        grid-area: main;
-    }
-
-    /* 托盘：这一栏原来是一堆裸排在页面底色上的描边胶囊 —— 导航、卡片、浮窗都有
-       mica 的受光边 / 内侧厚边 / 阴影，只有它零材质，所以和页面「不像一个系统」，
-       这才是「不协调」的根。给一层与卡片同档的面（--mica-surface）+ 顶受光边 +
-       一级抬升，12 颗胶囊的边界改由托盘承担，描边因此可以整片撤掉。
-       不加常驻 backdrop-filter：托盘不压在内容上，只在页面洗色之上，
-       模糊唯一的作用是把一直在动的漂移层每帧重算一遍。卡片当初为同一个理由放弃常驻模糊。
-       下面的受光层与卡片那条共享规则**同一组 token、同一顺序**（少了指针追光那一层：
-       托盘是常驻栏目，没有 hover 追光）。没有直接加进那条共享选择器组，是因为
-       那组没有断点保护 —— 窄屏横排时面板是「一片浮在列表上方的胶囊」，不该长出托盘的面。 */
-    html.filters-open .list-filters-panel {
-        grid-area: filters;
-        display: flex;
-        /* 纵向：第一行是「标签 + 全部」，下面整片是胶囊 */
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-        position: sticky;
-        top: calc(var(--nav-h) + 1.5rem);
-        max-height: calc(100dvh - var(--nav-h) - 3rem);
-        padding: 0.55rem 0.5rem 0.45rem;
-        /* 用 background-color 而不是简写：简写会把下面这几层受光图重置成 none */
-        background-color: var(--surface-card);
-        border: 1px solid var(--line);
-        border-top-color: var(--mica-panel-rim);
-        /* 比卡片（12px）大一档：容器大于内容，才不会读成「另一张卡」 */
-        border-radius: 14px;
-        background-image:
-            /* ⓪ 顶部柔光带 */
-            linear-gradient(180deg, var(--mica-panel-top), transparent var(--mica-panel-top-fade)),
-            /* ⓪b 亮边下方的 1px 压线（暗色透明，浅色用来把白边「立」出厚度） */
-            linear-gradient(180deg, transparent 1px, var(--mica-panel-bevel) 1px, transparent 3px),
-            /* ① 顶部 1px 受光亮边 */
-            linear-gradient(180deg, var(--mica-panel-edge) 0, transparent 1px),
-            /* ③ 左上镜面光池：托盘看起来「被照亮」主要靠它 */
-            radial-gradient(120% 80% at 22% -20%, var(--mica-panel-spec), transparent 62%),
-            /* ④ 内侧玻璃厚边 */
-            radial-gradient(closest-side at 50% 50%, transparent 58%, var(--mica-panel-inner) 100%),
-            /* ⑤ 底边 1px 反光：一块板要有上下两条亮边 */
-            linear-gradient(0deg, var(--mica-panel-edge-b) 0, transparent 1px);
-        box-shadow: var(--mica-elev-1);
-    }
-
-    /* 栏内标签不再是胶囊：12 颗 999px 各自一圈弧线挤在 240px 里，无论怎么加间距
-       都还是一叠按钮；改成 8px 的方角「键」之后，相邻两颗的左右边能对齐成列
-       （C++ / 工具、代码规范 / 底层、读书笔记 / 工程化），参差的右缘退到背景里 ——
-       同一栏读起来是一张表，而不是一堆并列的按钮。
-       「999px = 可点」的约定没有破：主按钮、导航胶囊、窄屏那条横排仍是胶囊
-       （触屏没有 hover，需要胶囊的可点暗示）；这里换的不是语义，是**密度**：
-       托盘已经用一层「面」把整栏收成一个容器，里面的每一项就不再需要自带按钮形状。 */
-    html.filters-open .list-filters-panel .list-chip {
-        border-radius: 8px;
-    }
-
-    html.filters-open .list-filters-head {
-        flex: 0 0 auto;
-        margin-bottom: 0.7rem;
-    }
-
-    /* 桌面是常驻栏，没有「关闭」这回事 */
-    html.filters-open .list-filters-close {
-        display: none;
-    }
-
-    html.filters-open .list-filters-scroll {
-        flex: 1 1 auto;
-        min-height: 0;
-    }
-}
-
 
 /* ===== 文本选中：全站默认关，只有「读者要复制的正文」开 =====
    旧做法是一张 22 项的白名单（button / .list-chip / .btn …），逐个给「不该落插入符」
@@ -4955,13 +4861,10 @@ a:focus-visible,
     .nav-search .search-clear { min-width: 32px; min-height: 32px; }
 }
 
-/* 打印时隐藏搜索与筛选栏：桌面网格 / 手机抽屉都不该出现在纸上 */
+/* 打印时隐藏搜索与筛选弹层 */
 @media print {
     .search-bar, .search-count, .search-empty,
     .list-filters-panel, .list-filters-overlay { display: none !important; }
-    html.filters-open .list-layout { display: block; }
-    html.filters-open .blog-page,
-    html.filters-open .nook-page { max-width: none; }
 }
 
 /* ===== MICA ALT MATERIAL ===== */
@@ -7070,7 +6973,11 @@ html.card-preview-mode [data-card] {
     top: 50%;
     right: 100%;
     margin-right: 10px;
-    width: min(250px, 42vw);
+    /* 右对齐后文字贴着导轨这一侧，面板跟着最长一行收宽，别在左侧空出一大片；
+       长标题仍由 250px 封顶并出省略号。 */
+    width: max-content;
+    min-width: 120px;
+    max-width: min(250px, 42vw);
     max-height: min(62vh, 520px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -7099,9 +7006,11 @@ html.card-preview-mode [data-card] {
 .outline-row {
     display: block;
     width: 100%;
-    /* 层级缩进：--lvl 由脚本按标题级别写入（h2=0 / h3=1 / h4=2），
-       12px 一档，与目录托盘里 1rem 的缩进同量级 */
-    padding: 4px 8px 4px calc(8px + var(--lvl, 0) * 12px);
+    /* 面板坐在导轨左侧，文字贴右缘对齐、层级从右侧往里缩进 —— 与短横同一条
+       视觉基准线。--lvl 由脚本按标题级别写入（h2=0 / h3=1 / h4=2），12px 一档，
+       与目录托盘里 1rem 的缩进同量级。左对齐时面板左侧贴着一排字、右侧却空出
+       一大截，和紧贴右缘的短横读起来是两套坐标。 */
+    padding: 4px calc(8px + var(--lvl, 0) * 12px) 4px 8px;
     border: 0;
     border-radius: 6px;
     background: none;
@@ -7109,7 +7018,7 @@ html.card-preview-mode [data-card] {
     font: inherit;
     font-size: 0.78rem;
     line-height: 1.4;
-    text-align: left;
+    text-align: right;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -7159,6 +7068,8 @@ html.card-preview-mode [data-card] {
     border-radius: 10px;
     background-color: var(--surface-popover);
     box-shadow: var(--mica-elev-2);
+    /* 预览卡与面板同侧，文字也贴右缘对齐 */
+    text-align: right;
     pointer-events: none;
 }
 
@@ -7234,7 +7145,7 @@ html.card-preview-mode [data-card] {
 
     .outline-row {
         min-height: 44px;
-        padding: 10px 8px;
+        padding: 10px calc(8px + var(--lvl, 0) * 12px) 10px 8px;
     }
 
     .outline-panel {
@@ -7252,6 +7163,79 @@ html.card-preview-mode [data-card] {
 
     .outline-row {
         transform: none;
+    }
+}
+
+/* ===== 列表页卡片浮动条（card-rail.ts）=====
+   与上面的浮动大纲共用 .outline-rail / .outline-dash / .outline-panel / .outline-preview，
+   只是「一节」换成「一张卡片」：短横仍贴卡片网格右缘，悬停预览给标题 + 日期 · 标签，
+   停留 420ms 展开两行的卡片清单，点一格滚到对应卡片并给一次 .card.is-target 回执。
+   只在这一处加子类，不另造一套导轨或色值。 */
+
+/* 卡片跳转落点与从技能胶囊跳过来时同一条呼吸线 */
+[data-card-rail] .card[data-card] {
+    scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+}
+
+.list-rail .outline-panel {
+    width: max-content;
+    min-width: 170px;
+    max-width: min(270px, 46vw);
+}
+
+/* 两行目录键：标题 + 日期/标签，全部右对齐贴着导轨，与页面大纲同一基准线 */
+.list-rail .outline-row.list-rail-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 6px 8px 6px 10px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow: visible;
+}
+
+.list-rail-title {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.78rem;
+}
+
+.list-rail-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    max-width: 100%;
+    color: var(--ink-3);
+    font-size: 0.66rem;
+}
+
+.list-rail-date {
+    flex: none;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+}
+
+.list-rail-tags {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list-rail .outline-row.is-active .list-rail-date {
+    color: var(--ink-accent);
+}
+
+/* 触屏档：两行也要留够 44px 触控高度 */
+@media (hover: none) and (pointer: coarse) {
+    .list-rail .outline-row.list-rail-row {
+        min-height: 44px;
+        padding: 8px 8px 8px 12px;
     }
 }
 
@@ -7446,7 +7430,7 @@ html.card-preview-mode [data-card] {
 }
 
 /* 列间小竖线：沿用导航 / 坞里那条 1px 压痕的语言 —— 两端淡出，只占行高中段。
-   .is-left = 2 列布局中的左列；.is-mid = 3 列布局中的前两列（平板抽屉）。
+   .is-left = 2 列布局中的左列；.is-mid = 3 列布局中的前两列（宽 sheet）。
    构建期按行分组算出「右边有邻居」的 chip，所以一行只剩一颗时线不出现。
    right 取沟宽的一半：10px / 2 = 5px，再减半像素让 1px 线落在正中。 */
 .list-filters-panel .filter-values .filter-value.is-left::after,
@@ -7586,131 +7570,121 @@ html.card-preview-mode [data-card] {
     color: var(--ink-accent);
 }
 
-@media (min-width: 1280px) {
-    html.filters-open .list-layout {
-        --filter-rail: 240px;
-        grid-template-columns: var(--filter-rail) minmax(0, 1fr);
-    }
+/* ===== 筛选弹出面板：所有宽度统一 =====
 
-    html.filters-open .list-filters-panel {
-        width: auto;
-    }
-
-    .list-filters-panel .filter-values .list-chip {
-        min-width: 0;
-    }
-
-    .list-filters-panel .filter-values .list-chip-count {
-        flex: 0 0 auto;
-        margin-left: 0.35rem;
-    }
-
-    .list-filters-scroll {
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding-right: 0.15rem;
-    }
+/* 弹出面板内的计数与列宽：统一的 sheet 里 chip 不再有常驻栏的 240px 限宽 */
+.list-filters-panel .filter-values .list-chip {
+    min-width: 0;
 }
 
-@media (max-width: 1279px) {
-    /* 窄屏不再把整片标签铺在列表上方：改成底部筛选 sheet，一套分面 + 搜索。 */
-    #filterToggle {
-        display: inline-flex;
-    }
-
-    .list-filters-panel {
-        display: none;
-        position: fixed;
-        z-index: 220;
-        /* 平板别铺满：全宽抽屉把两列标签各拉到 500px，计数被推到两端、
-           行高也跟着虚高。限到 560px 居中，标签密度回到桌面栏的水平。 */
-        left: 50%;
-        right: auto;
-        transform: translateX(-50%);
-        width: min(560px, calc(100% - 1rem));
-        bottom: 0.5rem;
-        top: auto;
-        max-height: min(80dvh, 720px);
-        padding: 0.9rem;
-        border: 1px solid var(--line);
-        border-top-color: var(--mica-panel-rim);
-        border-radius: 16px;
-        /* sheet 压在卡片上，必须不透明；桌面常驻栏才用半透明的 --surface-card */
-        background-color: var(--surface-popover);
-        background-image: linear-gradient(
-            180deg,
-            var(--mica-panel-top),
-            transparent var(--mica-panel-top-fade)
-        );
-        box-shadow: var(--mica-elev-2);
-    }
-
-    html.filters-drawer-open {
-        overflow: hidden;
-    }
-
-    html.filters-drawer-open .list-filters-panel {
-        display: flex;
-    }
-
-    .list-filters-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 210;
-        background: var(--scrim-page);
-    }
-
-    html.filters-drawer-open .list-filters-overlay {
-        display: block;
-    }
-
-    html.filters-drawer-open .list-filters-close {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border: 0;
-        border-radius: 8px;
-        background: var(--surface-raised);
-        box-shadow: inset 0 1px 0 var(--btn-sheen);
-        color: var(--ink-2);
-        font-size: 1.1rem;
-        line-height: 1;
-        cursor: pointer;
-    }
-
-    .list-filters-scroll {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    .list-filters-panel .filter-values .list-chip {
-        height: 44px;
-        min-height: 44px;
-        padding: 0 0.65rem;
-    }
-
-    .filter-facet-head {
-        min-height: 24px;
-        margin-bottom: 0.5rem;
-    }
-
-    /* 触屏上移除 chip 也要够大；同样锁高，出现时不撑标题行 */
-    .filter-selected-chip {
-        height: 24px;
-        font-size: 0.72rem;
-    }
+.list-filters-panel .filter-values .list-chip-count {
+    flex: 0 0 auto;
+    margin-left: 0.35rem;
 }
 
-/* 平板抽屉够宽时一行放三颗：560px 面板减去内边距与两道 10px 沟，每颗约 143px，
+.list-filters-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.15rem;
+}
+
+/* 桌面与窄屏共用同一块底部 sheet：一套分面、一套密度、一套交互。 */
+#filterToggle {
+    display: inline-flex;
+}
+
+.list-filters-panel {
+    display: none;
+    position: fixed;
+    z-index: 220;
+    /* 别铺满：全宽抽屉把两列标签各拉到 500px，计数被推到两端、
+       行高也跟着虚高。限到 560px 居中，任何宽度下密度都一致。 */
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(560px, calc(100% - 1rem));
+    bottom: 0.5rem;
+    top: auto;
+    max-height: min(80dvh, 720px);
+    padding: 0.9rem;
+    border: 1px solid var(--line);
+    border-top-color: var(--mica-panel-rim);
+    border-radius: 16px;
+    /* sheet 压在卡片上，必须不透明 */
+    background-color: var(--surface-popover);
+    background-image: linear-gradient(
+        180deg,
+        var(--mica-panel-top),
+        transparent var(--mica-panel-top-fade)
+    );
+    box-shadow: var(--mica-elev-2);
+}
+
+html.filters-drawer-open {
+    overflow: hidden;
+}
+
+html.filters-drawer-open .list-filters-panel {
+    display: flex;
+}
+
+.list-filters-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 210;
+    background: var(--scrim-page);
+}
+
+html.filters-drawer-open .list-filters-overlay {
+    display: block;
+}
+
+html.filters-drawer-open .list-filters-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-raised);
+    box-shadow: inset 0 1px 0 var(--btn-sheen);
+    color: var(--ink-2);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.list-filters-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.list-filters-panel .filter-values .list-chip {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 0.65rem;
+}
+
+.filter-facet-head {
+    min-height: 24px;
+    margin-bottom: 0.5rem;
+}
+
+/* 已选 chip 同样锁高，出现时不撑标题行 */
+.filter-selected-chip {
+    height: 24px;
+    font-size: 0.72rem;
+}
+
+/* sheet 够宽时一行放三颗：560px 面板减去内边距与两道 10px 沟，每颗约 143px，
    「大规模软件开发」这类 91px 标签仍完整显示，不必截断。
    面板宽 = min(560px, 100% - 1rem)，视口 ≥496px 时可用宽 ≥480px，故以此为界。
    同时把列间竖线从 .is-left 切到 .is-mid（每行前两列右侧各一道）。 */
-@media (min-width: 496px) and (max-width: 1279px) {
+@media (min-width: 496px) {
     .list-filters-panel .filter-values {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }

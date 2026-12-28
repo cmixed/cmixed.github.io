@@ -12,7 +12,7 @@
  *   cursor.js  只给 public/404.html —— 那个页面是自带内联样式的独立页，
  *              没有 fab / 滚动条的样式，不能塞进 ui.js
  *   ui.js      cursor + fab + scrollbar + outline，全站主页面（主页 / 博客 / 小窝）共用
- *   list.js    search + sort + filter-panel，只有博客与资源小窝的列表页要
+ *   list.js    search + sort + filter-panel + filters + card-rail，只有博客与资源小窝的列表页要
  * 源码仍然是各自的文件，合并只发生在产物这一层。
  */
 import { readFile } from 'node:fs/promises';
@@ -37,7 +37,8 @@ type SourceScript =
   | 'nav-meta'
   | 'caret'
   | 'focus-scroll'
-  | 'outline';
+  | 'outline'
+  | 'card-rail';
 
 /** 产物名 → 源码（按顺序拼接，各自仍是独立 IIFE）。 */
 const BUNDLES = {
@@ -56,7 +57,7 @@ const BUNDLES = {
     'focus-scroll',
     'outline',
   ],
-  list: ['search', 'sort', 'filter-panel', 'filters'],
+  list: ['search', 'sort', 'filter-panel', 'filters', 'card-rail'],
 } as const satisfies Record<string, readonly SourceScript[]>;
 
 type BundleName = keyof typeof BUNDLES;

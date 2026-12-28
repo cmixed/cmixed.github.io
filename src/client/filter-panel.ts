@@ -1,19 +1,16 @@
 /**
- * 列表页（博客 / 资源小窝）筛选区的开关，以及标签长尾的展开 / 收起。
+ * 列表页（博客 / 资源小窝）筛选面板的开关。
  *
- * 桌面 ≥1280：左侧 sticky 栏，展开时页面加宽，标签在栏内滚动。
- * <1280：不再是抽屉 —— 标签区常显在列表上方（见 style.css），导航里的开关隐藏，
- *         这个文件在那两个断点上只剩折叠逻辑。
+ * 所有宽度统一为底部弹出 sheet：遮罩 + Esc + 关闭钮 + 坞内「筛选」开关。
+ * 桌面曾经有一根常驻左侧栏（≥1280 展开时把页面加宽），已取消 —— 两页现在
+ * 共用同一套弹出样式与同一套标签密度，不再有「桌面一套、手机一套」的分叉。
  *
- * 状态放在 <html> 的 class 上，页面 <head> 里有一小段同步脚本按
- * localStorage + 视口宽度先加好 class，所以桌面默认展开不会闪一下再跳宽。
+ * 状态放在 <html> 的 class 上（filters-open + filters-drawer-open）：
+ * CSS 用 filters-drawer-open 显示面板与遮罩，fab.ts / keys.ts 仍按 id 找按钮。
  *
  *   window.initFilterPanel(); // 两个列表页都直接调用，ID 用默认值
  */
 (() => {
-  const DESKTOP_QUERY = '(min-width: 1280px)';
-  const STORAGE_KEY = 'list-filters-open';
-
   interface FilterPanelOptions {
     toggleId?: string;
     panelId?: string;
@@ -35,22 +32,12 @@
     const closeBtn = document.getElementById(opts.closeId ?? 'filterClose');
     const scrollEl = document.getElementById(opts.scrollId ?? 'filterScroll') ?? panel;
     const chipSelector = opts.chipSelector ?? '.list-chip';
-    const desktop = window.matchMedia(DESKTOP_QUERY);
 
     const isOpen = (): boolean => document.documentElement.classList.contains('filters-open');
 
     function syncToggle(): void {
       toggle.classList.toggle('active', isOpen());
       toggle.setAttribute('aria-expanded', String(isOpen()));
-    }
-
-    function remember(open: boolean): void {
-      if (!desktop.matches) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, String(open));
-      } catch {
-        // 隐私模式下 localStorage 可能不可写：只影响记忆，不影响开关。
-      }
     }
 
     function syncFade(): void {
@@ -82,8 +69,7 @@
     }
 
     function open(): void {
-      document.documentElement.classList.add('filters-open');
-      document.documentElement.classList.toggle('filters-drawer-open', !desktop.matches);
+      document.documentElement.classList.add('filters-open', 'filters-drawer-open');
       syncToggle();
       focusFirst();
     }
@@ -97,7 +83,6 @@
     toggle.addEventListener('click', () => {
       if (isOpen()) close(true);
       else open();
-      remember(isOpen());
     });
 
     overlay?.addEventListener('click', () => close(true));
@@ -105,29 +90,8 @@
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !isOpen()) return;
-      // 桌面上只在焦点位于面板 / 按钮时收起，别抢搜索框自己的 Esc。
-      if (desktop.matches) {
-        const active = document.activeElement;
-        if (active !== toggle && !panel.contains(active)) return;
-      }
+      // 弹出面板是模态层，Esc 一律收起，不再按视口宽度分叉
       close(true);
-      remember(false);
-    });
-
-    // 视口跨过断点时先收起，避免「手机抽屉」和「桌面停靠」互相残留。
-    desktop.addEventListener('change', () => {
-      document.documentElement.classList.remove('filters-open', 'filters-drawer-open');
-      if (desktop.matches) {
-        let saved: string | null = null;
-        try {
-          saved = localStorage.getItem(STORAGE_KEY);
-        } catch {
-          // ignore
-        }
-        if (saved !== 'false') document.documentElement.classList.add('filters-open');
-      }
-      syncToggle();
-      requestAnimationFrame(syncFade);
     });
 
     scrollEl.addEventListener('scroll', syncFade, { passive: true });
