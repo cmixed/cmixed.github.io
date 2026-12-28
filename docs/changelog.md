@@ -24,7 +24,8 @@
 > 12-28 15:30 右侧大纲右对齐、列表页加卡片浮动条、标签统一弹出 →
 > 12-28 16:05 两侧大纲统一成可折叠树：折叠箭头 + 16px 缩进 + 层级导引线 →
 > 12-28 16:20 部署前项目同步失败改为输出 `::warning` 注解，仍不阻塞构建 →
-> **12-28 16:35 筛选 sheet 悬到坞上方、底板改纯实色、坞在面板打开时仍可点**（当前）。
+> 12-28 16:35 筛选 sheet 悬到坞上方、底板改纯实色、坞在面板打开时仍可点 →
+> **12-28 16:45 筛选 sheet 换 dock 同族材质：等效实色底 + dock 受光 / 投影**（当前）。
 
 ## 2026-11-29 21:30 导航 / 筛选 / 浮坞统一
 
@@ -880,3 +881,10 @@
 - **底板改纯实色**：去掉面板上的 `--mica-panel-top` 16px 半透明柔光带与 `background-image`，表面只剩 `background-color: var(--surface-popover)` + 顶受光边框 + `--mica-elev-2`；计算样式 `backgroundColor: rgb(243, 249, 250)`、`backgroundImage: none`、`backdropFilter: none`，不再叠任何 alpha 层。
 - **坞在面板打开时仍可见、可点**：`html.filters-drawer-open .fab-group { z-index: 215 }`，落在遮罩（210）之上、面板（220）之下 —— 坞不被压暗，点那颗「筛选」直接关闭 sheet（实测切换成功）；hover 气泡向上伸到面板下缘时被实色面板挡住，不会压到 sheet 上。
 - **验证**：`vp fmt` / `vp check`、`vp test run`、`npm run build` 全绿；`list-filters.test.ts` 新增让位公式 / 高度公式 / 纯实色 / 坞层级四条源码级断言；无头实测 1280×900、864×1000、390×844、360×740、740×360 五档的面板与坞位置、坞内筛选钮的命中与关闭。
+
+## 2026-12-28 16:45 筛选 sheet 换 dock 同族材质：等效实色底 + dock 受光 / 投影
+
+- **方案 B + C**：不复用 dock 的 `backdrop-filter` 玻璃本体 —— 浅色 0.66 会透字、面板面积是坞的 6–8 倍且背后漂移层一直在动（每帧重算模糊），与「浮层必须不透明」也冲突；改成「dock 的材质语言 + 实色底板」。
+- **C 底色**：新增色板 `--sheet-surface`（角色 `--surface-sheet`）：暗 `#1a282d` = `rgba(28, 42, 48, 0.90)` 叠 `#0c1714`；浅 `#dfebea` = `rgba(231, 240, 242, 0.66)` 叠 `#d0e2db`。其它浮窗仍用 `--popover-surface`（`#1a2b30` / `#f3f9fa`），不受影响。暗色与旧值几乎同色（只差 3/1/3），浅色比 `#f3f9fa` 暗一档、更偏青。
+- **B 受光 / 投影**：`.list-filters-panel` 去掉 1px 边框与 `--mica-panel-rim`，`box-shadow` 照抄 `.fab-group` 的五层（`--dock-sheen` 顶受光 + 1px `--chrome-edge` rim + 内底暗线 + `--mica-elev-2` + 大散投影），`border: 0`。
+- **验证**：无头 1280×900 亮 / 暗两主题实测 `background-color` 分别为 `rgb(223, 235, 234)` / `rgb(26, 40, 45)`，`border-top-width 0`、`backdrop-filter none`、面板与坞缝 6px；`npm run color-docs` 重新生成 `docs/colors.md`（111 tokens）；`vp fmt` / `vp check`、`vp test run`、`npm run build` 全绿；`list-filters.test.ts` 断言更新为 `--surface-sheet` + dock 材质 token，`color-architecture.test.ts` 角色表补 `--surface-sheet`。

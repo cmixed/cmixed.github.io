@@ -47,6 +47,7 @@
 | `--bg-secondary` | `#22343b` | `#e5eef1` | 抬升层不透明回落 |
 | `--code-surface` | `#1c2a30` | `#e4edee` | 代码块 / 行内代码底 |
 | `--popover-surface` | `#1a2b30` | `#f3f9fa` | 卡片浮窗实色底（不透光） |
+| `--sheet-surface` | `#1a282d` | `#dfebea` | 筛选 sheet 实色底（dock 玻璃叠在页面底色上的等效色） |
 | `--mica-chrome` | `rgba(28, 42, 48, 0.90)` | `rgba(231, 240, 242, 0.66)` | 导航 / 抽屉半透明底（标题栏层） |
 | `--mica-surface` | `rgba(28, 42, 48, 0.80)` | `rgba(242, 248, 249, 0.78)` | 卡片半透明底（正文层） |
 | `--mica-surface-glass` | `rgba(28, 42, 48, 0.62)` | `rgba(242, 248, 249, 0.58)` | 卡片 hover 真玻璃底 |
