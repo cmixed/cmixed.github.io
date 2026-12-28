@@ -727,25 +727,71 @@ function changelogItem(entry: ChangelogEntry, repo: string | null): string {
   )}" target="_blank" rel="noopener noreferrer">${inner}</a></li>`;
 }
 
-/** 弹窗右侧导轨：短横 + 悬停 / 聚焦时展开的完整目录。
+interface ModalRailChild {
+  label: string;
+  /** 时间线 / 统计这类小字弱化行；标题行保持单行省略 */
+  meta?: boolean;
+}
+
+interface ModalRailItem {
+  attr: 'data-quarter' | 'data-target';
+  key: string;
+  label: string;
+  /** 短横（≤600px 横排胶囊条读 aria-label）的完整说明；缺省用 label */
+  aria?: string;
+  /** 真实子级（如季度 → 总结标题 / 时间线）：有子级时整条面板升级为树 */
+  children?: ModalRailChild[];
+}
+
+const RAIL_CHEVRON =
+  '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.4 3.6 5 6.2 7.6 3.6"/></svg>';
+
+/** 弹窗导轨：短横 + 悬停 / 聚焦时展开的完整目录。
  *  两个弹窗共用一份结构，只是 data 属性不同（data-quarter / data-target）。
- *  行按钮带 --i 做逐行入场；短横只有当前项进 Tab 序列，其余靠方向键。 */
-function modalRail(
-  items: Array<{ attr: 'data-quarter' | 'data-target'; key: string; label: string }>
-): string {
+ *  有子级的条目（更新日志的季度 → 总结标题 / 时间线）输出成 .outline-tree：
+ *  折叠箭头 + 16px 缩进 + 1px 导引线，与页面右侧大纲同一套树语言；
+ *  没有子级的（关于本站）保持原来的扁平行。短横只有当前项进 Tab 序列。 */
+function modalRail(items: ModalRailItem[]): string {
+  const tree = items.some((item) => (item.children?.length ?? 0) > 0);
   const dash = items
     .map(
       (item, i) =>
-        `<button type="button" class="outline-dash" ${item.attr}="${escapeHtml(item.key)}" aria-label="${escapeHtml(item.label)}" tabindex="${i === 0 ? 0 : -1}"></button>`
+        `<button type="button" class="outline-dash" ${item.attr}="${escapeHtml(item.key)}" aria-label="${escapeHtml(item.aria ?? item.label)}" tabindex="${i === 0 ? 0 : -1}"></button>`
     )
     .join('');
+  let rowIndex = 0;
   const rows = items
-    .map(
-      (item, i) =>
-        `<button type="button" class="outline-row" ${item.attr}="${escapeHtml(item.key)}" style="--lvl:0;--i:${i}" tabindex="-1">${escapeHtml(item.label)}</button>`
-    )
+    .map((item) => {
+      if (!item.children?.length) {
+        const row = `<button type="button" class="outline-row" ${item.attr}="${escapeHtml(item.key)}" style="--i:${rowIndex++}" tabindex="-1">${escapeHtml(item.label)}</button>`;
+        return tree
+          ? `<div class="outline-node"><div class="outline-head"><span class="outline-chev is-leaf" aria-hidden="true"></span>${row}</div></div>`
+          : row;
+      }
+      const open = `<div class="outline-node"><div class="outline-head"><button type="button" class="outline-chev" tabindex="-1" aria-expanded="true" aria-label="折叠 ${escapeHtml(item.label)}">${RAIL_CHEVRON}</button><button type="button" class="outline-row" ${item.attr}="${escapeHtml(item.key)}" style="--i:${rowIndex++}" tabindex="-1">${escapeHtml(item.label)}</button></div><div class="outline-children">`;
+      const kids = item.children
+        .map(
+          (child) =>
+            `<div class="outline-node"><div class="outline-head"><span class="outline-chev is-leaf" aria-hidden="true"></span><button type="button" class="outline-row ${child.meta ? 'outline-row-meta' : 'outline-row-title'}" ${item.attr}="${escapeHtml(item.key)}" data-rail-child style="--i:${rowIndex++}" tabindex="-1">${escapeHtml(child.label)}</button></div></div>`
+        )
+        .join('');
+      return `${open}${kids}</div></div>`;
+    })
     .join('');
-  return `<div class="outline-dashes">${dash}</div><div class="outline-panel">${rows}</div>`;
+  return `<div class="outline-dashes">${dash}</div><div class="outline-panel${tree ? ' outline-tree' : ''}">${rows}</div>`;
+}
+
+/** 折叠 / 展开弹窗导轨里的一个季度节点（同步 aria-expanded / aria-label）。 */
+function toggleRailNode(chev: HTMLElement, collapsed?: boolean): void {
+  const node = chev.closest<HTMLElement>('.outline-node');
+  if (!node) return;
+  const next = collapsed ?? !node.classList.contains('is-collapsed');
+  node.classList.toggle('is-collapsed', next);
+  chev.setAttribute('aria-expanded', String(!next));
+  const label =
+    node.querySelector<HTMLElement>(':scope > .outline-head > .outline-row')?.textContent?.trim() ??
+    '';
+  chev.setAttribute('aria-label', `${next ? '展开' : '折叠'} ${label}`);
 }
 
 /**
@@ -771,7 +817,14 @@ function syncQuarterTabs(): void {
   }
   metaActions.querySelectorAll<HTMLElement>('[data-quarter]').forEach((chip) => {
     const on = chip.dataset.quarter === current;
+    if (chip.hasAttribute('data-rail-child')) {
+      /* 季度下的标题 / 时间线子行只挂 .is-branch（提亮文字），不染整块选中底 */
+      chip.classList.toggle('is-branch', on);
+      return;
+    }
     chip.classList.toggle('active', on);
+    /* 当前季度的树节点同时点亮：导引线与折叠箭头跟着提亮 */
+    chip.closest('.outline-node')?.classList.toggle('is-branch', on);
     if (chip.classList.contains('outline-dash')) {
       chip.tabIndex = on ? 0 : -1;
       if (on) revealChip(chip);
@@ -961,6 +1014,12 @@ metaActions?.addEventListener('pointerenter', () => {
 metaActions?.addEventListener('click', (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
+  /* 季度节点上的折叠箭头：只折叠 / 展开子树，不跳转 */
+  const chev = target.closest<HTMLElement>('.outline-chev');
+  if (chev && !chev.classList.contains('is-leaf')) {
+    toggleRailNode(chev);
+    return;
+  }
   const button = target.closest<HTMLElement>('[data-target], [data-quarter]');
 
   /* 关于本站：按节跳转 */
@@ -992,7 +1051,10 @@ metaActions?.addEventListener('keydown', (event) => {
   const row = target.closest<HTMLElement>('.outline-row');
   if (!dash && !row) return;
   const dashes = [...metaActions.querySelectorAll<HTMLElement>('.outline-dash')];
-  const rows = [...metaActions.querySelectorAll<HTMLElement>('.outline-row')];
+  /* 折叠子树里的行不可见，上下移动要跳过它们 */
+  const rows = [...metaActions.querySelectorAll<HTMLElement>('.outline-row')].filter(
+    (item) => !item.closest('.outline-children')?.closest('.outline-node.is-collapsed')
+  );
   /* 键盘接管：除了 Esc（它是「收起」），任何方向键 / 展开键都摘掉鼠标点击留下的
      收起态，让面板照旧跟着焦点走。 */
   if (event.key !== 'Escape') metaActions.classList.remove('is-dismissed');
@@ -1002,6 +1064,33 @@ metaActions?.addEventListener('keydown', (event) => {
       /* 纯 CSS 的 `:focus-within` 收不起面板 —— 焦点退回短横后仍算「在导轨里」。
          走 dismissRail：焦点回短横的同时挂上收起态，Esc 才是真的收起。 */
       dismissRail(true);
+      return;
+    }
+    /* 树镜像方向（与页面右侧大纲一致）：← 展开 / 进首个子级，→ 折叠 / 回父级 */
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const node = row.closest('.outline-node');
+      const chev = node?.querySelector<HTMLElement>(':scope > .outline-head > .outline-chev');
+      if (!chev || chev.classList.contains('is-leaf')) {
+        if (event.key === 'ArrowRight') {
+          const parentRow = row
+            .closest('.outline-children')
+            ?.closest('.outline-node')
+            ?.querySelector<HTMLElement>(':scope > .outline-head > .outline-row');
+          if (parentRow) {
+            event.preventDefault();
+            parentRow.focus();
+          }
+        }
+        return;
+      }
+      event.preventDefault();
+      if (event.key === 'ArrowRight') {
+        toggleRailNode(chev, true);
+      } else if (node?.classList.contains('is-collapsed')) {
+        toggleRailNode(chev, false);
+      } else {
+        node?.querySelector<HTMLElement>(':scope > .outline-children .outline-row')?.focus();
+      }
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -1069,18 +1158,58 @@ function renderChangelog(meta: CommitsData): void {
   /* 导轨列的是**全部**季度（含还没渲染的）：先让人看到「日志能回到哪一年」，
      点一个没渲染的季度时再由 ensureQuarter 补内容。清单不变就不重建按钮。 */
   const allQuarters = Array.from(new Set(meta.changelog.map((entry) => quarterOf(entry.date))));
-  const key = `changelog|${allQuarters.join('|')}`;
+  /* 导轨不只是一串季度号：有总结的季度挂上「标题 + 时间线」，进行中的挂公告标题 +
+     实时统计；没写总结的早期季度只保留季度号单行，不造内容。短横 aria-label 带上
+     标题，≤600px 的横排胶囊条也跟着显示（限宽省略）。 */
+  const railItems = allQuarters.map((quarter): ModalRailItem => {
+    const summary = meta.summaries?.[quarter];
+    if (summary) {
+      const stats = summary.stats;
+      return {
+        attr: 'data-quarter',
+        key: quarter,
+        label: quarter,
+        aria: `${quarter} · ${summary.headline}`,
+        children: [
+          { label: summary.headline },
+          {
+            label: `${stats.from} — ${stats.to} · ${stats.commits} 次提交 · ${stats.days} 个活跃日`,
+            meta: true,
+          },
+        ],
+      };
+    }
+    const notice = meta.inProgress?.includes(quarter) ? meta.inProgressNotice : null;
+    if (notice) {
+      const live = meta.liveStats?.[quarter];
+      const children: ModalRailChild[] = [{ label: notice.headline }];
+      if (live) {
+        children.push({
+          label: `${live.from} — ${live.to} · ${live.commits} 次提交 · ${live.days} 个活跃日`,
+          meta: true,
+        });
+      }
+      return {
+        attr: 'data-quarter',
+        key: quarter,
+        label: quarter,
+        aria: `${quarter} · ${notice.headline}`,
+        children,
+      };
+    }
+    return { attr: 'data-quarter', key: quarter, label: quarter };
+  });
+  const key = `changelog|${railItems
+    .map(
+      (item) =>
+        `${item.key}:${item.aria ?? ''}:${item.children?.map((child) => child.label).join('~') ?? ''}`
+    )
+    .join('|')}`;
   if (metaActions && key !== actionsKey) {
     actionsKey = key;
     metaActions.setAttribute('aria-label', '按季度跳转');
-    metaActions.innerHTML = modalRail(
-      allQuarters.map((quarter) => ({
-        attr: 'data-quarter' as const,
-        key: quarter,
-        label: quarter,
-      }))
-    );
-    metaDialog?.classList.toggle('has-rail', allQuarters.length > 0);
+    metaActions.innerHTML = modalRail(railItems);
+    metaDialog?.classList.toggle('has-rail', railItems.length > 0);
   }
 
   const groupsHtml = Array.from(byQuarter, ([quarter, list]) => {

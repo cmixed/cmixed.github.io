@@ -176,16 +176,21 @@ describe('浮动大纲', () => {
     expect(reduce).toContain('transition: none');
   });
 
-  it('首页再采一层：五个大节之外还有节内的小块', () => {
+  it('首页再采一层：五个大节之外还有节内的小块，技能分组再往下采一层', () => {
     /* 只有五格时导轨是屏幕正中一簇 50px 的短线、面板是五行两个字的词，
        看起来像装饰而不是大纲。节内那些「有名字、跳得过去」的小块
-       （资质三行 / 技能 / 三个联系渠道）成为二级格。 */
+       （资质三行 / 技能 / 三个联系渠道）成为二级格；技能分组（语言 / 系统与底层 /
+       AI 与数据 / 工程与工具）再往下成为第三层，树里才会多出一根内层导引线。 */
+    expect(script).toContain('const HOME_SUB =');
     expect(script).toContain(
-      "const HOME_SUB = '.about-facts dt, .about-skills-label, .contact-row-label';"
+      "'.about-facts dt, .about-skills-label, .skill-group-title, .contact-row-label'"
     );
-    expect(script).toContain('level: 3');
-    // 二级格也要有落点：跳过去不能顶在导航底下
-    expect(css).toContain(':is(.about-facts dt, .about-skills-label, .contact-row-label)');
+    expect(script).toContain("node.matches('.skill-group-title') ? 4 : 3");
+    expect(script).toContain("querySelectorAll('.skill-group-items .skill-chip')");
+    // 二 / 三级格也要有落点：跳过去不能顶在导航底下
+    expect(css).toContain(
+      ':is(.about-facts dt, .about-skills-label, .skill-group-title, .contact-row-label)'
+    );
   });
 
   it('触屏也出导轨：12 格，短横加长到能看见', () => {

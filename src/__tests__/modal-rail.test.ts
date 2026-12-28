@@ -144,4 +144,27 @@ describe('弹窗右侧浮动导轨', () => {
     // 鼠标路径保持不带参：受开关约束
     expect(main).toContain('dismissRail();');
   });
+
+  it('更新日志：季度下挂总结标题与时间线，树形折叠与同步只亮当前季度', () => {
+    /* 导轨不再只有 26Q2 / 26Q3 一串季度号：数据本来就在 site-commits.json 里
+       （summaries / inProgressNotice + liveStats），直接挂成季度的子行。
+       有真实父子关系才用 .outline-tree（chevron + 缩进 + 导引线）；
+       同步高亮只给短横与季度父行 .active，子行只挂 .is-branch。 */
+    expect(main).toContain('interface ModalRailItem');
+    expect(main).toContain('children?: ModalRailChild[]');
+    expect(main).toContain('meta.summaries?.[quarter]');
+    expect(main).toContain('summary.headline');
+    expect(main).toContain('stats.from');
+    expect(main).toContain('inProgressNotice');
+    expect(main).toContain('meta.liveStats?.[quarter]');
+    expect(main).toContain('data-rail-child');
+    expect(main).toContain('toggleRailNode');
+    expect(main).toContain("chip.hasAttribute('data-rail-child')");
+    expect(main).toContain("chip.classList.toggle('is-branch', on)");
+    expect(main).toContain("outline-panel${tree ? ' outline-tree' : ''}");
+    // 短横 / 窄屏胶囊条的说明带标题，限宽省略
+    expect(main).toContain('aria: `${quarter} · ${summary.headline}`');
+    expect(css).toContain('max-width: 9rem;');
+    expect(css).toContain('.outline-tree .outline-row-meta');
+  });
 });

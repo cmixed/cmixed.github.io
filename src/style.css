@@ -290,6 +290,19 @@
     --mica-panel-inner: rgba(5, 18, 20, 0.13); /* 内侧玻璃厚边：四边比中心密一点，读起来是一块板 */
     --mica-panel-edge-b: rgba(190, 245, 235, 0.07); /* 底边 1px 反光：玻璃的下缘也会接光，一块板才有上下两条亮边 */
     --mica-panel-shade: rgba(0, 0, 0, 0); /* 下缘厚度：暗色下这层黑纱最像污渍，直接去掉 */
+    /* 卡片专属光影档（只作用在 .card，不牵动 .about-card / .site-modal 等共享面板）。
+       暗色与共享面板同源，仅把镜面光池从 0.12 收到 0.10，避免和 hover 光斑叠加过亮。 */
+    --card-glow-top: rgba(190, 245, 230, 0.06);
+    --card-glow-fade: 56px;
+    --card-glow-spec: rgba(95, 209, 181, 0.10);
+    --card-glow-rim: rgba(150, 220, 205, 0.20);
+    --card-glow-edge: rgba(210, 255, 245, 0.11);
+    --card-glow-bevel: rgba(0, 0, 0, 0);
+    --card-glow-edge-b: rgba(190, 245, 235, 0.07);
+    --card-glow-shade: rgba(0, 0, 0, 0);
+    --card-hover-surface: rgba(28, 42, 48, 0.62);
+    --card-hover-glass: blur(12px) saturate(142%);
+    --card-elev-1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 24px -14px rgba(0, 0, 0, 0.50);
     --mica-elev-1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 24px -14px rgba(0, 0, 0, 0.50);
     --mica-elev-2: 0 2px 4px rgba(0, 0, 0, 0.32), 0 18px 36px -16px rgba(0, 0, 0, 0.55);
     --mica-noise-opacity: 0.10; /* 颗粒改成「中性」后用 overlay 混合（见 ::after 规则），亮度不再被抬高，所以可以加浓一档 */
@@ -505,6 +518,20 @@
     --mica-panel-inner: rgba(88, 138, 138, 0.05); /* 内侧玻璃厚边（冷调，不是灰） */
     --mica-panel-edge-b: rgba(246, 255, 252, 0.75); /* 底边 1px 反光（浅色下靠它把「板」立起来） */
     --mica-panel-shade: rgba(70, 110, 105, 0.05); /* 下缘厚度：浅色下靠它把板压出一点厚度 */
+    /* 卡片专属光影档（浅色方案 A）：面板已到 L*96，白光没有动态范围可用 ——
+       顶柔光 / 镜面光池 / 底反光大幅收掉，层级交给更实的接触阴影（--card-elev-1）
+       与冷调压线（bevel 0.08 / shade 0.10），只保留极轻的顶受光。 */
+    --card-glow-top: rgba(246, 255, 252, 0.18);
+    --card-glow-fade: 10px;
+    --card-glow-spec: rgba(246, 255, 252, 0.20);
+    --card-glow-rim: rgba(246, 255, 252, 0.55);
+    --card-glow-edge: rgba(246, 255, 252, 0.55);
+    --card-glow-bevel: rgba(60, 110, 105, 0.08);
+    --card-glow-edge-b: rgba(246, 255, 252, 0.20);
+    --card-glow-shade: rgba(70, 110, 105, 0.10);
+    --card-hover-surface: rgba(242, 248, 249, 0.72);
+    --card-hover-glass: blur(8px) saturate(128%);
+    --card-elev-1: 0 1px 2px rgba(30, 60, 55, 0.10), 0 6px 14px -8px rgba(30, 60, 55, 0.18);
     --mica-elev-1: 0 1px 2px rgba(30, 60, 55, 0.06), 0 10px 24px -14px rgba(30, 60, 55, 0.22);
     --mica-elev-2: 0 2px 4px rgba(30, 60, 55, 0.07), 0 18px 36px -16px rgba(30, 60, 55, 0.26);
     --mica-noise-opacity: 0.10;
@@ -3300,6 +3327,11 @@ a.changelog-item:hover .changelog-hash {
         font-weight: 600;
         letter-spacing: 0.02em;
         white-space: nowrap;
+        /* 季度胶囊现在带总结标题（aria-label = 26Q3 · 标题），限宽省略 */
+        max-width: 9rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .site-modal-actions .outline-dash.active {
@@ -6229,10 +6261,22 @@ body.reading .md-body tr:nth-child(even) {
    hover 不再改 border-color / box-shadow：rim 色与抬升档做成变量，hover 只改这两个变量。
    原先 hover 里那句 `box-shadow: var(--mica-elev-2)` 会把整圈 rim 冲掉，这次一并去掉。 */
 .card {
+    /* 卡片专属光影档：把共享面板的 --mica-panel-* 在卡片上重绑到 --card-glow-*，
+       浅色与暗色各按本主题的受光逻辑取值（暗色加亮、浅色压暗 + 接触阴影）。
+       其它面板（.about-card / .site-modal 等）继续读全局 --mica-panel-*，不受影响。 */
+    --mica-panel-top: var(--card-glow-top);
+    --mica-panel-top-fade: var(--card-glow-fade);
+    --mica-panel-spec: var(--card-glow-spec);
+    --mica-panel-rim: var(--card-glow-rim);
+    --mica-panel-edge: var(--card-glow-edge);
+    --mica-panel-bevel: var(--card-glow-bevel);
+    --mica-panel-edge-b: var(--card-glow-edge-b);
+    --mica-panel-shade: var(--card-glow-shade);
+    --mica-surface-glass: var(--card-hover-surface);
+    --mica-panel-glass: var(--card-hover-glass);
     --card-rim: var(--card-rim-rest);
-    --card-elev: var(--mica-elev-1);
+    --card-elev: var(--card-elev-1);
     --card-glow: 0 0 0 0 transparent;
-    --mica-panel-top-fade: 56px;
     box-shadow:
         inset 0 1px 0 var(--mica-panel-rim),
         inset 0 0 0 1px var(--card-rim),
@@ -6871,7 +6915,7 @@ html.card-preview-mode [data-card] {
     scroll-margin-top: calc(var(--nav-h) + var(--read-gap));
 }
 
-[data-outline] :is(.about-facts dt, .about-skills-label, .contact-row-label) {
+[data-outline] :is(.about-facts dt, .about-skills-label, .skill-group-title, .contact-row-label) {
     scroll-margin-top: calc(var(--nav-h) + 1.5rem);
 }
 
@@ -7118,6 +7162,24 @@ html.card-preview-mode [data-card] {
     width: auto;
     min-width: 0;
     padding: 4px 2px 4px 8px;
+}
+
+/* 弹窗季度树的子行：标题单行省略（继承 .outline-row 的 nowrap / ellipsis），
+   时间线小字弱化、允许折行把完整日期与统计摊开；当前季度的子行只提亮文字。 */
+.outline-tree .outline-row-title {
+    font-weight: 500;
+}
+
+.outline-tree .outline-row-meta {
+    white-space: normal;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    line-height: 1.45;
+    color: var(--ink-3);
+}
+
+.outline-tree .outline-row.is-branch {
+    color: var(--ink-1);
 }
 
 /* 折叠键：18px 列宽与左侧目录的 .toc-arrow 同宽；叶子也占一格占位槽。

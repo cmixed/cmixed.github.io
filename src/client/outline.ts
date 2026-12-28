@@ -72,13 +72,22 @@ function excerptAfter(heading: HTMLElement): string {
 }
 
 /** 首页每节里还能再点名的小块。卡片网格是运行时渲染的（接口快慢不定），
-    不进来 —— 只采模板里写死、load 之后必然在的那些。 */
-const HOME_SUB = '.about-facts dt, .about-skills-label, .contact-row-label';
+    不进来 —— 只采模板里写死、load 之后必然在的那些。
+    技能分组（语言 / 系统与底层 / AI 与数据 / 工程与工具）由 main.ts 的 renderSkills()
+    同步写进 #skillsContainer，早于导轨初始化（load + 滚动/指针/1.2s 之后），可以采。 */
+const HOME_SUB = '.about-facts dt, .about-skills-label, .skill-group-title, .contact-row-label';
 
-/** 首页二级项的一句话摘要：资质取值、技能取技能组、渠道取地址。 */
+/** 首页二级项的一句话摘要：资质取值、技能取技能组、技能分组取组内技能、渠道取地址。 */
 function homeDetail(node: HTMLElement): string {
   if (node.matches('.about-skills-label')) {
     return textOf(node.parentElement?.querySelector('.skill-groups') ?? null);
+  }
+  if (node.matches('.skill-group-title')) {
+    const chips = node.parentElement?.querySelectorAll('.skill-group-items .skill-chip') ?? [];
+    return [...chips]
+      .map((chip) => textOf(chip))
+      .filter(Boolean)
+      .join(' · ');
   }
   const row = node.closest('.contact-row');
   if (row) return textOf(row.querySelector('.contact-row-value'));
@@ -118,7 +127,8 @@ function collect(scope: HTMLElement): OutlineItem[] {
         items.push({
           el: node,
           label: name,
-          level: 3,
+          // 技能分组挂在「技能」下：第三层再往下采一层，树里才会多出一根内层导引线
+          level: node.matches('.skill-group-title') ? 4 : 3,
           excerpt: homeDetail(node).slice(0, EXCERPT_LEN),
         });
       });

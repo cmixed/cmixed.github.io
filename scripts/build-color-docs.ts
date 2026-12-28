@@ -192,13 +192,22 @@ const GROUPS: Group[] = [
   },
   {
     name: '卡片装饰',
-    desc: '四类卡片共用：顶部 4px 色带 + 向下薄雾；置顶卡另有一套同色顶边，避免在浅色下漏白线。',
+    desc: '四类卡片共用：顶部 4px 色带 + 向下薄雾；置顶卡另有一套同色顶边，避免在浅色下漏白线。受光 / 暗压层由 `--card-glow-*` 提供，暗色靠加亮、浅色靠压暗与接触阴影（见第 5 节）。',
     items: [
       ['--card-top-band', '顶部 4px accent 带'],
       ['--card-top-glow', '色带向下的薄雾'],
       ['--card-rim-pin', '置顶卡顶边'],
       ['--card-edge-pin', '置顶卡 1px 亮边'],
       ['--card-top-pin', '置顶卡柔光带'],
+      ['--card-glow-top', '卡片顶部柔光带'],
+      ['--card-glow-spec', '卡片左上镜面光池'],
+      ['--card-glow-rim', '卡片顶边受光'],
+      ['--card-glow-edge', '卡片顶部 1px 亮边'],
+      ['--card-glow-bevel', '卡片亮边下方 1px 压线'],
+      ['--card-glow-edge-b', '卡片底边 1px 反光'],
+      ['--card-glow-shade', '卡片下缘暗纱'],
+      ['--card-hover-surface', '卡片 hover 真玻璃底'],
+      ['--card-elev-1', '卡片静止投影（接触阴影）'],
     ],
   },
   {

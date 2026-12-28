@@ -429,3 +429,44 @@ describe('资源卡的时间块兼作动作入口', () => {
     expect(rule(css, '.keys-help-note')).toContain('border-left');
   });
 });
+
+describe('卡片光影：深浅各按本主题的受光逻辑', () => {
+  const css = read('src/style.css');
+
+  it('卡片专属档独立于共享面板，绑在 .card 上', () => {
+    /* 共享面板（.about-card / .site-modal 等）继续读全局 --mica-panel-*；
+       卡片在 .card 上重绑到 --card-glow-*，浅色才不会被白光洗白。 */
+    expect(css).toContain('--mica-panel-top: var(--card-glow-top);');
+    expect(css).toContain('--mica-panel-top-fade: var(--card-glow-fade);');
+    expect(css).toContain('--mica-panel-spec: var(--card-glow-spec);');
+    expect(css).toContain('--mica-panel-rim: var(--card-glow-rim);');
+    expect(css).toContain('--mica-panel-edge-b: var(--card-glow-edge-b);');
+    expect(css).toContain('--mica-panel-shade: var(--card-glow-shade);');
+    expect(css).toContain('--mica-surface-glass: var(--card-hover-surface);');
+    expect(css).toContain('--mica-panel-glass: var(--card-hover-glass);');
+    expect(css).toContain('--card-elev: var(--card-elev-1);');
+  });
+
+  it('暗色基本不动，只把镜面光池收到 0.10', () => {
+    expect(css).toContain('--card-glow-spec: rgba(95, 209, 181, 0.10);');
+    expect(css).toContain('--card-glow-fade: 56px;');
+    expect(css).toContain('--card-hover-surface: rgba(28, 42, 48, 0.62);');
+    expect(css).toContain('--card-hover-glass: blur(12px) saturate(142%);');
+  });
+
+  it('浅色收掉白光、改用接触阴影与冷调压线', () => {
+    expect(css).toContain('--card-glow-top: rgba(246, 255, 252, 0.18);');
+    expect(css).toContain('--card-glow-fade: 10px;');
+    expect(css).toContain('--card-glow-spec: rgba(246, 255, 252, 0.20);');
+    expect(css).toContain('--card-glow-rim: rgba(246, 255, 252, 0.55);');
+    expect(css).toContain('--card-glow-bevel: rgba(60, 110, 105, 0.08);');
+    expect(css).toContain('--card-glow-edge-b: rgba(246, 255, 252, 0.20);');
+    expect(css).toContain('--card-glow-shade: rgba(70, 110, 105, 0.10);');
+    expect(css).toContain(
+      '--card-elev-1: 0 1px 2px rgba(30, 60, 55, 0.10), 0 6px 14px -8px rgba(30, 60, 55, 0.18);'
+    );
+    // hover 不再靠大幅降透明度装玻璃：.72 + blur 8px
+    expect(css).toContain('--card-hover-surface: rgba(242, 248, 249, 0.72);');
+    expect(css).toContain('--card-hover-glass: blur(8px) saturate(128%);');
+  });
+});
