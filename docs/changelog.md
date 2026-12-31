@@ -952,3 +952,9 @@
 - **指纹**：总结写在季度最后一天，落库的这次 docs 提交本身也计入 26Q4，存档里的 `c694f06b0de3` 只对到同步提交 `b34bf97`；1 月 1 日后 `pnpm quarter-summary` 会把 26Q4 报为「指纹变化待复核」，把新指纹写回存档即可，正文不动。
 - **网络坑**：当日 WSL 里 `api.github.com` 解析到 127.0.0.1 的本地代理，Node `fetch` 报 `UNABLE_TO_VERIFY_LEAF_SIGNATURE`（`sync:projects` 全项 `fetch failed`，窗口内 `curl` 也时断时续）；改用 curl 取回卡片，再复用 `project-card.ts` 的 `parseProjectCard` / `mergeProjectCard` 与 `serializeProjectsToml` 合并写回，结果与脚本同源。
 - **验证**：`vp check`（111 文件格式 / 98 文件 lint 与类型）、`vp test run` 51 文件 / 472 项、`npm run build` 全绿。
+
+## 2027-01-01 00:03 对齐 26Q4 季度总结指纹
+
+- **指纹更新**：26Q4 存档的 `fingerprint` 从 `c694f06b0de3`（截至 `b34bf97`，488 条）改为 `702ed9b47527`（截至 `9d2b18f`，489 条）。这次提交的日期已落到 27Q1，不再改写 26Q4 的提交列表，指纹就此固定；存档与提交一致，无需人工复核。
+- **时区提示**：`isQuarterComplete()` 按 UTC 月份判断是否完结，26Q4 要到北京时间 2027-01-01 08:00 才转为已完结；在那之前的构建仍按「进行中」显示公告，08:00 之后的下一次部署才会换成 26Q4 总结卡。
+- **验证**：`vp check`、`vp test run` 51 文件 / 472 项、`npm run build` 全绿；以 2027-01-02 为当前时刻模拟，26Q4 状态为「已总结 · 一致」。
