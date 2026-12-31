@@ -187,18 +187,24 @@ export function quarterOf(date: string): string {
   return `${year.slice(2)}Q${Math.floor((Number(month) - 1) / 3) + 1}`;
 }
 
+/** 站点按北京时间（UTC+8）记季度边界：北京时间零点跨月即切换，不随构建机时区漂。 */
+const SITE_UTC_OFFSET_MS = 8 * 60 * 60 * 1000;
+
 /**
  * 季度是否**过完**：结束月所在的那个月走完才算。
  * 2026-11 时 26Q4（结束于 12 月）仍是进行中，26Q3 及之前都已完结。
- * 用 UTC 月份，避免构建机时区把季度边界前后挪一天。
+ * 月份按北京时间（UTC+8）取：北京时间 1 月 1 日 00:00 起上一季度即算过完。
+ * 不用构建机本地时区（CI 是 UTC，会让 26Q4 晚 8 小时、到北京时间 08:00 才切换），
+ * 也不用 UTC 月份（同样晚 8 小时）。
  */
 export function isQuarterComplete(quarter: string, now: Date = new Date()): boolean {
   const match = /^(\d{2})Q([1-4])$/.exec(quarter);
   if (!match) return false;
   const year = 2000 + Number(match[1]);
   const endMonth = Number(match[2]) * 3;
-  const currentYear = now.getUTCFullYear();
-  const currentMonth = now.getUTCMonth() + 1;
+  const beijing = new Date(now.getTime() + SITE_UTC_OFFSET_MS);
+  const currentYear = beijing.getUTCFullYear();
+  const currentMonth = beijing.getUTCMonth() + 1;
   return currentYear > year || (currentYear === year && currentMonth > endMonth);
 }
 

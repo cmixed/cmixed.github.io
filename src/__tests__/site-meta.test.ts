@@ -337,7 +337,7 @@ describe('季度判定、指纹与统计', () => {
     expect(quarterOf('2026-12-31')).toBe('26Q4');
   });
 
-  it('只有结束月走完的季度才算过完，进行中的一律不总结', () => {
+  it('只有结束月走完的季度才算过完（边界按北京时间零点），进行中的一律不总结', () => {
     const nov = new Date('2026-11-07T00:00:00Z');
     expect(isQuarterComplete('26Q4', nov)).toBe(false); // 12 月还没到
     expect(isQuarterComplete('26Q3', nov)).toBe(true);
@@ -346,6 +346,11 @@ describe('季度判定、指纹与统计', () => {
     expect(isQuarterComplete('26Q3', new Date('2026-09-30T00:00:00Z'))).toBe(false);
     expect(isQuarterComplete('26Q3', new Date('2026-10-01T00:00:00Z'))).toBe(true);
     expect(isQuarterComplete('nonsense', nov)).toBe(false);
+    // 北京时间 2026-12-31 23:59:59（UTC 15:59:59）仍是 26Q4，零点一到就完结
+    expect(isQuarterComplete('26Q4', new Date('2026-12-31T15:59:59Z'))).toBe(false);
+    expect(isQuarterComplete('26Q4', new Date('2026-12-31T16:00:00Z'))).toBe(true);
+    expect(isQuarterComplete('26Q4', new Date('2027-01-01T00:00:00+08:00'))).toBe(true);
+    expect(isQuarterComplete('27Q1', new Date('2026-12-31T16:00:00Z'))).toBe(false);
   });
 
   it('同样的提交得到同样的指纹；内容变了指纹就变', () => {
