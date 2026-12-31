@@ -943,3 +943,12 @@
 - **左侧目录的瞬时收起不覆盖记忆**：桌面托盘 `setTocOpen(false, true)` 的 `transient` 跳过 `localStorage['toc-open']`，读者记住的展开态不被这次跳转改写，下次进文章页仍按记忆展开；手动点目录钮开合照旧记忆。搜索结果的点击也并入同一判据（桌面 / 手机一致）。
 - **文案**：设置行提示从「弹窗右侧大纲点一条后关上，焦点回到短横」改成「全站大纲点一条后收起，焦点回到短横 / 目录钮」。
 - **验证**：无头实测（暗色 1280×800 / 桌面目录 1440×900 / 手机 390×844）—— 主页、博客列表、文章页、资源列表的右导轨与卡片条：开时点一行后面板 `hidden=true`、`aria-expanded` 全为 `false`、焦点落 `.outline-dash.is-active`；关时面板保持 `is-open` 且焦点留在 `.outline-row`。文章左目录桌面：开时 `body` 去掉 `toc-open`、`localStorage['toc-open']` 仍为 `true`、焦点回 `#tocToggle`；关时仍 `toc-open`。手机抽屉开时收起、关时保持展开。键盘 `Enter` 路径与折叠箭头（点箭头只折叠、不收起面板）同样验证；弹窗更新日志导轨回归不变（`is-dismissed` + 焦点 `.outline-dash.active`）。`nav-settings.test.ts` 断言四个消费方 + 新提示，`outline-rail.test.ts` / `card-rail.test.ts` / `toc-drawer.test.ts` 各补一条；`vp fmt` / `vp check`、`vp test run` 51 文件 / 472 项、`npm run build`、`npm run check:cls` 全绿。
+
+## 2026-12-31 15:07 补齐 26Q4 季度总结并同步 ra2-clicker 项目卡片
+
+- **项目卡片**：`ra2-clicker` 仓库补上了 `.github/project-card.json`，`pnpm sync:projects` 拉下后 `src/data/projects.toml` 换掉保底内容：`subtitle` → 「《红色警戒2》专用鼠标连点器」，`desc` → Rust + Slint 单文件便携、左右键独立连点 / 间隔与次数可调 / OL 与建造栏模式 / 进程自动检测 / 配置热重载，`tags` → `Rust` / `Slint` / `Automation`；其余 5 个项目与 `id` / `title` / `url` / `priority` 未动。
+- **26Q4 总结**：`src/data/quarter-summaries.toml` 新增 `["26Q4"]` —— 标题「Mica 材质定调，导航坞、阅读大纲与筛选工作台成型」+ 正文 + 6 条 highlights，区间 2026-10-06 — 2026-12-31、29 个活跃日（写稿时 488 条：`docs` 186 · `feat` 127 · `fix` 65 · `style` 63）。
+- **显示时机**：12 月仍算 Q4，构建期按「进行中」处理，页面继续显示占位公告 + 实时统计；1 月起 `isQuarterComplete()` 判定完结后自动换成总结卡，无需再改代码。
+- **指纹**：总结写在季度最后一天，落库的这次 docs 提交本身也计入 26Q4，存档里的 `c694f06b0de3` 只对到同步提交 `b34bf97`；1 月 1 日后 `pnpm quarter-summary` 会把 26Q4 报为「指纹变化待复核」，把新指纹写回存档即可，正文不动。
+- **网络坑**：当日 WSL 里 `api.github.com` 解析到 127.0.0.1 的本地代理，Node `fetch` 报 `UNABLE_TO_VERIFY_LEAF_SIGNATURE`（`sync:projects` 全项 `fetch failed`，窗口内 `curl` 也时断时续）；改用 curl 取回卡片，再复用 `project-card.ts` 的 `parseProjectCard` / `mergeProjectCard` 与 `serializeProjectsToml` 合并写回，结果与脚本同源。
+- **验证**：`vp check`（111 文件格式 / 98 文件 lint 与类型）、`vp test run` 51 文件 / 472 项、`npm run build` 全绿。
